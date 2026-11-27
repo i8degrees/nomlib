@@ -23,6 +23,10 @@ local_env.cmake
 
 node_modules
 
+# python virtual environments
+.venv/
+venv/
+
 # Visual Code search index extension
 index.js
 

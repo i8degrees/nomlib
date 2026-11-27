@@ -2,6 +2,22 @@
 
 ## Unreleased ##
 
+* Documented in `AGENTS.md` how to set up a Python virtual environment for
+  the `nom_gamecontroller_ev` example: the harness at
+  `scripts/virtual_gamepad.py` needs the `evdev` package (the PyPI
+  distribution name; the upstream project is `python-evdev`) and nothing else
+  outside the standard library. The instructions note that the environment
+  must be active when CMake configures, because the check that registers the
+  `GameControllerVirtualInput` test runs at configure time.
+
+* Corrected the project instructions in `AGENTS.md`: the public API
+  documentation section now shows the `docs` target build step, and notes that
+  Doxygen creates `build/<preset>/docs/html` itself while LaTeX output is
+  disabled; the C++17 convention now records that the library targets are
+  built as C++14 unless `-DNOM_USE_CXX17=ON` is given.
+
+* Added `.venv/` and `venv/` to `.gitignore`.
+
 * Fixed `examples/nom_devinfo/device_info.cpp`. The SDL2 version string was
   assembled with the comma operator and an omitted `+`, which assigned an `int`
   to `std::string` and broke the build. The OpenGL version was printed as a

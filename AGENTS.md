@@ -82,21 +82,68 @@ cmake --install build/debug
   ```
 - `nom_gamecontroller_ev`: run `scripts/virtual_gamepad.py` to exercise
   pause/resume, buttons, axes, and the d-pad using a virtual Logitech F310.
-  Requires `python-evdev` and read/write access to `/dev/uinput` and the
-  system input event nodes (root or membership in the `input` group).
+  Requires the `evdev` Python package (PyPI name `evdev`; upstream project
+  `python-evdev`) and read/write access to `/dev/uinput` and the system input
+  event nodes (root or membership in the `input` group).
   CTest registers this as `GameControllerVirtualInput` only when the test
   target is configured with both `BUILD_TESTS=ON` and `BUILD_EXAMPLES=ON`
-  (presets such as `debug` set both), on Linux, with `python-evdev` and
+  (presets such as `debug` set both), on Linux, with `evdev` importable and
   `/dev/uinput` access available; otherwise it is not registered.
+
+  Set up a Python virtual environment from the repository root before
+  configuring, so that `FindPython3` picks up the interpreter that has
+  `evdev` installed:
+
+  ```shell
+  python3 -m venv .venv
+  .venv/bin/python -m pip install --upgrade pip
+  .venv/bin/python -m pip install evdev
+  ```
+
+  Activate the environment before configuring, so that CMake finds the
+  interpreter inside it:
+
+  ```shell
+  . .venv/bin/activate
+  cmake -S . --preset debug -DNOM_USE_CCACHE=on
+  ```
+
+  The only third-party dependency used by `scripts/virtual_gamepad.py` is
+  `evdev`; everything else it imports (`os`, `signal`, `subprocess`, `sys`,
+  `time`, `threading`) is in the standard library. `evdev` ships C extension
+  modules, so a wheel is required for the running interpreter; otherwise a
+  compiler and the Linux kernel headers are needed to build it from source.
+
+  Run the harness with the venv interpreter, from the repository root:
+
+  ```shell
+  .venv/bin/python scripts/virtual_gamepad.py build/debug-dynamic/bin/nom_gamecontroller_ev
+  ```
+
+  `FindPython3` uses the virtual environment first by default
+  (`Python3_FIND_VIRTUALENV=FIRST`), but the check that decides whether
+  CTest registers the test runs while CMake configures: the venv must be
+  active at configure time, not merely created. Verify the interpreter that
+  CMake will use, and that it can import `evdev`:
+
+  ```shell
+  .venv/bin/python -c "import evdev"
+  cd build/debug && ctest -R GameControllerVirtualInput
+  ```
 
 
 ### Public API documentation
 
 ```shell
 cmake -S . --preset <preset> -DBUILD_DOCS=1
+cmake --build build/<preset> --target docs
 ```
 
-Generated docs are in `build/<preset>/docs/html`.
+Generated docs are in `build/<preset>/docs/html`; Doxygen creates that
+directory itself, so it does not need to be created beforehand. LaTeX output
+is disabled in `cmake/templates/Doxyfile.in` (`GENERATE_LATEX = NO`); enable
+it there and create `build/<preset>/docs/latex` before building the `docs`
+target if the LaTeX output is wanted.
 
 ## Conventions
 
@@ -112,7 +159,9 @@ Generated docs are in `build/<preset>/docs/html`.
   toolchain on Linux, macOS, and Windows.
 
 - New source files may use C++17 without extensions, provided they do not break
-  existing contracts or downstream users.
+  existing contracts or downstream users. The library targets are compiled as
+  C++14 unless the build is configured with `-DNOM_USE_CXX17=ON`, which is
+  experimental and switches every target to `cxx_std_17`.
 
 - Windows 10 and 11 use Microsoft Visual C++ Build Tools 2022 with the
   `clang-cl` dialect. See `CMakePresets.json` for the general build environment.

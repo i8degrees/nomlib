@@ -52,6 +52,9 @@ tmp/*
 # vim backup state
 .*
 *~*
+!.github/
+!.github/commit.md
+!.github/version.md
 
 # vcpkg export for nomlib sdk releases
 dist/*

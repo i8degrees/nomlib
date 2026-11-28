@@ -187,11 +187,19 @@ target if the LaTeX output is wanted.
   - `extra`
   - `build` / `build.*`
 
+## git commits style
+
+@.github/commit.md
+
+## semantic versioning
+
+@.github/version.md
+
 ## Third-party dependencies
 
-- vcpkg handles all nomlib dependencies. See `vcpkg.json` and
-  `vcpkg-configuration.json`. The `vcpkg_installed` directory is managed by
-  vcpkg and must not be edited manually.
+- The `vcpkg_installed` directory is managed by vcpkg and must not be edited
+  manually. Dependency manifests are `vcpkg.json` and
+  `vcpkg-configuration.json`; some dependencies are FetchContent'd (below).
 
 - CMake-managed dependencies are FetchContent'd in `vendor/CMakeLists.txt`:
   - `gtest` — required for unit tests, including `VisualUnitTest`.
@@ -225,12 +233,12 @@ write the output to disk using the `write` tool:
 
 - **Scout findings & observations:** Save to `.omp/reports/scout/<YYYY-MM-DD>-<topic>.md`
 - **Security reviews:** Save to `.omp/reports/security/<YYYY-MM-DD>-<scope>.md`
-- **General architectural observations:** Save to `.omp/observations/<YYYY-MM-DD>-<topic>.md`
+- **General architectural observations:** Save to `.omp/reports/observations/<YYYY-MM-DD>-<topic>.md`
 
 These directories are gitignored runtime scratch; the artifacts are not
 expected to be committed.
 
-## local installation of vcpkg
+## vcpkg
 
 - This repository checks out the latest version of `vcpkg` via git submodule
 at `vendor/vcpkg`. Even if you find another existing copy of `vcpkg`, i.e.:

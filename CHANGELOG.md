@@ -2,6 +2,13 @@
 
 ## Unreleased ##
 
+* Documented the project's commit conventions and versioning policy in
+  `AGENTS.md`: the 50/72 rule for commit messages, the commit template, the
+  conventional commit types and how to mark breaking changes, and the
+  Semantic Versioning specification along with the rule that MAJOR, MINOR, and
+  PATCH increments follow incompatible API changes, new backward compatible
+  functionality, and backward compatible bug fixes respectively.
+
 * Documented in `AGENTS.md` how to set up a Python virtual environment for
   the `nom_gamecontroller_ev` example: the harness at
   `scripts/virtual_gamepad.py` needs the `evdev` package (the PyPI

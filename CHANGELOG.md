@@ -2,6 +2,40 @@
 
 ## Unreleased ##
 
+* Added `nom::ConsoleLogger`, an SDL-independent category and priority based
+  console logger that derives from `nom::ConsoleOutput` and mirrors SDL2's
+  logging API. Categories and priorities now live in the SDL-free
+  `LogTypes.hpp`, with values matching SDL2's enums and compile-time parity
+  checks in `SDL2Logger.hpp`. `ConsoleLogger` owns its own category priority
+  table, so nomlib's custom categories are not limited by SDL's fixed-size
+  table. `NOM_LOG_*` macros now use `ConsoleLogger` by default; define
+  `NOM_USE_SDL2_LOGGER` to keep using `SDL2Logger`. Added
+  `ConsoleLoggerTest` with six tests covering default priorities, per-category
+  and global priority changes, reset, prefix output, filtering and `uint8_t`
+  handling.
+
+* Replaced the compile-time `DEBUG` and `VERBOSE` guards in `src/audio` and
+  their direct `std::cout` / `std::cerr` debug output with `NOM_LOG_DEBUG` and
+  `NOM_LOG_VERBOSE` calls under `NOM_LOG_CATEGORY_AUDIO`. Removed the
+  corresponding `target_compile_definitions` from `src/audio/CMakeLists.txt`;
+  filtering is now controlled at runtime through the logger's category
+  priorities. `Sound::filename_` is no longer conditional on `DEBUG`.
+
+* Migrated example and test call sites from `SDL2Logger::set_logging_priority`
+  to `ConsoleLogger::set_priority` so runtime filtering applies to the default
+  backend. `SDL2LoggerTest` remains unchanged and continues to exercise the
+  SDL2 path.
+
+* Added repository-root `.clang-format` and `.clang-tidy` specifications
+  derived from `.github/cpp_style_guide.md`, and un-ignored both files in
+  `.gitignore`. The formatter encodes the 78-column limit, two-space indent,
+  brace and parenthesis spacing, left-bound pointer alignment and access
+  modifier indentation. The tidy config enables the guide's mechanical checks
+  and treats warnings as errors. Neither is run by CI; apply them to new code
+  and to files you already touch.
+
+* Lowered the documented line length limit from 80 to 78 characters.
+
 * Documented the project's commit conventions and versioning policy in
   `AGENTS.md`: the 50/72 rule for commit messages, the commit template, the
   conventional commit types and how to mark breaking changes, and the

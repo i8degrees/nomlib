@@ -91,16 +91,8 @@ void log_message( void* ptr, int cat, SDL_LogPriority prio, const char* msg )
 
 // Static initializations
 bool SDL2Logger::initialized_ = false;
-const std::string SDL2Logger::priority_prefixes_[NOM_NUM_LOG_PRIORITIES] =
-{
-  "NULL",
-  "VERBOSE",
-  "DEBUG",
-  "INFO",
-  "WARN",
-  "ERROR",
-  "CRITICAL"
-};
+const char* const (&SDL2Logger::priority_prefixes_)[NOM_NUM_LOG_PRIORITIES] =
+  log_priority_prefixes;
 
 // Static
 bool SDL2Logger::initialized( void )

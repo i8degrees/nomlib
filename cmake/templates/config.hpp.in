@@ -67,12 +67,30 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // nomlib's standard integer types
 #include "nomlib/types.hpp"
 
-#include "nomlib/core/SDL2Logger.hpp"
+// The default logging backend is SDL-independent; opt into the SDL2 backend
+// by defining NOM_USE_SDL2_LOGGER before including this header. The guard
+// prevents recursion when these headers include config.hpp themselves.
+#ifndef NOMLIB_LOGGING_BACKEND_INCLUDED
+#define NOMLIB_LOGGING_BACKEND_INCLUDED
+
+// Headers throughout nomlib use SDL types directly and have historically
+// relied on this header to provide them. Keep that guarantee when SDL2 is
+// enabled, even though the default logging backend no longer needs it.
+#if defined( NOM_USE_SDL2 )
+  #include <SDL.h>
+  #include "nomlib/core/SDL2Logger.hpp"
+#endif
+
+#include "nomlib/core/ConsoleOutput.hpp"
+
+#include "nomlib/core/NewConsoleOutput.hpp"
+
+#endif // NOMLIB_LOGGING_BACKEND_INCLUDED
 
 // nomlib's general-purpose macros
 #include "nomlib/macros.hpp"
 
-/// \brief Log a message using SDL2's logging facilities.
+/// \brief Log a message with the configured logging backend.
 ///
 /// \param cat The category the output is logged under; see also:
 /// NOM_LOG_CATEGORY_* enumeration.
@@ -84,9 +102,14 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /// \note This is a helper macro for use with logging macros that are defined
 /// below.
 ///
-/// \see nom::SDL2Logger
-#define NOM_LOG_MESSAGE( cat, prio, ... ) \
-  { nom::SDL2Logger( cat, prio ).write( __VA_ARGS__ ); }
+/// \see nom::NewConsoleOutput (default), nom::SDL2Logger (opt-in)
+#if defined( NOM_USE_SDL2_LOGGER )
+  #define NOM_LOG_MESSAGE( cat, prio, ... ) \
+    { nom::SDL2Logger( cat, prio ).write( __VA_ARGS__ ); }
+#else
+  #define NOM_LOG_MESSAGE( cat, prio, ... ) \
+    { nom::NewConsoleOutput( cat, prio ).write( __VA_ARGS__ ); }
+#endif
 
 /// \brief Log a verbose priority level message.
 ///

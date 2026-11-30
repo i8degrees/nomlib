@@ -35,7 +35,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <winnt.h>
 
 #include "export.hpp"
-#include "nomlib/config.hpp"
+#include <cstdint>
+#include <ostream>
+
+#include "nomlib/types.hpp"
 #include "nomlib/core/ConsoleOutput.hpp"
 
 namespace nom {

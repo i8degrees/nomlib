@@ -32,7 +32,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <memory>
 
 #include "export.hpp"
-#include "nomlib/config.hpp"
+#include <cstdint>
+#include <ostream>
+
+#include "nomlib/types.hpp"
 
 namespace nom {
 

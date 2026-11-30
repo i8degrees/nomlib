@@ -35,134 +35,18 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <SDL.h>
 
-/// \brief The predefined logging categories.
-///
-/// \remarks By default: NOM_LOG_CATEGORY_APPLICATION is enabled at the
-/// LogPriority::NOM_LOG_PRIORITY_INFO priority level;
-/// LogPriority::NOM_LOG_CATEGORY_ASSERT is enabled at the
-/// LogPriority::NOM_LOG_PRIORITY_WARN priority level,
-/// LogPriority::NOM_LOG_CATEGORY_TEST is enabled
-/// at the LogPriority::NOM_LOG_PRIORITY_VERBOSE priority level and everything
-/// else is LogPriority::NOM_LOG_PRIORITY_CRITICAL priority level. These
-/// priority levels intend to mimic the defaults provided by SDL2's logging
-/// subsystem.
-/// Additionally, NOM_LOG_CATEGORY_RENDER is enabled at NOM_LOG_PRIORITY_WARN
-/// priority level when nomlib is compiled with debugging (NOM_DEBUG).
-///
-/// \note This enumeration declaration is intentionally outside of the nom
-/// namespace, for the sake of both preserving legacy code and for convenience.
-enum
-{
-  /// \brief Default log category
-  ///
-  /// \deprecated This identifier exists only to preserve legacy code, and
-  /// isn't likely to disappear anytime soon. New code should use one of the
-  /// logging categories that best describes their purpose (or add a new one).
-  NOM = SDL_LOG_CATEGORY_CUSTOM,
-
-  /// \brief Application logging category
-  NOM_LOG_CATEGORY_APPLICATION,
-
-  /// \brief Error logging category
-  NOM_LOG_CATEGORY_ERROR,
-
-  /// \brief Assertion logging category
-  NOM_LOG_CATEGORY_ASSERT,
-
-  /// \brief System subsystem logging category
-  NOM_LOG_CATEGORY_SYSTEM,
-
-  /// \brief Audio subsystem logging category
-  NOM_LOG_CATEGORY_AUDIO,
-
-  /// \brief Video subsystem logging category
-  NOM_LOG_CATEGORY_VIDEO,
-
-  /// \brief Rendering subsystem logging category
-  NOM_LOG_CATEGORY_RENDER,
-
-  /// \brief Action objects
-  NOM_LOG_CATEGORY_ACTION,
-
-  /// \brief Action engine
-  NOM_LOG_CATEGORY_ACTION_PLAYER,
-
-  /// \brief Action queue
-  NOM_LOG_CATEGORY_ACTION_QUEUE,
-
-  /// \brief Events logging category
-  NOM_LOG_CATEGORY_EVENT,
-
-  /// \brief Test logging category
-  NOM_LOG_CATEGORY_TEST,
-
-  /// \brief GUI subsystem logging category
-  NOM_LOG_CATEGORY_GUI,
-
-  /// \brief Memory allocation & deallocations
-  NOM_LOG_CATEGORY_MEMORY,
-
-  /// \brief Totals (user-defined) of memory allocation & deallocations
-  NOM_LOG_CATEGORY_MEMORY_TOTALS,
-
-  /// \brief Game states debugging
-  NOM_LOG_CATEGORY_STATES,
-
-  NOM_LOG_CATEGORY_TRACE,
-  NOM_LOG_CATEGORY_TRACE_AUDIO,
-
-  /// \todo Rename to NOM_LOG_CATEGORY_TRACE_FONT
-  NOM_LOG_CATEGORY_TRACE_FONTS,
-
-  NOM_LOG_CATEGORY_TRACE_VIDEO,
-  NOM_LOG_CATEGORY_TRACE_RENDER,
-  NOM_LOG_CATEGORY_TRACE_GUI,
-  NOM_LOG_CATEGORY_TRACE_EVENT,
-
-  /// \todo Rename to NOM_LOG_CATEGORY_TRACE_STATE
-  NOM_LOG_CATEGORY_TRACE_STATES,
-
-  NOM_LOG_CATEGORY_TRACE_SYSTEM,
-
-  /// \brief Call stacks for engine unit tests
-  NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
-
-  /// \brief Call stacks for the actions engine
-  NOM_LOG_CATEGORY_TRACE_ACTION,
-
-  /// \brief Custom logging category that is reserved for application-level use.
-  /// For example:
-  ///
-  /// \code
-  /// enum
-  /// {
-  ///   MYAPP_LOG_CATEGORY_AWESOME1 = NOM_LOG_CATEGORY_CUSTOM,
-  ///   MYAPP_LOG_CATEGORY_AWESOME2,
-  ///   MYAPP_LOG_CATEGORY_AWESOME3
-  ///   // ...and so on
-  /// };
-  /// \endcode
-  NOM_LOG_CATEGORY_CUSTOM
-};
+// Logging categories and priorities are shared with the SDL-independent
+// loggers; the values match SDL2's SDL_LogCategory / SDL_LogPriority enums.
+#include "nomlib/core/LogTypes.hpp"
 
 namespace nom {
 
-/// \brief Standard logging priorities
-///
-/// \remarks This enumeration exists to provide an abstraction for future
-/// implementation of logging subsystems that derive from a common interface.
-///
-/// \see The SDL_LOG_PRIORITY enumeration.
-enum LogPriority
-{
-  NOM_LOG_PRIORITY_VERBOSE = SDL_LOG_PRIORITY_VERBOSE,
-  NOM_LOG_PRIORITY_DEBUG = SDL_LOG_PRIORITY_DEBUG,
-  NOM_LOG_PRIORITY_INFO = SDL_LOG_PRIORITY_INFO,
-  NOM_LOG_PRIORITY_WARN = SDL_LOG_PRIORITY_WARN,
-  NOM_LOG_PRIORITY_ERROR = SDL_LOG_PRIORITY_ERROR,
-  NOM_LOG_PRIORITY_CRITICAL = SDL_LOG_PRIORITY_CRITICAL,
-  NOM_NUM_LOG_PRIORITIES = SDL_NUM_LOG_PRIORITIES
-};
+static_assert( static_cast<int>( NOM ) == static_cast<int>( SDL_LOG_CATEGORY_CUSTOM ),
+               "LogTypes category values must match SDL2" );
+static_assert( static_cast<int>( NOM_LOG_PRIORITY_VERBOSE ) == static_cast<int>( SDL_LOG_PRIORITY_VERBOSE ),
+               "LogTypes priority values must match SDL2" );
+static_assert( static_cast<int>( NOM_NUM_LOG_PRIORITIES ) == static_cast<int>( SDL_NUM_LOG_PRIORITIES ),
+               "LogTypes priority values must match SDL2" );
 
 namespace priv {
 
@@ -174,16 +58,11 @@ NOM_EXPORT void log_message( void* ptr, int cat, SDL_LogPriority prio, const cha
 
 } // namespace priv
 
-/// \brief Helper method for nom::SDL2Logger.
-///
-/// \todo Optionally support modifying floating-point precision so to help
-/// catch floating-point math errs such as 254.999984741 being represented
-/// in the debug output as 255 without explicitly setting the precision to
-/// five (5) or greater.
-template<typename Type>
-NOM_EXPORT void write_debug_output( std::ostream& out, const Type& f )
+/// \brief Backwards-compatible name for nom::write_log_value.
+template <typename Type>
+void write_debug_output( std::ostream& out, const Type& f )
 {
-  out << f;
+  nom::write_log_value( out, f );
 }
 
 /// \brief Category & priority message logging API
@@ -193,7 +72,8 @@ class NOM_EXPORT SDL2Logger
     typedef SDL2Logger self_type;
 
     /// \brief Human-friendly descriptions of the logging priorities.
-    static const std::string priority_prefixes_[NOM_NUM_LOG_PRIORITIES];
+    /// \remarks Aliases nom::log_priority_prefixes.
+    static const char* const (&priority_prefixes_)[NOM_NUM_LOG_PRIORITIES];
 
     /// \brief Get initialization status of the default logging category
     /// priorities.

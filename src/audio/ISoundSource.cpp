@@ -40,7 +40,7 @@ void ISoundSource::set_volume(real32 gain)
   gain = nom::clamp_max<real32>(0.0f, gain);
   gain = nom::clamp_min<real32>(1.0f, gain);
   this->volume_ = gain;
-  std::cout << "ISoundSource::set_volume(" << this->volume_ << ")" << std::endl;
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "ISoundSource::set_volume(", this->volume_, ")");
 }
 
 nom::uint32 ISoundSource::state()

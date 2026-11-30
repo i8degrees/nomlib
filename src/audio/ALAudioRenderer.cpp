@@ -50,7 +50,7 @@ ALAudioRenderer::~ALAudioRenderer()
       "Either a context is still open, or buffers are still in use." <<
     std::endl;
   } else {
-    std::cout << "Successfully closed audio device." << std::endl;
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Successfully closed audio device.");
   }
 
   this->impl_ = nullptr;
@@ -182,7 +182,7 @@ void ALAudioRenderer::play_sound(Sound* s, real32 gain)
 
 void ALAudioRenderer::update(real32 delta)
 {
-  std::cout << "ALAudioRenderer::update(" << delta << ")" << std::endl;
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "ALAudioRenderer::update(", delta, ")");
 
   this->update_listener();
 
@@ -192,8 +192,8 @@ void ALAudioRenderer::update(real32 delta)
     this->temporary_emitters_.begin(); i != this->temporary_emitters_.end(); )
   {
     if((*i)->time_left() <= 0.0 && !(*i)->looping()) {
-      std::cout << "ALAudioRenderer::update(" << delta << ") - time left " <<
-        (*i)->time_left() << std::endl;
+      NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "ALAudioRenderer::update(",
+                    delta, ") - time left ", (*i)->time_left());
       delete (*i);
       i = this->temporary_emitters_.erase(i);
     } else {
@@ -438,15 +438,15 @@ ALenum channel_format(uint32 num_channels, AudioFormat channel_format) {
 // void ALAudioRenderer::initialize(uint32 channels, uint32 audio_caps = 0)
 void ALAudioRenderer::initialize(uint32 channels)
 {
-  std::cout << "ALAudioRenderer::initialize(" << channels << ")" << std::endl;
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "ALAudioRenderer::initialize(", channels, ")");
 
   // real32 matrices[4] = {0.0f, 0.0f, 0.0f, 0.0f};
   // this->listener_ = new Matrix4(matrices);
   // this->listener_ = new Point4f(matrices);
 
   // outputs all OAL devices
-  std::cout << "Found the following devices: " <<
-    alcGetString(nullptr, ALC_DEVICE_SPECIFIER) << std::endl;
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Found the following devices: ",
+                alcGetString(nullptr, ALC_DEVICE_SPECIFIER));
 
   // Open the 'best' device
   this->impl_ = alcOpenDevice(nullptr);
@@ -485,10 +485,9 @@ void ALAudioRenderer::initialize(uint32 channels)
     }
   }
 
-#if defined(VERBOSE)
-  std::cout << "ALAudioRenderer::initialize(" << this->sources_.size() <<
-    ")" << " channels allocated" << std::endl;
-#endif
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO,
+                  "ALAudioRenderer::initialize(", this->sources_.size(),
+                  ") channels allocated");
 }
 
 } // namespace audio

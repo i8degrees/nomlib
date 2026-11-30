@@ -36,20 +36,9 @@ void SoundManager::add_sound(const std::string& name, bool streaming) {
 
       AL_CLEAR_ERR();
       AL_CHECK_ERR(alGenBuffers(1, &s->buffer()));
-#if defined(VERBOSE)
-      std::cout << "SoundManager::add_sound(" << s->buffer() <<
-        ") - Creating a new Sound with " << "the name of " << name <<
-      std::endl;
-#endif
-
-#if 0
-#if defined(DEBUG) && defined(VERBOSE)
-      auto buffer = s->data();
-      for(auto idx = 0; idx != 32; ++idx) {
-        std::cout << NOM_SCAST(int16*, buffer)[idx] << "\n";
-      }
-#endif
-#endif
+      NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO,
+                      "SoundManager::add_sound(", s->buffer(),
+                      ") - Creating a new Sound with the name of ", name);
 
       AL_CLEAR_ERR();
       AL_CHECK_ERR(alBufferData(s->buffer(), s->format(), s->data(),
@@ -62,20 +51,18 @@ void SoundManager::add_sound(const std::string& name, bool streaming) {
 #endif
       stream->open(name);
 
-#if defined(VERBOSE)
-      std::cout << "SoundManager::add_sound(" << stream->buffer() <<
-        ") - Creating a new streaming " <<
-      "Sound with " << "the name of " << name << std::endl;
-#endif
+      NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO,
+                      "SoundManager::add_sound(", stream->buffer(),
+                      ") - Creating a new streaming Sound with the name of ",
+                      name);
       s = stream;
     }
 
     sounds.insert(std::make_pair(name, s));
   } else {
-#if defined(VERBOSE)
-    std::cout << "SoundManager::add_sound() - The sound " << name <<
-      " to be added already exists (cached)" << std::endl;
-#endif
+    NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO,
+                    "SoundManager::add_sound() - The sound ", name,
+                    " to be added already exists (cached)");
   }
 }
 
@@ -89,22 +76,19 @@ Sound* SoundManager::find_sound(const std::string& name) {
 void SoundManager::remove_sound(const std::string& name) {
   SoundIterator s = sounds.find(name);
   if(s != sounds.end()) {
-#if defined(VERBOSE)
-    std::cout << "Removing sound " << name << " from the cache..." <<
-      std::endl;
-#endif
+    NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "Removing sound ", name,
+                    " from the cache...");
     sounds.erase(s);
   }
 }
 
 // static
 void SoundManager::free_sounds() {
-  std::cout << "SoundManager::free_sounds()" << std::endl;
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "SoundManager::free_sounds()");
 
   for(SoundIterator i = sounds.begin(); i != sounds.end(); ) {
-#if defined(DEBUG)
-    std::cout << "Goodbye " << i->second->filename_ << std::endl;
-#endif
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Goodbye ",
+                  i->second->filename_);
     Sound* sound = i->second;
     i = sounds.erase(i);
     delete sound;

@@ -20,9 +20,7 @@ namespace audio {
 Sound::Sound()
 {
   NOM_LOG_TRACE(NOM);
-#if defined(DEBUG)
   this->filename_ = "";
-#endif
   this->fp_ = new SoundFileReader();
   this->bitrate_ = 0;
   this->frequency_ = 0;
@@ -38,10 +36,8 @@ Sound::~Sound()
 {
   NOM_LOG_TRACE(NOM);
   delete this->samples_;
-#if defined(DEBUG)
-  std::cout << "Sound::~Sound(" << this->filename_ << ", buffer=" <<
-    this->buffer() << ")" << std::endl;
-#endif
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Sound::~Sound(", this->filename_,
+                ", buffer=", this->buffer(), ")");
   AL_CLEAR_ERR();
   AL_CHECK_ERR(alDeleteBuffers(1, &this->buffer()));
 
@@ -53,10 +49,8 @@ Sound::~Sound()
 
 bool Sound::open(const std::string& filename)
 {
-  std::cout << "Sound::open(" << filename << ")" << std::endl;
-#if defined(DEBUG)
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Sound::open(", filename, ")");
   this->filename_ = filename;
-#endif
   this->bitrate_ = 0;
   this->frequency_ = 0;
   this->duration_ = 0;
@@ -102,15 +96,13 @@ void Sound::init(const std::string& filename)
   this->frequency_ = (real32)metadata.sample_rate;
   this->format_ = metadata.channel_format; // AUDIO_FORMAT_XXX
   this->bitrate_ = metadata.bitrate;
-#if defined(DEBUG)
-  std::cout << "Sound(" << this->filename_ << ", " <<
-    this->format() << ", " << this->channels() << ")" << std::endl;
-#endif
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Sound(", this->filename_, ", ",
+                this->format(), ", ", this->channels(), ")");
   this->init(this->samples_, this->format_, this->channels());
 }
 
 void Sound::init(int16* samples, uint32 format, int num_channels) {
-  std::cout << "Sound::init(samples)" << std::endl;
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "Sound::init(samples)");
   // Heap allocation for holding the audio samples -- this is the base
   // implentation (non-streaming instance).
   // int16* pointer
@@ -123,16 +115,12 @@ void Sound::init(int16* samples, uint32 format, int num_channels) {
     nom::int64 expected_frames = this->sample_count_ / std::max(1, this->num_channels_);
     auto frames_read = this->fp_->read(samples, format, expected_frames);
     if(frames_read != expected_frames) {
-  #if defined(DEBUG)
-      std::cerr << "Sound::init(" << this->filename_ << ")" <<
-        "Failed to load audio samples" << std::endl;
-  #endif
+      NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Sound::init(",
+                    this->filename_, "): Failed to load audio samples");
       this->fp_->close();
     } else {
-  #if defined(DEBUG)
-      std::cout << "Sound::init(" << this->filename_ << ")" <<
-        "sample_count is " << frames_read << std::endl;
-  #endif
+      NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Sound::init(",
+                    this->filename_, "): sample_count is ", frames_read);
     }
   }
 
@@ -229,7 +217,7 @@ bool Sound::stream__(uint32 buffer, real64 pos)
 
 real64 Sound::stream(uint32 buffer, real64 pos)
 {
-  std::cout << "Sound::stream(uint32, real64)" << std::endl;
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "Sound::stream(uint32, real64)");
   return 0.0f;
 }
 

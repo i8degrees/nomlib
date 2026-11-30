@@ -76,16 +76,6 @@ if(NOM_USE_LIBOGG)
   )
 endif()
 
-# TODO(JEFF): These macro #defines need to be replaced with the NOM_LOG_XXX
-# equivalent logging macros. We can use the VERBOSE and DEBUG logging 
-# categories for the messages and then setup the logging filter in the 
-# example apps to control what we see.
-target_compile_definitions(nomlib-audio
-  PUBLIC
-    VERBOSE
-    DEBUG
-)
-
 if(LIBRARY_OUTPUT_TYPE MATCHES "STATIC")
   # Skip dllimport/dllexport logic when building as a static library target
   target_compile_definitions(nomlib-audio

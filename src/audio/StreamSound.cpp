@@ -20,10 +20,8 @@ StreamSound::StreamSound()
 
 StreamSound::~StreamSound()
 {
-#if defined(DEBUG)
-  std::cout << "StreamSound::~StreamSound(" << this->filename_ << ")" <<
-    std::endl;
-#endif
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "StreamSound::~StreamSound(",
+                this->filename_, ")");
 
   this->close();
   NOM_DELETE_PTR(this->fp_);
@@ -38,13 +36,13 @@ void StreamSound::close()
 
 StreamSound::StreamSound(const std::string& filename)
 {
-  std::cout << "StreamSound::StreamSound(" << filename << ")" << std::endl;
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "StreamSound::StreamSound(", filename, ")");
   this->open(filename);
 }
 
 bool StreamSound::open(const std::string& filename)
 {
-  std::cout << "StreamSound::open(" << filename << ")" << std::endl;
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "StreamSound::open(", filename, ")");
   this->fp_ = new SoundFileReader();
 
   NOM_ASSERT(this->fp_ != nullptr);
@@ -53,9 +51,7 @@ bool StreamSound::open(const std::string& filename)
     return false;
   }
 
-#if defined(DEBUG)
   this->filename_ = filename;
-#endif
   this->streaming_ = true;
   this->init(filename);
   return true;
@@ -79,9 +75,8 @@ real64 StreamSound::stream(uint32 buffer, real64 pos)
   // 'pos' is seconds remaining until EOF, flowing from duration() down to
   // zero. We rely on the file cursor advancing sequentially across calls;
   // explicit seeking is not needed for the engine's linear streaming model.
-#if defined(DEBUG)
-  std::cout << "StreamSound::stream(" << buffer << ", " << pos << ")" << std::endl;
-#endif
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "StreamSound::stream(", buffer,
+                ", ", pos, ")");
 
   int16* pcmData = this->data();
   size_type frames_buffered = 0;
@@ -104,7 +99,7 @@ real64 StreamSound::stream(uint32 buffer, real64 pos)
       frames_buffered += static_cast<size_type>(read_result);
       bytes_buffered = frames_buffered * bytes_per_frame;
     } else if(read_result == 0) {
-      std::cout << "read result was zero" << std::endl;
+      NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "read result was zero");
       break; // EOF
     } else {
       std::cerr << "ERROR: stream decoding failure" << std::endl;
@@ -120,9 +115,8 @@ real64 StreamSound::stream(uint32 buffer, real64 pos)
   alBufferData(buffer, this->format(), pcmData,
     static_cast<ALsizei>(bytes_buffered), this->frequency());
 
-#if defined(DEBUG)
-  std::cout << "read frames: " << (real32)frames_buffered << std::endl;
-#endif
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "read frames: ",
+                (real32)frames_buffered);
 
   // bitrate() is the *compressed* rate for Vorbis/MP3, so derive the chunk
   // duration from the decoded PCM frame count and sample rate.

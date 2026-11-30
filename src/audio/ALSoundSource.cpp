@@ -144,10 +144,9 @@ void ALSoundSource::attach_source(OALSource* s)
     }
 #endif
   } else {
-#if defined(DEBUG)
-    std::cout << "ALSoundSource::attach_source(" << this->sound_->filename_
-      << ", " << this->sound_->buffer() << ")" << std::endl;
-#endif
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO,
+                  "ALSoundSource::attach_source(", this->sound_->filename_,
+                  ", ", this->sound_->buffer(), ")");
     // Not a streaming sound type
     AL_CLEAR_ERR();
     AL_CHECK_ERR(alSourcei(this->oalSource_->source, AL_BUFFER,
@@ -166,11 +165,9 @@ void ALSoundSource::attach_source(OALSource* s)
     //auto time_left = ((this->sound_->duration() / 1000.0f) -
       //(this->time_left_ / 1000.0f));
 
-#if defined(VERBOSE)
-    auto time_left = this->time_left_;
-    std::cout << "Attaching source(" << this->oalSource_->source << ") " <<
-      "Time remaining.. " << time_left << std::endl;
-#endif
+    NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO,
+                    "Attaching source(", this->oalSource_->source,
+                    ") Time remaining.. ", this->time_left_);
 
     AL_CLEAR_ERR();
     AL_CHECK_ERR(alSourcef(this->oalSource_->source, AL_SEC_OFFSET,
@@ -191,11 +188,9 @@ void ALSoundSource::detach_source()
     return;
   }
 
-#if defined(DEBUG)
-  std::cout << "ALSoundSource::detach_source(" <<
-    this->sound_->buffer() << ") - " << this->sound_->filename_ << ")" <<
-  std::endl;
-#endif
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO,
+                "ALSoundSource::detach_source(", this->sound_->buffer(),
+                ") - ", this->sound_->filename_, ")");
   this->oalSource_->used = false;
 
   AL_CLEAR_ERR();
@@ -230,7 +225,8 @@ void ALSoundSource::detach_source()
 
 void ALSoundSource::update_state(real32 delta)
 {
-  std::cout << "ALSoundSource::update_state(" << delta << ")" << std::endl;
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO,
+                  "ALSoundSource::update_state(", delta, ")");
 
   if(this->sound_) {
     // Streaming sources track remaining time via stream_pos_; non-streaming
@@ -246,11 +242,10 @@ void ALSoundSource::update_state(real32 delta)
     }
 
     if(this->oalSource_) {
-#if defined(DEBUG)
-      std::cout << "ALSoundSource::update_state(" << delta << ") - " <<
-        this->sound_->filename_ << " - volume(" << this->volume() << ")"
-      << std::endl;
-#endif
+      NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO,
+                    "ALSoundSource::update_state(", delta, ") - ",
+                    this->sound_->filename_, " - volume(",
+                    this->volume(), ")");
       AL_CLEAR_ERR();
       AL_CHECK_ERR(alSourcef(this->oalSource_->source, AL_GAIN,
         this->volume()));
@@ -318,11 +313,10 @@ void ALSoundSource::update_state(real32 delta)
           if(streamed > 0.0) {
             this->stream_buffer_durations_[slot] = streamed;
 
-#if defined(DEBUG)
-            std::cout << "ALSoundSource::update_state(" << delta << ") - " <<
-              this->sound_->filename_ << " at spos: " << this->stream_pos_ <<
-            std::endl;
-#endif
+            NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO,
+                          "ALSoundSource::update_state(", delta, ") - ",
+                          this->sound_->filename_, " at spos: ",
+                          this->stream_pos_);
             AL_CLEAR_ERR();
             AL_CHECK_ERR(alSourceQueueBuffers(this->oalSource_->source, 1,
               &freeBuffer));

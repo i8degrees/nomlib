@@ -278,9 +278,9 @@ SoundInfo SoundFileReader::parse_header(SF_INFO& metadata)
   info.duration = audio::duration_seconds(metadata);
   info.seekable = metadata.seekable;
   info.byte_rate = this->byte_rate(this->fp_);
-std::cout << "BYTE_RATE: " << info.byte_rate << std::endl;
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "BYTE_RATE: ", info.byte_rate);
   info.bitrate = info.byte_rate * 8;
-std::cout << "BIT_RATE: " << info.bitrate << std::endl;
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "BIT_RATE: ", info.bitrate);
   auto format = (metadata.format & SF_FORMAT_SUBMASK);
   switch(format)
   {

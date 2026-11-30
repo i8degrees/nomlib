@@ -68,9 +68,9 @@ class NOM_EXPORT Sound
     virtual double stream(nom::uint32 buffer, nom::real64 pos);
     virtual bool stream__(nom::uint32 buffer, nom::real64 pos);
 
-#if defined(DEBUG)
+    // Retained for diagnostic logging; filtering is done at runtime via the
+    // NOM_LOG_DEBUG / NOM_LOG_VERBOSE macros.
     std::string filename_;
-#endif
   protected:
     // init with filename and fp_
     void init(const std::string& filename);

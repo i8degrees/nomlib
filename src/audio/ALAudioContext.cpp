@@ -119,10 +119,9 @@ void ALAudioContext::set_master_volume(real32 gain)
   gain = nom::clamp_min<real32>(1.0f, gain);
   this->master_gain_ = gain;
 
-#if defined(DEBUG) && defined(VERBOSE)
-  std::cout << "ALAudioContext::set_master_volume(" << this->master_gain_ <<
-    ")" << std::endl;
-#endif
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO,
+                  "ALAudioContext::set_master_volume(", this->master_gain_,
+                  ")");
 
   AL_CLEAR_ERR();
   AL_CHECK_ERR(alListenerf(AL_GAIN, this->master_gain_));

@@ -1,0 +1,84 @@
+# nomlib formatting rules.
+#
+# Derived from .github/project_style_guide.md (see the "Formatting" and "Naming"
+# sections). Apply this to new files and to files you already touch; a
+# repository-wide reformat is a deliberate, separate change.
+---
+Language: Cpp
+BasedOnStyle: LLVM
+
+# --- Language standard -------------------------------------------------------
+Standard: c++14
+
+# --- Line length -------------------------------------------------------------
+# "Each line of text in your code should be, at most, 78 characters long."
+ColumnLimit: 78
+
+# --- Indentation -------------------------------------------------------------
+# "Use only spaces, and indent 2 spaces at a time."
+IndentWidth: 2
+TabWidth: 2
+UseTab: Never
+ContinuationIndentWidth: 2
+NamespaceIndentation: None
+# "The public:, protected:, and private: keywords should be indented two
+#  space." with their members at four spaces.
+IndentAccessModifiers: true
+AccessModifierOffset: 0
+
+# --- Braces ------------------------------------------------------------------
+# "The open curly brace is never at the end of the same line as the last
+#  parameter." / "The close curly brace is always on the last line by itself."
+# "Only namespace declarations are allowed to break this rule."
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterCaseLabel: true
+  AfterClass: true
+  AfterControlStatement: true
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: false
+  AfterStruct: true
+  AfterUnion: true
+  BeforeCatch: true
+  BeforeElse: true
+  IndentBraces: false
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+  SplitEmptyNamespace: false
+
+# --- Parentheses -------------------------------------------------------------
+# "There is always a space between the function name and the open parenthesis"
+# and "a space between the parentheses and the parameters": foo ( arg ).
+# Control statements are written without the inner padding: if (cond).
+SpaceBeforeParens: Always
+SpacesInParentheses: true
+SpacesInConditionalStatement: false
+
+# --- Pointers and references -------------------------------------------------
+# "char* c;" / "const string& str;" -- operator adjacent to the type.
+DerivePointerAlignment: false
+PointerAlignment: Left
+
+# --- Alignment ---------------------------------------------------------------
+# "All parameters are always aligned."
+AlignAfterOpenBracket: Align
+AlignOperands: Align
+AllowAllArgumentsOnNextLine: true
+BinPackArguments: true
+BinPackParameters: true
+
+# --- Trailing comments -------------------------------------------------------
+# "end-of-line comments should be separated from the code by 2 spaces"
+SpacesBeforeTrailingComments: 2
+
+# --- Whitespace --------------------------------------------------------------
+# Trailing whitespace removal and final newline are enforced by .editorconfig.
+
+# --- Misc --------------------------------------------------------------------
+# "Do not leave a blank line after these keywords"; a blank line before each
+# access modifier except the first one.
+EmptyLineBeforeAccessModifier: LogicalBlock
+# The guide also asks for the base class on a line below the colon; clang-format
+# always joins it to `class C : public B`, so preserve that layout by hand.
+AllowShortFunctionsOnASingleLine: Inline

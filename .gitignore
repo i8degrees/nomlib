@@ -55,6 +55,8 @@ tmp/*
 !.github/
 !.github/commit.md
 !.github/version.md
+!.clang-format
+!.clang-tidy
 
 # vcpkg export for nomlib sdk releases
 dist/*

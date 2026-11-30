@@ -1083,7 +1083,7 @@ int main(nom::int32 argc, char* argv[])
 
   atexit(nom::quit);
 
-  nom::SDL2Logger::set_logging_priority(  NOM_LOG_CATEGORY_EVENT,
+  nom::ConsoleLogger::set_priority(  NOM_LOG_CATEGORY_EVENT,
                                           NOM_LOG_PRIORITY_INFO );
 
   nom::set_hint(NOM_EVENT_QUEUE_STATISTICS, "1");

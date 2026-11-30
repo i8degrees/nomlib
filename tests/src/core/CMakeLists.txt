@@ -103,13 +103,13 @@ if( NOM_BUILD_SDL2_LOGGER_TESTS )
                     "" # args
                     "ConsoleOutputTest.cpp" )
 
-  add_executable(NewConsoleOutputTest
-    NewConsoleOutputTest.cpp
+  add_executable(ConsoleLoggerTest
+    ConsoleLoggerTest.cpp
   )
 
-  add_dependencies(NewConsoleOutputTest gtest)
+  add_dependencies(ConsoleLoggerTest gtest)
 
-  target_include_directories(NewConsoleOutputTest
+  target_include_directories(ConsoleLoggerTest
     PUBLIC
       ${PROJECT_SOURCE_DIR}/include
       ${PROJECT_SOURCE_DIR}/tests/include
@@ -117,7 +117,7 @@ if( NOM_BUILD_SDL2_LOGGER_TESTS )
       ${GTEST_INCLUDE_DIR}
   )
 
-  target_link_libraries(NewConsoleOutputTest
+  target_link_libraries(ConsoleLoggerTest
     PUBLIC
       nomlib-core
     PRIVATE
@@ -125,9 +125,9 @@ if( NOM_BUILD_SDL2_LOGGER_TESTS )
       ${GTEST_LIBRARY}
   )
 
-  GTEST_ADD_TESTS(  ${TESTS_INSTALL_DIR}/NewConsoleOutputTest
+  GTEST_ADD_TESTS(  ${TESTS_INSTALL_DIR}/ConsoleLoggerTest
                     "" # args
-                    "NewConsoleOutputTest.cpp" )
+                    "ConsoleLoggerTest.cpp" )
 
 endif( NOM_BUILD_SDL2_LOGGER_TESTS )
 

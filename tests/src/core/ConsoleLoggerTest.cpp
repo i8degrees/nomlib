@@ -30,51 +30,51 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <sstream>
 
-#include "nomlib/core/NewConsoleOutput.hpp"
+#include "nomlib/core/ConsoleLogger.hpp"
 
 using namespace nom;
 
-TEST( NewConsoleOutputTest, DefaultPriorities )
+TEST( ConsoleLoggerTest, DefaultPriorities )
 {
-  EXPECT_EQ( NewConsoleOutput::priority( NOM_LOG_CATEGORY_APPLICATION ),
+  EXPECT_EQ( ConsoleLogger::priority( NOM_LOG_CATEGORY_APPLICATION ),
              NOM_LOG_PRIORITY_INFO );
-  EXPECT_EQ( NewConsoleOutput::priority( NOM_LOG_CATEGORY_ASSERT ),
+  EXPECT_EQ( ConsoleLogger::priority( NOM_LOG_CATEGORY_ASSERT ),
              NOM_LOG_PRIORITY_WARN );
-  EXPECT_EQ( NewConsoleOutput::priority( NOM_LOG_CATEGORY_TEST ),
+  EXPECT_EQ( ConsoleLogger::priority( NOM_LOG_CATEGORY_TEST ),
              NOM_LOG_PRIORITY_VERBOSE );
-  EXPECT_EQ( NewConsoleOutput::priority( NOM ), NOM_LOG_PRIORITY_VERBOSE );
-  EXPECT_EQ( NewConsoleOutput::priority( NOM_LOG_CATEGORY_SYSTEM ),
+  EXPECT_EQ( ConsoleLogger::priority( NOM ), NOM_LOG_PRIORITY_VERBOSE );
+  EXPECT_EQ( ConsoleLogger::priority( NOM_LOG_CATEGORY_SYSTEM ),
              NOM_LOG_PRIORITY_CRITICAL );
 }
 
-TEST( NewConsoleOutputTest, SetPriorityAndReset )
+TEST( ConsoleLoggerTest, SetPriorityAndReset )
 {
-  NewConsoleOutput::set_priority( NOM_LOG_CATEGORY_SYSTEM,
+  ConsoleLogger::set_priority( NOM_LOG_CATEGORY_SYSTEM,
                                   NOM_LOG_PRIORITY_DEBUG );
-  EXPECT_EQ( NewConsoleOutput::priority( NOM_LOG_CATEGORY_SYSTEM ),
+  EXPECT_EQ( ConsoleLogger::priority( NOM_LOG_CATEGORY_SYSTEM ),
              NOM_LOG_PRIORITY_DEBUG );
 
-  NewConsoleOutput::reset_priorities();
-  EXPECT_EQ( NewConsoleOutput::priority( NOM_LOG_CATEGORY_SYSTEM ),
+  ConsoleLogger::reset_priorities();
+  EXPECT_EQ( ConsoleLogger::priority( NOM_LOG_CATEGORY_SYSTEM ),
              NOM_LOG_PRIORITY_CRITICAL );
 }
 
-TEST( NewConsoleOutputTest, SetAllPriorities )
+TEST( ConsoleLoggerTest, SetAllPriorities )
 {
-  NewConsoleOutput::set_all_priorities( NOM_LOG_PRIORITY_VERBOSE );
-  EXPECT_EQ( NewConsoleOutput::priority( NOM_LOG_CATEGORY_SYSTEM ),
+  ConsoleLogger::set_all_priorities( NOM_LOG_PRIORITY_VERBOSE );
+  EXPECT_EQ( ConsoleLogger::priority( NOM_LOG_CATEGORY_SYSTEM ),
              NOM_LOG_PRIORITY_VERBOSE );
-  EXPECT_EQ( NewConsoleOutput::priority( NOM ), NOM_LOG_PRIORITY_VERBOSE );
+  EXPECT_EQ( ConsoleLogger::priority( NOM ), NOM_LOG_PRIORITY_VERBOSE );
 
-  NewConsoleOutput::reset_priorities();
+  ConsoleLogger::reset_priorities();
 }
 
-TEST( NewConsoleOutputTest, PrefixedMessage )
+TEST( ConsoleLoggerTest, PrefixedMessage )
 {
   std::ostringstream buffer;
 
   {
-    NewConsoleOutput logger( buffer, NOM_LOG_CATEGORY_APPLICATION,
+    ConsoleLogger logger( buffer, NOM_LOG_CATEGORY_APPLICATION,
                              NOM_LOG_PRIORITY_INFO );
     logger.write( "hello", "world" );
   }
@@ -82,30 +82,30 @@ TEST( NewConsoleOutputTest, PrefixedMessage )
   EXPECT_EQ( buffer.str(), "INFO: hello world\n" );
 }
 
-TEST( NewConsoleOutputTest, FilteredPriority )
+TEST( ConsoleLoggerTest, FilteredPriority )
 {
   std::ostringstream buffer;
 
-  NewConsoleOutput::set_priority( NOM_LOG_CATEGORY_APPLICATION,
+  ConsoleLogger::set_priority( NOM_LOG_CATEGORY_APPLICATION,
                                   NOM_LOG_PRIORITY_CRITICAL );
 
   {
-    NewConsoleOutput logger( buffer, NOM_LOG_CATEGORY_APPLICATION,
+    ConsoleLogger logger( buffer, NOM_LOG_CATEGORY_APPLICATION,
                              NOM_LOG_PRIORITY_INFO );
     logger.write( "suppressed" );
   }
 
   EXPECT_TRUE( buffer.str().empty() );
 
-  NewConsoleOutput::reset_priorities();
+  ConsoleLogger::reset_priorities();
 }
 
-TEST( NewConsoleOutputTest, Uint8Write )
+TEST( ConsoleLoggerTest, Uint8Write )
 {
   std::ostringstream buffer;
 
   {
-    NewConsoleOutput logger( buffer, NOM_LOG_CATEGORY_APPLICATION,
+    ConsoleLogger logger( buffer, NOM_LOG_CATEGORY_APPLICATION,
                              NOM_LOG_PRIORITY_INFO );
     logger.write( static_cast<uint8_t>( 42 ) );
   }

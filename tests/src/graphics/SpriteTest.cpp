@@ -424,9 +424,9 @@ int main(int argc, char** argv)
   // nom::UnitTest framework integration
   nom::init_test(argc, argv);
 
-  // nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_CRITICAL);
-  // nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
-  // nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_APPLICATION, nom::NOM_LOG_PRIORITY_CRITICAL);
+  // nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_CRITICAL);
+  // nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
+  // nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_APPLICATION, nom::NOM_LOG_PRIORITY_CRITICAL);
 
   return RUN_ALL_TESTS();
 }

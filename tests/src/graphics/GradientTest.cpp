@@ -344,8 +344,8 @@ int main( int argc, char** argv )
   // nom::UnitTest framework integration
   nom::init_test( argc, argv );
 
-  // nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_RENDER, nom::NOM_LOG_PRIORITY_VERBOSE );
-  // nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+  // nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_RENDER, nom::NOM_LOG_PRIORITY_VERBOSE );
+  // nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 
   return RUN_ALL_TESTS();
 }

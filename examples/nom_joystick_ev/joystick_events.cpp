@@ -559,7 +559,7 @@ int main(nom::int32 argc, char* argv[])
   atexit(nom::quit);
 
   // Show add and removal events
-  nom::SDL2Logger::set_logging_priority(  NOM_LOG_CATEGORY_EVENT,
+  nom::ConsoleLogger::set_priority(  NOM_LOG_CATEGORY_EVENT,
                                           NOM_LOG_PRIORITY_INFO );
 
   // Enable event handler queue debugging statistics

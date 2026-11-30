@@ -139,7 +139,7 @@ int main( int argc, char** argv )
   atexit(nom::quit);
 
   // Disable verbose, debug output
-  nom::SDL2Logger::set_logging_priority(  NOM_LOG_CATEGORY_TEST,
+  nom::ConsoleLogger::set_priority(  NOM_LOG_CATEGORY_TEST,
                                           nom::NOM_LOG_PRIORITY_CRITICAL );
 
   return RUN_ALL_TESTS();

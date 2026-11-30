@@ -45,7 +45,7 @@ class TimerTest: public ::testing::Test
       // NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 
       // Disable verbose, debug output
-      nom::SDL2Logger::set_logging_priority(  NOM_LOG_CATEGORY_TEST,
+      nom::ConsoleLogger::set_priority(  NOM_LOG_CATEGORY_TEST,
                                               NOM_LOG_PRIORITY_WARN );
     }
 

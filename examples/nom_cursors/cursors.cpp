@@ -78,7 +78,7 @@ class App: public nom::SDLApp
       atexit(nom::quit);
 
       // Enable logging of variable states app execution
-      nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_VIDEO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG );
+      nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_VIDEO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG );
     }
 
     ~App( void )

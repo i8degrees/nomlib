@@ -507,7 +507,7 @@ TEST_F( StateMachineTest, SixConcurrentStates )
   g_exit_order.clear();
 
   // Bump log priority so the lifecycle is visible when the test runs.
-  nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_STATES,
+  nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_STATES,
                                           NOM_LOG_PRIORITY_DEBUG );
 
   // Build a stack of six child states: one through six.

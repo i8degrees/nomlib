@@ -26,8 +26,8 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
-#ifndef NOMLIB_CORE_NEW_CONSOLE_OUTPUT_HPP
-#define NOMLIB_CORE_NEW_CONSOLE_OUTPUT_HPP
+#ifndef NOMLIB_CORE_CONSOLE_LOGGER_HPP
+#define NOMLIB_CORE_CONSOLE_LOGGER_HPP
 
 #include "export.hpp"
 
@@ -41,6 +41,8 @@ namespace nom {
 
 /// \brief Category & priority based logging to a console stream.
 ///
+/// \brief SDL-independent category and priority based console logger.
+///
 /// \remarks This is the SDL-independent counterpart of nom::SDL2Logger: it
 /// derives from nom::ConsoleOutput for colored output and uses the SDL-free
 /// category and priority enumerations in LogTypes.hpp. Unlike
@@ -48,10 +50,10 @@ namespace nom {
 /// custom categories are not constrained by SDL's fixed-size table.
 ///
 /// \see [SDL2 Logging API](https://wiki.libsdl.org/SDL2/CategoryLog)
-class NOM_EXPORT NewConsoleOutput: public ConsoleOutput
+class NOM_EXPORT ConsoleLogger: public ConsoleOutput
 {
   public:
-    typedef NewConsoleOutput self_type;
+    typedef ConsoleLogger self_type;
 
     /// \brief Set the logging priority of a log category.
     ///
@@ -72,20 +74,20 @@ class NOM_EXPORT NewConsoleOutput: public ConsoleOutput
     static void message( int cat, LogPriority prio, const char* text );
 
     /// \brief Default constructor; NOM category at INFO priority.
-    NewConsoleOutput();
+    ConsoleLogger();
 
     /// \brief Construct a logging object.
     ///
     /// \param cat A NOM_LOG_CATEGORY_* enumeration value.
     /// \param prio A LogPriority enumeration value.
-    NewConsoleOutput( int cat, LogPriority prio );
+    ConsoleLogger( int cat, LogPriority prio );
 
     /// \brief Construct a logging object with a custom output stream.
     ///
     /// \param os std::cerr, std::cout, std::ofstream, etc.
-    NewConsoleOutput( std::ostream& os, int cat, LogPriority prio );
+    ConsoleLogger( std::ostream& os, int cat, LogPriority prio );
 
-    ~NewConsoleOutput() override;
+    ~ConsoleLogger() override;
 
     /// \brief Write one or more log messages to the output stream.
     template <typename Type, typename ... Args>
@@ -118,7 +120,7 @@ class NOM_EXPORT NewConsoleOutput: public ConsoleOutput
     std::ostringstream& output_stream();
 
   public:
-    NewConsoleOutput( const self_type& rhs ) = delete;
+    ConsoleLogger( const self_type& rhs ) = delete;
     self_type& operator =( const self_type& rhs ) = delete;
 
   private:
@@ -129,8 +131,8 @@ class NOM_EXPORT NewConsoleOutput: public ConsoleOutput
     LogPriority priority_;
     std::ostringstream os_;
 
-    NewConsoleOutput( NewConsoleOutput&& rhs ) = delete;
-    NewConsoleOutput& operator =( NewConsoleOutput&& rhs ) = delete;
+    ConsoleLogger( ConsoleLogger&& rhs ) = delete;
+    ConsoleLogger& operator =( ConsoleLogger&& rhs ) = delete;
 };
 
 } // namespace nom

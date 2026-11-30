@@ -38,25 +38,25 @@ ActionTest::ActionTest()
   NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
 
   // ActionTest reports various test statistics at this log level
-  nom::SDL2Logger::set_logging_priority(  NOM_LOG_CATEGORY_ACTION,
+  nom::ConsoleLogger::set_priority(  NOM_LOG_CATEGORY_ACTION,
                                           nom::NOM_LOG_PRIORITY_INFO );
 
   // Enable debug diagnostics for action objects
   if( NOM_ACTION_TEST_FLAG(enable_action_logging) == true ) {
-    nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_ACTION, nom::NOM_LOG_PRIORITY_DEBUG);
+    nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_ACTION, nom::NOM_LOG_PRIORITY_DEBUG);
   }
-  // nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_ACTION, nom::NOM_LOG_PRIORITY_VERBOSE);
+  // nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_ACTION, nom::NOM_LOG_PRIORITY_VERBOSE);
 
   // Enable debug diagnostics for action engine && internal queue
   if( NOM_ACTION_TEST_FLAG(enable_queue_logging) == true ) {
-    nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_ACTION_QUEUE, nom::NOM_LOG_PRIORITY_DEBUG);
-    nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_ACTION_PLAYER, nom::NOM_LOG_PRIORITY_DEBUG);
+    nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_ACTION_QUEUE, nom::NOM_LOG_PRIORITY_DEBUG);
+    nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_ACTION_PLAYER, nom::NOM_LOG_PRIORITY_DEBUG);
   }
 
   // Enable debug call stack diagnostics
-  // nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_TRACE_ACTION, NOM_LOG_PRIORITY_VERBOSE);
-  // nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_TRACE_RENDER, NOM_LOG_PRIORITY_VERBOSE);
-  // nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
+  // nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_TRACE_ACTION, NOM_LOG_PRIORITY_VERBOSE);
+  // nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_TRACE_RENDER, NOM_LOG_PRIORITY_VERBOSE);
+  // nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
 
   if( NOM_ACTION_TEST_FLAG(enable_vsync) == true ) {
     nom::set_hint(SDL_HINT_RENDER_VSYNC, "1");

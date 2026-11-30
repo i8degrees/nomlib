@@ -101,8 +101,9 @@ int main(int argc, char** argv) {
   }
   // !! If we do not set the logging priority and trace priority in the next two
   // !! calls below, our execution time doubles; from ~10s to ~18s or more!
-  nom::SDL2Logger::set_logging_priority(  NOM_LOG_CATEGORY_TRACE,
+  nom::ConsoleLogger::set_priority(  NOM_LOG_CATEGORY_TRACE,
                                           nom::NOM_LOG_PRIORITY_INFO );
+  //nom::NewConsoleLogger::set_logging_priority(NOM_LOG_CATEGORY_DEBUG, nom::NOM_LOG_PRIORITY_INFO);
   NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_INFO);
   bool res;
   std::cout << nom::timestamp() << "\n\t hires_ticks: " << hires_ticks() << endl;

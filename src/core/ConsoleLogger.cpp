@@ -26,7 +26,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
-#include "nomlib/core/NewConsoleOutput.hpp"
+#include "nomlib/core/ConsoleLogger.hpp"
 
 #include <iostream>
 
@@ -82,7 +82,7 @@ static CategoryPriorities& category_priorities()
 } // namespace priv
 
 // Static
-void NewConsoleOutput::set_priority( int cat, LogPriority prio )
+void ConsoleLogger::set_priority( int cat, LogPriority prio )
 {
   if( cat >= 0 && cat < priv::num_log_categories )
   {
@@ -91,7 +91,7 @@ void NewConsoleOutput::set_priority( int cat, LogPriority prio )
 }
 
 // Static
-LogPriority NewConsoleOutput::priority( int cat )
+LogPriority ConsoleLogger::priority( int cat )
 {
   if( cat >= 0 && cat < priv::num_log_categories )
   {
@@ -102,42 +102,42 @@ LogPriority NewConsoleOutput::priority( int cat )
 }
 
 // Static
-void NewConsoleOutput::set_all_priorities( LogPriority prio )
+void ConsoleLogger::set_all_priorities( LogPriority prio )
 {
   for( int idx = 0; idx < priv::num_log_categories; ++idx )
   {
-    NewConsoleOutput::set_priority( idx, prio );
+    ConsoleLogger::set_priority( idx, prio );
   }
 }
 
 // Static
-void NewConsoleOutput::reset_priorities()
+void ConsoleLogger::reset_priorities()
 {
   priv::category_priorities().reset();
 }
 
 // Static
-void NewConsoleOutput::message( int cat, LogPriority prio, const char* text )
+void ConsoleLogger::message( int cat, LogPriority prio, const char* text )
 {
-  NewConsoleOutput logger( cat, prio );
+  ConsoleLogger logger( cat, prio );
   logger.write( text );
 }
 
-NewConsoleOutput::NewConsoleOutput() :
+ConsoleLogger::ConsoleLogger() :
   ConsoleOutput( std::cout ),
   category_{ NOM },
   priority_{ NOM_LOG_PRIORITY_INFO }
 {
 }
 
-NewConsoleOutput::NewConsoleOutput( int cat, LogPriority prio ) :
+ConsoleLogger::ConsoleLogger( int cat, LogPriority prio ) :
   ConsoleOutput( std::cout ),
   category_{ cat },
   priority_{ prio }
 {
 }
 
-NewConsoleOutput::NewConsoleOutput( std::ostream& os, int cat,
+ConsoleLogger::ConsoleLogger( std::ostream& os, int cat,
                                     LogPriority prio ) :
   ConsoleOutput( os ),
   category_{ cat },
@@ -145,37 +145,37 @@ NewConsoleOutput::NewConsoleOutput( std::ostream& os, int cat,
 {
 }
 
-NewConsoleOutput::~NewConsoleOutput()
+ConsoleLogger::~ConsoleLogger()
 {
   this->flush();
 }
 
-void NewConsoleOutput::write( uint8_t f )
+void ConsoleLogger::write( uint8_t f )
 {
   this->os_ << static_cast<int>( f );
 }
 
-void NewConsoleOutput::write()
+void ConsoleLogger::write()
 {
   // Do not output anything when there are void arguments
 }
 
-int NewConsoleOutput::category() const
+int ConsoleLogger::category() const
 {
   return this->category_;
 }
 
-LogPriority NewConsoleOutput::priority() const
+LogPriority ConsoleLogger::priority() const
 {
   return this->priority_;
 }
 
-std::ostringstream& NewConsoleOutput::output_stream()
+std::ostringstream& ConsoleLogger::output_stream()
 {
   return this->os_;
 }
 
-void NewConsoleOutput::flush()
+void ConsoleLogger::flush()
 {
   const std::string msg = this->os_.str();
 
@@ -184,7 +184,7 @@ void NewConsoleOutput::flush()
     return;
   }
 
-  if( this->priority_ < NewConsoleOutput::priority( this->category_ ) )
+  if( this->priority_ < ConsoleLogger::priority( this->category_ ) )
   {
     return;
   }

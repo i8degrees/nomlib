@@ -900,8 +900,8 @@ nom::int32 main ( nom::int32 argc, char* argv[] )
 
   atexit(nom::quit);
 
-  // nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_INFO );
-  // nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_INFO );
+  // nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_INFO );
+  // nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_INFO );
 
   App game ( argc, argv );
 

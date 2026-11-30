@@ -9,7 +9,7 @@ set(  NOM_CORE_SOURCE
       ${SRC_DIR}/core/IObject.cpp
       ${SRC_DIR}/core/ConsoleOutput.cpp
       ${SRC_DIR}/core/LogTypes.cpp
-      ${SRC_DIR}/core/NewConsoleOutput.cpp
+      ${SRC_DIR}/core/ConsoleLogger.cpp
       ${SRC_DIR}/core/SDL2Logger.cpp
       ${SRC_DIR}/core/SDL_assertion_helpers.cpp
       ${SRC_DIR}/core/err.cpp
@@ -23,7 +23,7 @@ set(NOM_CORE_HDR
   ${HDR_BASE}/core/err.hpp
   ${HDR_BASE}/core/IObject.hpp
   ${HDR_BASE}/core/LogTypes.hpp
-  ${HDR_BASE}/core/NewConsoleOutput.hpp
+  ${HDR_BASE}/core/ConsoleLogger.hpp
   ${HDR_BASE}/core/ObjectTypeInfo.hpp
   ${HDR_BASE}/core/SDL_assertion_helpers.hpp
   ${HDR_BASE}/core/SDL2Logger.hpp

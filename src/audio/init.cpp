@@ -25,7 +25,7 @@ bool init_audio(uint32 channels)
 
 void shutdown_audio()
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
   // Release the renderer first so it detaches any sound sources that still
   // reference managed Sound objects.
   AudioDeviceLocator::release();

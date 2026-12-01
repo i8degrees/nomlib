@@ -17,7 +17,7 @@ namespace audio {
 
 ALAudioRenderer::ALAudioRenderer()
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   this->ctx_ = nullptr;
   // this->listener_ =
@@ -34,7 +34,7 @@ ALAudioRenderer::ALAudioRenderer(uint32 channels)
 
 ALAudioRenderer::~ALAudioRenderer()
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
   this->release();
 
   NOM_ASSERT(this->ctx_ != nullptr);

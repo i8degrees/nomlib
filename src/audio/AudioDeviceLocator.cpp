@@ -19,7 +19,7 @@ ptr_renderer AudioDeviceLocator::audio_ = nullptr;
 
 AudioDeviceLocator::~AudioDeviceLocator()
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   AudioDeviceLocator::release();
 }
@@ -27,7 +27,7 @@ AudioDeviceLocator::~AudioDeviceLocator()
 // static
 void AudioDeviceLocator::release()
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   delete AudioDeviceLocator::audio_;
   AudioDeviceLocator::audio_ = nullptr;
@@ -36,7 +36,7 @@ void AudioDeviceLocator::release()
 // static
 void AudioDeviceLocator::initialize()
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
   AudioDeviceLocator::audio_ = create_audio_renderer(128);
 }
 
@@ -52,7 +52,7 @@ ptr_renderer AudioDeviceLocator::instance() {
 // static
 void AudioDeviceLocator::setup_provider(ptr_renderer service)
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   if(service == nullptr) {
     AudioDeviceLocator::initialize();

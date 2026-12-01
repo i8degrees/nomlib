@@ -12,7 +12,7 @@ namespace audio {
 
 StreamSound::StreamSound()
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   this->streaming_ = true;
   this->fp_ = new SoundFileReader();

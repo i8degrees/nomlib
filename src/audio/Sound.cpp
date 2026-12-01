@@ -19,7 +19,7 @@ namespace audio {
 
 Sound::Sound()
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
   this->filename_ = "";
   this->fp_ = new SoundFileReader();
   this->bitrate_ = 0;
@@ -34,7 +34,7 @@ Sound::Sound()
 
 Sound::~Sound()
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
   delete this->samples_;
   NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Sound::~Sound(", this->filename_,
                 ", buffer=", this->buffer(), ")");

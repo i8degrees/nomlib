@@ -21,6 +21,13 @@
   filtering is now controlled at runtime through the logger's category
   priorities. `Sound::filename_` is no longer conditional on `DEBUG`.
 
+* Replaced `NOM_LOG_TRACE(NOM)` calls in `src/audio` with
+  `NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, NOM_LOG_PRIORITY_DEBUG)` so
+  function tracing follows the audio category's runtime filtering.
+
+* Disabled internal logging in `examples/nom_astream` by setting all logger
+  category priorities to `NOM_LOG_PRIORITY_CRITICAL`.
+
 * Migrated example and test call sites from `SDL2Logger::set_logging_priority`
   to `ConsoleLogger::set_priority` so runtime filtering applies to the default
   backend. `SDL2LoggerTest` remains unchanged and continues to exercise the

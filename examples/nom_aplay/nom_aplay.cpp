@@ -65,6 +65,9 @@ int main(int argc, char* argv[])
 
   atexit(nom::audio::shutdown_audio);
 
+  // Silence all internal logging; CRITICAL is the least verbose priority
+  nom::ConsoleLogger::set_all_priorities( nom::NOM_LOG_PRIORITY_CRITICAL );
+
   for(auto itr = sounds.begin(); itr != sounds.end(); ++itr) {
     auto name = *itr;
     bool streaming = false;

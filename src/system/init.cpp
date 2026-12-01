@@ -161,6 +161,20 @@ bool init_third_party( uint32 flags )
   return true;
 }
 
+// TODO(JEFF): This is where we need to initialize run-time logging subsystem
+// via flags that we can borrow from our implementation at 
+// tests/src/actions/ActionTest.cpp.
+//
+// Additionally, we need a `--version` flag that will always report the 
+// current version of nomlib like we do in the nom_devinfo example.
+//
+// TCLAP dependency -- should we use this or deal with the flags using strcmp
+// etc?
+// bool init_cmdline(int argc, char* argv[]) {
+// Setup logging priorities here
+//   return true;
+// }
+
 bool init ( int argc, char* argv[] )
 {
   NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM );
@@ -184,11 +198,14 @@ bool init ( int argc, char* argv[] )
     return false;
   }
 
+  //result = init_cmdline(argc, argv);
+
   if( init_third_party( 0 ) == false )
   {
     NOM_LOG_ERR( NOM, "Could not initialize third party libraries." );
     return false;
   }
+
 
   return true;
 }

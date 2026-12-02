@@ -54,7 +54,7 @@ namespace nom {
 
 DecoratorPhotograph::~DecoratorPhotograph()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
 }
 
 bool DecoratorPhotograph::Initialise(const Rocket::Core::String& image_source, const Rocket::Core::String& image_path )
@@ -105,7 +105,7 @@ bool DecoratorPhotograph::Initialise(const Rocket::Core::String& image_source, c
   }
   else
   {
-    NOM_LOG_ERR( NOM, "Could not initialize Decorator; invalid texture." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not initialize Decorator; invalid texture." );
     return false;
   }
 }
@@ -158,14 +158,14 @@ namespace nom {
 
 DecoratorInstancerPhotograph::DecoratorInstancerPhotograph()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
 
   RegisterProperty( "image-src", "" ).AddParser("string");
 }
 
 DecoratorInstancerPhotograph::~DecoratorInstancerPhotograph()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
 }
 
 Rocket::Core::Decorator* DecoratorInstancerPhotograph::InstanceDecorator(const Rocket::Core::String& ROCKET_UNUSED_PARAMETER(name), const Rocket::Core::PropertyDictionary& properties )

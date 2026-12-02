@@ -43,7 +43,7 @@ HTMLTestResultWriter::HTMLTestResultWriter  (
                                             ) :
   TestResultWriter( set1, set2, results )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
   // NOM_DUMP( results.size() );
 
@@ -56,7 +56,7 @@ HTMLTestResultWriter::HTMLTestResultWriter  (
 
 HTMLTestResultWriter::~HTMLTestResultWriter( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 std::string HTMLTestResultWriter::output( void )

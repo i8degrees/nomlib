@@ -55,12 +55,12 @@ struct FunctionTraceTest
     cat_{ cat },
     priority_{ prio }
   {
-    NOM_LOG_TRACE( this->cat_ );
+    NOM_LOG_TRACE( this->cat_, this->priority_ );
   }
 
   ~FunctionTraceTest( void )
   {
-    NOM_LOG_TRACE( this->cat_ );
+    NOM_LOG_TRACE( this->cat_, this->priority_ );
   }
 
   int cat_;

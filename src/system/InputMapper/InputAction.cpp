@@ -34,14 +34,14 @@ namespace nom {
 
 InputAction::InputAction()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->event_ = {};
 }
 
 InputAction::~InputAction()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 const Event& InputAction::event( void ) const
@@ -68,12 +68,12 @@ void InputAction::operator()(const Event& evt) const
 
 KeyboardAction::~KeyboardAction()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 KeyboardAction::KeyboardAction(int32 sym, InputState state)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( state == InputState::PRESSED ) {
     this->event_.type = Event::KEY_PRESS;
@@ -91,7 +91,7 @@ KeyboardAction::KeyboardAction(int32 sym, InputState state)
 
 KeyboardAction::KeyboardAction(int32 sym, uint16 mod, InputState state)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( state == InputState::PRESSED ) {
     this->event_.type = Event::KEY_PRESS;
@@ -110,7 +110,7 @@ KeyboardAction::KeyboardAction(int32 sym, uint16 mod, InputState state)
 KeyboardAction::
 KeyboardAction(int32 sym, uint16 mod, uint8 repeat, InputState state)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( state == InputState::PRESSED ) {
     this->event_.type = Event::KEY_PRESS;
@@ -130,12 +130,12 @@ KeyboardAction(int32 sym, uint16 mod, uint8 repeat, InputState state)
 
 MouseButtonAction::~MouseButtonAction()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 MouseButtonAction::MouseButtonAction(uint8 button, InputState state)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( state == InputState::PRESSED ) {
     this->event_.type = Event::MOUSE_BUTTON_CLICK;
@@ -155,7 +155,7 @@ MouseButtonAction::MouseButtonAction(uint8 button, InputState state)
 MouseButtonAction::
 MouseButtonAction(uint8 button, uint8 clicks, InputState state)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( state == nom::InputState::PRESSED ) {
     this->event_.type = Event::MOUSE_BUTTON_CLICK;
@@ -176,12 +176,12 @@ MouseButtonAction(uint8 button, uint8 clicks, InputState state)
 
 MouseWheelAction::~MouseWheelAction()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 MouseWheelAction::MouseWheelAction(MouseWheelDirection dir)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->event_.type = Event::MOUSE_WHEEL;
   this->event_.timestamp = 0;
@@ -210,14 +210,14 @@ MouseWheelAction::MouseWheelAction(MouseWheelDirection dir)
 
 JoystickButtonAction::~JoystickButtonAction()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 JoystickButtonAction::
 JoystickButtonAction(JoystickID id, uint8 button, InputState state)
 
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( state == InputState::PRESSED ) {
     this->event_.type = Event::JOYSTICK_BUTTON_PRESS;
@@ -235,12 +235,12 @@ JoystickButtonAction(JoystickID id, uint8 button, InputState state)
 
 JoystickAxisAction::~JoystickAxisAction()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 JoystickAxisAction::JoystickAxisAction(JoystickID id, uint8 axis)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->event_.type = Event::JOYSTICK_AXIS_MOTION;
   this->event_.timestamp = 0;
@@ -253,12 +253,12 @@ JoystickAxisAction::JoystickAxisAction(JoystickID id, uint8 axis)
 
 JoystickHatAction::~JoystickHatAction()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 JoystickHatAction::JoystickHatAction(JoystickID id, uint8 hat, uint8 value)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->event_.type = Event::JOYSTICK_HAT_MOTION;
   this->event_.timestamp = 0;
@@ -271,14 +271,14 @@ JoystickHatAction::JoystickHatAction(JoystickID id, uint8 hat, uint8 value)
 
 GameControllerButtonAction::~GameControllerButtonAction()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 GameControllerButtonAction::
 GameControllerButtonAction( JoystickID id, GameController::Button button,
                             InputState state )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( state == InputState::PRESSED ) {
     this->event_.type = Event::GAME_CONTROLLER_BUTTON_PRESS;
@@ -296,13 +296,13 @@ GameControllerButtonAction( JoystickID id, GameController::Button button,
 
 GameControllerAxisAction::~GameControllerAxisAction()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 GameControllerAxisAction::
 GameControllerAxisAction(JoystickID id, GameController::Axis axis)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->event_.type = Event::GAME_CONTROLLER_AXIS_MOTION;
   this->event_.timestamp = 0;

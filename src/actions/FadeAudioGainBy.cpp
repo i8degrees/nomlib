@@ -48,7 +48,7 @@ FadeAudioGainBy(audio::IOAudioEngine* dev, const char* filename, real32 delta,
                 real32 duration)
   : total_displacement_(delta)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_ACTION,
                      nom::NOM_LOG_PRIORITY_VERBOSE);
 
   this->impl_ = dev;
@@ -65,7 +65,7 @@ FadeAudioGainBy(audio::IOAudioEngine* dev, audio::SoundBuffer* buffer,
                 real32 delta, real32 duration)
   : total_displacement_(delta)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_ACTION,
                      nom::NOM_LOG_PRIORITY_VERBOSE);
 
   this->impl_ = dev;
@@ -78,7 +78,7 @@ FadeAudioGainBy(audio::IOAudioEngine* dev, audio::SoundBuffer* buffer,
 
 FadeAudioGainBy::~FadeAudioGainBy()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_ACTION,
                      nom::NOM_LOG_PRIORITY_VERBOSE);
 }
 

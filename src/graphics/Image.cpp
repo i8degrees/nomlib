@@ -40,12 +40,12 @@ namespace nom {
 Image::Image ( void ) :
   image_ ( nullptr, priv::FreeSurface )
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_RENDER, nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_RENDER, nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE );
 }
 
 Image::~Image( void )
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_RENDER, nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_RENDER, nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE );
 
   // Ensure that the lock on the video memory is freed before destruction;
   // this is done so I can have a bit more peace of mind that I don't forget to
@@ -104,14 +104,14 @@ bool Image::initialize( void* pixels, int32 width, int32 height,
                         uint32 Rmask, uint32 Gmask, uint32 Bmask, uint32 Amask
                       )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->image_.reset ( SDL_CreateRGBSurfaceFrom ( pixels, width, height, bits_per_pixel, pitch, Rmask, Gmask, Bmask, Amask ), priv::FreeSurface );
   //this->set_bounds ( IntRect( 0, 0, width, height) );
 
   if ( this->valid() == false )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -120,14 +120,14 @@ bool Image::initialize( void* pixels, int32 width, int32 height,
 
 bool Image::initialize ( int32 width, int32 height, int bits_per_pixel, uint32 Rmask, uint32 Gmask, uint32 Bmask, uint32 Amask )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->image_.reset ( SDL_CreateRGBSurface ( 0, width, height, bits_per_pixel, Rmask, Gmask, Bmask, Amask ), priv::FreeSurface );
   //this->set_bounds ( IntRect( 0, 0, width, height) );
 
   if ( this->valid() == false )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -137,7 +137,7 @@ NOM_LOG_ERR ( NOM, SDL_GetError() );
   // {
   //   if ( this->set_colorkey ( this->colorkey(), true ) == false )
   //   {
-  //     NOM_LOG_ERR ( NOM, "Could not create the video surface with color key transparency." );
+  //     NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not create the video surface with color key transparency." );
   //     return false;
   //   }
   // }
@@ -152,7 +152,7 @@ bool Image::initialize ( SDL_Surface* source )
 
   if ( source == nullptr )
   {
-    NOM_LOG_ERR ( NOM, "Could not initialize Image from existing surface: NULL" );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not initialize Image from existing surface: NULL" );
     priv::FreeSurface ( source );
     return false;
   }
@@ -161,7 +161,7 @@ bool Image::initialize ( SDL_Surface* source )
 
   if ( this->valid() == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not initialize Image from existing surface: " + std::string(SDL_GetError()) );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not initialize Image from existing surface: " + std::string(SDL_GetError()) );
     priv::FreeSurface ( source );
     return false;
   }
@@ -177,7 +177,7 @@ bool Image::initialize ( const Point2i& size )
 
   if ( this->create ( size, caps.optimal_texture_format() ) == false )
   {
-    NOM_LOG_ERR(NOM,"Could not initialize Image using dimensions & optimal pixel format." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM,"Could not initialize Image using dimensions & optimal pixel format." );
     return false;
   }
 
@@ -197,13 +197,13 @@ bool Image::create(const Point2i& size, uint32 pixel_format)
     SDL_PixelFormatEnumToMasks( pixel_format, &bpp, &red_mask, &green_mask,
                                 &blue_mask, &alpha_mask );
   if( result != SDL_TRUE ) {
-    NOM_LOG_ERR( NOM, SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
   if ( this->initialize ( size.x, size.y, bpp, red_mask, green_mask, blue_mask, alpha_mask ) == false )
   {
-    NOM_LOG_ERR(NOM,"Could not create Image from dimensions & pixel format." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM,"Could not create Image from dimensions & pixel format." );
     return false;
   }
 
@@ -307,7 +307,7 @@ uint8 Image::alpha ( void ) const
 
   if ( SDL_GetSurfaceAlphaMod ( this->image(), &alpha ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return Color4i::ALPHA_OPAQUE;
   }
 
@@ -329,7 +329,7 @@ bool Image::load( const std::string& filename, uint32 pixel_format )
 
   if ( buffer == nullptr )
   {
-NOM_LOG_ERR ( NOM, IMG_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, IMG_GetError() );
     priv::FreeSurface ( buffer );
     return false;
   }
@@ -350,13 +350,13 @@ bool Image::load_memory(  const char* buffer,
 
   if( buffer == nullptr )
   {
-    NOM_LOG_ERR( NOM, "Cannot load image source from memory: buffer == nullptr" );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Cannot load image source from memory: buffer == nullptr" );
     return false;
   }
 
   if( buffer_size == 0 )
   {
-    NOM_LOG_WARN( NOM, "Cannot load image source from memory: buffer_size == 0" );
+    NOM_LOG_WARN(NOM_LOG_CATEGORY_SYSTEM, "Cannot load image source from memory: buffer_size == 0" );
     return false;
   }
 
@@ -372,7 +372,7 @@ bool Image::load_memory(  const char* buffer,
   }
   else
   {
-    NOM_LOG_ERR( NOM, IMG_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, IMG_GetError() );
     return false;
   }
 }
@@ -382,7 +382,7 @@ bool Image::load_bmp ( const std::string& filename, uint32 pixel_format )
   SDL_Surface *buffer = IMG_Load ( filename.c_str() );
   if ( buffer == nullptr )
   {
-    NOM_LOG_ERR ( NOM, IMG_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, IMG_GetError() );
     priv::FreeSurface ( buffer );
     return false;
   }
@@ -397,13 +397,13 @@ bool Image::save_bmp ( const std::string& filename ) const
 {
   if ( this->valid() == false )
   {
-    NOM_LOG_ERR(NOM, "Image is not valid for saving output" );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Image is not valid for saving output" );
     return false;
   }
 
   if ( SDL_SaveBMP ( this->image(), filename.c_str() ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -414,14 +414,14 @@ bool Image::save_png ( const std::string& filename ) const
 {
   if ( this->valid() == false )
   {
-    NOM_LOG_ERR(NOM, "Image is not valid for saving output" );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Image is not valid for saving output" );
     return false;
   }
 
   // Undocumented method for writing out a PNG file with SDL2_image
   if ( IMG_SavePNG ( this->image(), filename.c_str() ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -449,7 +449,7 @@ const Color4i Image::colorkey ( void ) const
 
   if ( SDL_GetColorKey ( this->image(), &transparent_color ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return key; // NULL (-1)
   }
 
@@ -462,7 +462,7 @@ SDL_BlendMode Image::blend_mode ( void ) const
 
   if ( SDL_GetSurfaceBlendMode ( this->image(), &blend ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return blend;
   }
 
@@ -475,7 +475,7 @@ const Color4i Image::color_modulation ( void ) const
 
   if ( SDL_GetSurfaceColorMod ( this->image(), &c.r, &c.g, &c.b ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return Color4i::null;
   }
 
@@ -493,7 +493,7 @@ bool Image::set_colorkey(const Color4i& colorkey, bool flag)
   uint32 transparent_color = RGB(colorkey, buffer->format);
 
   if( this->valid() == false ) {
-    NOM_LOG_ERR ( NOM, "Could not set color key: invalid image buffer." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not set color key: invalid image buffer." );
     priv::FreeSurface(buffer);
     return false;
   }
@@ -501,7 +501,7 @@ bool Image::set_colorkey(const Color4i& colorkey, bool flag)
   int result =
     SDL_SetColorKey(buffer, (int32)flag, transparent_color);
   if( result != 0 ) {
-    NOM_LOG_ERR( NOM, SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     priv::FreeSurface(buffer);
     return false;
   }
@@ -512,7 +512,7 @@ bool Image::set_colorkey(const Color4i& colorkey, bool flag)
 bool Image::RLE(bool flag)
 {
   if( SDL_SetSurfaceRLE( this->image(), (int32)flag ) != 0 ) {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -549,7 +549,7 @@ uint32 Image::pixel( int x, int y ) const
 
     default: // Unknown color depth; log a debug message & assume 32-bit bpp
     {
-      NOM_LOG_ERR ( NOM, "Could not determine color depth for pixel reading; assuming 32-bit" );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not determine color depth for pixel reading; assuming 32-bit" );
     }
     case 32:
     {
@@ -619,7 +619,7 @@ void Image::set_pixel( int x, int y, const Color4i& color )
 
     default: // Unknown color depth; log a debug message & assume 32-bit bpp
     {
-      NOM_LOG_ERR ( NOM, "Could not determine color depth for pixel writing; assuming 32-bit" );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not determine color depth for pixel writing; assuming 32-bit" );
     }
     case 32:
     {
@@ -636,7 +636,7 @@ bool Image::set_blend_mode ( const SDL_BlendMode blend )
 {
   if ( SDL_SetSurfaceBlendMode ( this->image(), blend ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -648,7 +648,7 @@ bool Image::lock() const
   if( this->must_lock() == true ) {
 
     if( SDL_LockSurface( this->image() ) != 0 ) {
-      NOM_LOG_ERR( NOM, "Could not lock video surface memory." );
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not lock video surface memory." );
       return false;
     }
   }
@@ -667,7 +667,7 @@ bool Image::set_alpha ( uint8 opacity )
 
   if ( SDL_SetSurfaceAlphaMod ( this->image(), opacity ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -684,7 +684,7 @@ bool Image::set_color_modulation ( const Color4i& color )
 {
   if ( SDL_SetSurfaceColorMod ( this->image(), color.r, color.g, color.b ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -700,7 +700,7 @@ void Image::draw ( SDL_Surface* destination, const IntRect& bounds ) const
   {
     if ( SDL_BlitSurface ( this->image(), &blit_offsets, destination, &blit_coords ) != 0 )
     {
-      NOM_LOG_ERR ( NOM, SDL_GetError() );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
       return; // ERR
     }
   }
@@ -708,7 +708,7 @@ void Image::draw ( SDL_Surface* destination, const IntRect& bounds ) const
   {
     if ( SDL_BlitSurface ( this->image(), nullptr, destination, &blit_coords ) != 0 )
     {
-      NOM_LOG_ERR ( NOM, SDL_GetError() );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
       return; // ERR
     }
   }

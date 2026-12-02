@@ -217,12 +217,12 @@ class App: public nom::SDLApp
       selected_font_size(nom::DEFAULT_FONT_SIZE),  // Font's size (in pixels)
       selected_text_string(2)  // "Yeah Buddy!!!"
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::LogPriority::NOM_LOG_PRIORITY_INFO );
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::LogPriority::NOM_LOG_PRIORITY_INFO );
     } // App
 
     ~App ( void )
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::LogPriority::NOM_LOG_PRIORITY_INFO );
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::LogPriority::NOM_LOG_PRIORITY_INFO );
 
       this->desktop.shutdown();
       nom::shutdown_librocket();

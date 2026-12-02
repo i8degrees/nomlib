@@ -66,13 +66,13 @@ struct event_watcher
 
 EventHandler::EventHandler()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_EVENT,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_EVENT,
                       NOM_LOG_PRIORITY_VERBOSE );
 }
 
 EventHandler::~EventHandler()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_EVENT,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_EVENT,
                       NOM_LOG_PRIORITY_VERBOSE );
 
   auto enable_report = nom::hint("NOM_EVENT_QUEUE_STATISTICS");

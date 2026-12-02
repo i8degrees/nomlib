@@ -11,7 +11,7 @@ namespace audio {
 
 void ALSoundSource::reset()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   super::reset();
   this->oalSource_ = nullptr;
@@ -19,7 +19,7 @@ void ALSoundSource::reset()
 
 ALSoundSource::ALSoundSource()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   this->stream_pos_ = 0;
   for(uint32 i = 0; i < NUM_STREAM_BUFFERS; ++i) {
@@ -43,7 +43,7 @@ ALSoundSource::ALSoundSource(Sound* s)
 
 ALSoundSource::~ALSoundSource()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
   this->detach_source();
 }
 
@@ -56,7 +56,7 @@ bool ALSoundSource::compare(ISoundSource *lhs, ISoundSource* rhs)
 // SoundNode::SetSound
 void ALSoundSource::set_sound(Sound *s)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   this->sound_ = s;
   this->detach_source();
@@ -77,7 +77,7 @@ void ALSoundSource::set_sound(Sound *s)
 
 void ALSoundSource::attach_source(OALSource* s)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   this->oalSource_ = s;
 
@@ -183,7 +183,7 @@ void ALSoundSource::attach_source(OALSource* s)
 
 void ALSoundSource::detach_source()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
   if(!this->oalSource_) {
     return;
   }
@@ -360,7 +360,7 @@ void ALSoundSource::update_state(real32 delta)
 
 void ALSoundSource::update(real32 delta)
 {
-  // NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
   auto handle = AudioDeviceLocator::instance();
   if(handle != nullptr) {
     AudioDeviceLocator::instance()->add_source(this);

@@ -55,7 +55,7 @@ void VisualUnitTest::initialize( const Size2i& res )
   Path p;
   File fp;
 
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
   // Use the same timestamp string across multiple object instances to prevent
   // multiple output directories for screen-shots intended for the same test
@@ -291,7 +291,7 @@ void VisualUnitTest::SetUp( void )
 
 VisualUnitTest::~VisualUnitTest()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
   Path p;
   File file;

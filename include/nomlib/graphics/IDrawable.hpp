@@ -62,13 +62,13 @@ class NOM_EXPORT IDrawable: public IObject
     /// Do nothing at all default constructor
     IDrawable( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// Do nothing at all destructor
     virtual ~IDrawable( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// Intended to be used internally by the class re-implementing this method;

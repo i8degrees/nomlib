@@ -50,12 +50,12 @@ const Value& Value::null = Value();
 Value::Value() :
   type_(ValueType::Null)
 {
-  // NOM_LOG_TRACE(NOM);
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Value::~Value()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 
   switch(this->type_) {
 
@@ -80,7 +80,7 @@ Value::~Value()
 Value::Value(int val) :
   type_(ValueType::SignedInteger)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->value_.int_ = val;
 }
@@ -88,7 +88,7 @@ Value::Value(int val) :
 Value::Value(uint val) :
   type_(ValueType::UnsignedInteger)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->value_.uint_ = val;
 }
@@ -96,7 +96,7 @@ Value::Value(uint val) :
 Value::Value(real64 val) :
   type_(ValueType::RealNumber)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->value_.real_ = val;
 }
@@ -104,7 +104,7 @@ Value::Value(real64 val) :
 Value::Value(const char* str) :
   type_(ValueType::String)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   nom::size_type str_len = nom::string_length(str);
   this->value_.string_ = nom::duplicate_string(str, str_len);
@@ -113,7 +113,7 @@ Value::Value(const char* str) :
 Value::Value(const std::string& str) :
   type_(ValueType::String)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   nom::size_type str_len = nom::string_length(str);
   this->value_.string_ = nom::duplicate_string(str, str_len);
@@ -122,7 +122,7 @@ Value::Value(const std::string& str) :
 Value::Value(bool val) :
   type_(ValueType::Boolean)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->value_.bool_ = val;
 }
@@ -130,7 +130,7 @@ Value::Value(bool val) :
 Value::Value(const Object& obj) :
   type_(ValueType::ObjectValues)
 {
-  // NOM_LOG_TRACE(NOM);
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->value_.object_ = new Object(obj);
 }
@@ -138,7 +138,7 @@ Value::Value(const Object& obj) :
 Value::Value(ValueType type) :
   type_(type)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   switch(this->type_)
   {
@@ -182,7 +182,7 @@ Value::Value(ValueType type) :
 
 Value::Value(const Value& rhs)
 {
-  // NOM_LOG_TRACE(NOM);
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->type_ = rhs.type_;
 

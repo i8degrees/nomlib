@@ -32,12 +32,12 @@ namespace nom {
 
 Decorator::Decorator( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Decorator::~Decorator( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 IntRect Decorator::margins( void ) const

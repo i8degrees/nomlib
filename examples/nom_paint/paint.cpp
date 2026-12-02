@@ -601,12 +601,12 @@ class App: public SDLApp
 
 App::App( void )
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 App::~App( void )
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 bool App::on_init( void )

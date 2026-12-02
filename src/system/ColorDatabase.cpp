@@ -32,12 +32,12 @@ namespace nom {
 
 ColorDatabase::ColorDatabase( void )
 {
-  // NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ColorDatabase::~ColorDatabase( void )
 {
-  // NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 const Color4i& ColorDatabase::find_color( const std::string& key )
@@ -61,7 +61,7 @@ bool ColorDatabase::append_color( const std::string& key, const Color4i& c )
   // Err if duplicate member
   if( res != this->colors_.end() )
   {
-    NOM_LOG_ERR( NOM, "Could not insert color: the color already exists." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not insert color: the color already exists." );
     return false;
   }
 

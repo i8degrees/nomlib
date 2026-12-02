@@ -35,7 +35,7 @@ ActionTestFlags anim_test_flags = {};
 
 ActionTest::ActionTest()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
 
   // ActionTest reports various test statistics at this log level
   nom::ConsoleLogger::set_priority(  NOM_LOG_CATEGORY_ACTION,
@@ -75,7 +75,7 @@ ActionTest::ActionTest()
 
 ActionTest::~ActionTest()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
 
   NOM_LOG_INFO( NOM_LOG_CATEGORY_ACTION,
                 "Number of actions remaining in queue at the time of exit:",
@@ -129,7 +129,7 @@ bool ActionTest::init_rendering()
 
 void ActionTest::SetUp()
 {
-  // NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
 
   std::string res_file = nom::UnitTest::test_set() + ".json";
 
@@ -224,17 +224,17 @@ void ActionTest::SetUp()
 
 void ActionTest::TearDown()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, nom::NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, nom::NOM_LOG_PRIORITY_VERBOSE);
 }
 
 void ActionTest::SetUpTestCase()
 {
-  // NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 void ActionTest::TearDownTestCase()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_UNIT_TEST, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 void

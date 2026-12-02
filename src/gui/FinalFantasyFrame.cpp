@@ -36,7 +36,7 @@ namespace nom {
 
 FinalFantasyFrame::FinalFantasyFrame( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   // No need to update the object's rendered state because we do not have
   // sufficient information for rendering to occur -- position & size.
@@ -45,7 +45,7 @@ FinalFantasyFrame::FinalFantasyFrame( void )
 
 FinalFantasyFrame::~FinalFantasyFrame( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 FinalFantasyFrame::FinalFantasyFrame  (
@@ -54,7 +54,7 @@ FinalFantasyFrame::FinalFantasyFrame  (
                                       ) :
   Transformable{ pos, size }
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->update();
 }

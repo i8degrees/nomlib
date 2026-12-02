@@ -37,23 +37,23 @@ namespace nom {
 
 JsonConfigFile::JsonConfigFile( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( this->initialize() == false )
   {
     // This shouldn't even be possible yet, unless we are testing a new
     // interface out!
-    NOM_LOG_ERR( NOM, "Could not initialize load/save interfaces." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not initialize load/save interfaces." );
   }
 }
 
 JsonConfigFile::~JsonConfigFile( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( this->flush() == false )
   {
-    NOM_LOG_ERR( NOM, "Could not save file: " + this->filename() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not save file: " + this->filename() );
   }
 }
 
@@ -80,7 +80,7 @@ bool JsonConfigFile::load( void )
 
     if( this->deserializer()->load( this->filename(), objects ) == false )
     {
-      NOM_LOG_ERR( NOM, "Could not deserialize from file: " + this->filename() );
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize from file: " + this->filename() );
       return false;
     }
 
@@ -119,18 +119,18 @@ bool JsonConfigFile::load( void )
           else if( members->array_type() )
           {
             // Not yet implemented
-            NOM_LOG_ERR( NOM, "Could not deserialize value: array type supported." );
+            NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize value: array type supported." );
             return false;
           }
           else if( members->object_type() )
           {
             // Not yet implemented
-            NOM_LOG_ERR( NOM, "Could not deserialize value: object type supported." );
+            NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize value: object type supported." );
             return false;
           }
           else  // Unknown
           {
-            NOM_LOG_ERR( NOM, "Could not deserialize unknown value type." );
+            NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize unknown value type." );
             return false;
           }
 
@@ -202,18 +202,18 @@ bool JsonConfigFile::save( void )
       else if( member.array_type() )
       {
         // Not yet implemented
-        NOM_LOG_ERR( NOM, "Could not serialize value: array type supported." );
+        NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize value: array type supported." );
         return false;
       }
       else if( member.object_type() )
       {
         // Not yet implemented
-        NOM_LOG_ERR( NOM, "Could not serialize value: object type supported." );
+        NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize value: object type supported." );
         return false;
       }
       else  // Unknown
       {
-        NOM_LOG_ERR( NOM, "Could not serialize unknown value type." );
+        NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize unknown value type." );
         return false;
       }
     }
@@ -225,7 +225,7 @@ bool JsonConfigFile::save( void )
     {
       if( this->serializer()->save( output, this->filename() ) == false )
       {
-        NOM_LOG_ERR( NOM, "Could not serialize to file: " + this->filename() );
+        NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize to file: " + this->filename() );
         return false;
       }
     }

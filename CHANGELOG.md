@@ -12,7 +12,8 @@
   `NOM_USE_SDL2_LOGGER` to keep using `SDL2Logger`. Added
   `ConsoleLoggerTest` with six tests covering default priorities, per-category
   and global priority changes, reset, prefix output, filtering and `uint8_t`
-  handling.
+  handling. `nom::init` now accepts `--priority LEVEL` or `--priority=LEVEL`
+  to set every category's logging priority.
 
 * Replaced the compile-time `DEBUG` and `VERBOSE` guards in `src/audio` and
   their direct `std::cout` / `std::cerr` debug output with `NOM_LOG_DEBUG` and
@@ -21,9 +22,11 @@
   filtering is now controlled at runtime through the logger's category
   priorities. `Sound::filename_` is no longer conditional on `DEBUG`.
 
-* Replaced `NOM_LOG_TRACE(NOM)` calls in `src/audio` with
-  `NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, NOM_LOG_PRIORITY_DEBUG)` so
-  function tracing follows the audio category's runtime filtering.
+* Unified function tracing under `NOM_LOG_TRACE(category, priority)`, replacing
+  `NOM_LOG_TRACE_PRIO` and converting all one-argument call sites to pass
+  `NOM_LOG_PRIORITY_DEBUG` explicitly. Audio tracing uses
+  `NOM_LOG_CATEGORY_AUDIO`, so it follows the audio category's runtime
+  filtering.
 
 * Disabled internal logging in `examples/nom_astream` by setting all logger
   category priorities to `NOM_LOG_PRIORITY_CRITICAL`.

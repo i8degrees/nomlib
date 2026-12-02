@@ -40,12 +40,12 @@ namespace nom {
 
 InputStateMapper::InputStateMapper( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 InputStateMapper::~InputStateMapper( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 bool InputStateMapper::active( const std::string& key ) const
@@ -55,7 +55,7 @@ bool InputStateMapper::active( const std::string& key ) const
   // No match found; do nothing.
   if( itr == this->states_.end() )
   {
-    NOM_LOG_ERR( NOM, "Could not check for active state on the specified key: " + key );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not check for active state on the specified key: " + key );
     return false;
   }
   else
@@ -77,7 +77,7 @@ bool InputStateMapper::insert( const std::string& key, const InputActionMapper& 
   // No dice; the insertion failed for some reason!
   if( it.second == false )
   {
-    NOM_LOG_ERR( NOM, "Could not insert state key: " + key );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not insert state key: " + key );
     return false;
   }
 
@@ -109,7 +109,7 @@ bool InputStateMapper::activate( const std::string& key )
   // No match found; do nothing.
   if( itr == this->states_.end() )
   {
-    NOM_LOG_ERR( NOM, "Could not activate specified state key: " + key );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not activate specified state key: " + key );
     return false;
   }
   else // Match found; set the input mapping as the active context.
@@ -129,7 +129,7 @@ bool InputStateMapper::disable( const std::string& key )
   // No match found; do nothing.
   if( itr == this->states_.end() )
   {
-    NOM_LOG_ERR( NOM, "Could not disable specified state key: " + key );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not disable specified state key: " + key );
     return false;
   }
   else // Match found; disable the requested state
@@ -157,7 +157,7 @@ bool InputStateMapper::activate_only( const std::string& key )
 
   if( it == this->states_.end() )
   {
-    NOM_LOG_ERR( NOM, "Could not find state key: " + key );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not find state key: " + key );
     return false;
   }
 
@@ -172,7 +172,7 @@ bool InputStateMapper::activate_only( const std::string& key )
   // No match found; do nothing more!
   if( it == this->states_.end() )
   {
-    NOM_LOG_ERR( NOM, "Could not activate only state key: " + key );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not activate only state key: " + key );
     return false;
   }
   else // Match found; enable the requested state
@@ -205,7 +205,7 @@ void InputStateMapper::dump( void )
           NOM_DUMP(itr->second->event_.type);
           NOM_DUMP(itr->second->event_.timestamp);
         } else {
-          NOM_LOG_ERR( NOM, "Invalid input mapping state." );
+          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Invalid input mapping state." );
         }
       }
     }

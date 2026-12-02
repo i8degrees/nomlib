@@ -34,19 +34,19 @@ namespace nom {
 
 VString::VString()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 
   this->index_ = 0;
 }
 
 VString::~VString()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 VString::VString(const char* key)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 
   this->cstr_ = std::string(key);
   this->index_ = 0;
@@ -54,7 +54,7 @@ VString::VString(const char* key)
 
 VString::VString(const std::string& key)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 
   this->cstr_ = key;
   this->index_ = 0;
@@ -62,14 +62,14 @@ VString::VString(const std::string& key)
 
 VString::VString(ArrayIndex index)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 
   this->index_ = index;
 }
 
 VString::VString(const self_type& rhs)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 
   this->cstr_ = rhs.cstr_;
   this->index_ = rhs.index_;

@@ -38,18 +38,18 @@ namespace nom {
 JsonCppSerializer::JsonCppSerializer( void ) :
   options_{ SerializerOptions::HumanFriendly }
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 JsonCppSerializer::~JsonCppSerializer( void )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 JsonCppSerializer::JsonCppSerializer( enum SerializerOptions options ) :
   options_{ options }
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 std::string JsonCppSerializer::serialize  ( const Value& source )
@@ -59,7 +59,7 @@ std::string JsonCppSerializer::serialize  ( const Value& source )
 
   if( this->write( source, buffer ) == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not serialize the source object." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not serialize the source object." );
     return "\0";
   }
 
@@ -85,7 +85,7 @@ bool JsonCppSerializer::save  ( const Value& source, const std::string& filename
 
   if ( ! fp.is_open() || ! fp.good() )
   {
-    NOM_LOG_ERR ( NOM, "Could not save output to file: " + filename );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not save output to file: " + filename );
     return false;
   }
 
@@ -141,13 +141,13 @@ bool JsonCppSerializer::write( const Value& source, Json::Value& dest ) const
 
           if( this->write_array( itr->ref(), dest[idx][key] ) == false )
           {
-            NOM_LOG_ERR( NOM, "Could not serialize values; invalid array???" );
+            NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid array???" );
             return false;
           }
 
           if( this->write_object( itr->ref(), dest[idx][key] ) == false )
           {
-            NOM_LOG_ERR( NOM, "Could not serialize values; invalid object?" );
+            NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid object?" );
             return false;
           }
         } // end for objects loop
@@ -182,14 +182,14 @@ bool JsonCppSerializer::write( const Value& source, Json::Value& dest ) const
         // Array within an object.
         if( this->write_array( itr->ref(), dest[root_key][key] ) == false )
         {
-          NOM_LOG_ERR( NOM, "Could not serialize values; invalid array???" );
+          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid array???" );
           return false;
         }
 
         // Object within an object.
         if( this->write_object( itr->ref(), dest[root_key][key] ) == false )
         {
-          NOM_LOG_ERR( NOM, "Could not serialize values; invalid object?" );
+          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid object?" );
           return false;
         }
       } // end for objects loop
@@ -218,7 +218,7 @@ bool JsonCppSerializer::write( const Value& source, Json::Value& dest ) const
         NOM_DUMP( itr->stringify() );
       #endif
 
-      NOM_LOG_ERR( NOM, "Could not serialize values; not an array or an object?" );
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; not an array or an object?" );
       // return false;
     }
 
@@ -403,7 +403,7 @@ bool JsonCppSerializer::write_array( const Value& object, Json::Value& dest ) co
       {
         if( this->write_array( itr->ref(), dest ) == false )
         {
-          NOM_LOG_ERR( NOM, "Could not serialize values; invalid array???" );
+          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid array???" );
           return false;
         }
 
@@ -415,7 +415,7 @@ bool JsonCppSerializer::write_array( const Value& object, Json::Value& dest ) co
       {
         if( this->write_object( itr->ref(), dest[index] ) == false )
         {
-          NOM_LOG_ERR( NOM, "Could not serialize values; invalid object???" );
+          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid object???" );
           return false;
         }
 
@@ -473,7 +473,7 @@ bool JsonCppSerializer::write_object( const Value& object, Json::Value& dest ) c
       //
       // if( this->write_array( object, dest ) == false )
       // {
-      //   NOM_LOG_ERR( NOM, "Could not serialize values; invalid array???" );
+      //   NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid array???" );
       //   return false;
       // }
 

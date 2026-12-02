@@ -45,7 +45,7 @@ class SpriteTest: public nom::VisualUnitTest
     /// \remarks This method is called at the start of each unit test.
     SpriteTest()
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
                           NOM_LOG_PRIORITY_VERBOSE );
 
       this->set_window_flags(SDL_WINDOW_RESIZABLE);
@@ -62,7 +62,7 @@ class SpriteTest: public nom::VisualUnitTest
     /// \remarks This method is called at the end of each unit test.
     virtual ~SpriteTest()
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
                           NOM_LOG_PRIORITY_VERBOSE );
     }
 
@@ -70,7 +70,7 @@ class SpriteTest: public nom::VisualUnitTest
     /// unit test.
     virtual void SetUp()
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
                           NOM_LOG_PRIORITY_VERBOSE );
 
       std::string res_file = nom::UnitTest::test_set() + ".json";
@@ -95,21 +95,21 @@ class SpriteTest: public nom::VisualUnitTest
     /// unit test.
     virtual void TearDown()
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
                           NOM_LOG_PRIORITY_VERBOSE );
     }
 
     /// \remarks This method is called at the start of each test case.
     static void SetUpTestCase()
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
                           NOM_LOG_PRIORITY_VERBOSE );
     }
 
     /// \remarks This method is called at the end of each test case.
     static void TearDownTestCase()
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
                           NOM_LOG_PRIORITY_VERBOSE );
     }
 

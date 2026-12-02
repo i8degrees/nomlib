@@ -39,12 +39,12 @@ namespace nom {
 Renderer::Renderer ( void ) :
   renderer_{ std::unique_ptr<SDL_Renderer, void(*)(SDL_Renderer*)> ( nullptr, priv::FreeRenderTarget ) }
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Renderer::~Renderer ( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   // Thanks for all the fish!
 }
@@ -53,7 +53,7 @@ bool
 Renderer::create( SDL_WINDOW::RawPtr window, int rendering_driver,
                   uint32 renderer_flags )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   auto render_driver =
     SDL_CreateRenderer(window, rendering_driver, renderer_flags);
@@ -113,7 +113,7 @@ SDL_BlendMode Renderer::blend_mode ( void ) const
 
   if ( SDL_GetRenderDrawBlendMode ( this->renderer(), &blend ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return blend;
   }
 
@@ -126,7 +126,7 @@ Size2i Renderer::output_size( void ) const
 
   if( SDL_GetRendererOutputSize ( this->renderer(), &size.w, &size.h ) != 0 )
   {
-    NOM_LOG_ERR( NOM, SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return Size2i::null;
   }
 
@@ -154,7 +154,7 @@ const RendererInfo Renderer::caps ( SDL_Renderer* target )
 
   if ( SDL_GetRendererInfo ( target, &info ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return renderer_info;
   }
 
@@ -218,7 +218,7 @@ bool Renderer::clear ( void ) const
 {
   if ( SDL_RenderClear ( this->renderer() ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -244,7 +244,7 @@ bool Renderer::set_logical_size( int width, int height )
 {
   if( SDL_RenderSetLogicalSize ( this->renderer(), width, height ) != 0 )
   {
-    NOM_LOG_ERR( NOM, SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -260,7 +260,7 @@ bool Renderer::set_scale( const Point2f& scale_factor )
 {
   if( SDL_RenderSetScale( this->renderer(), scale_factor.x, scale_factor.y ) != 0 )
   {
-    NOM_LOG_ERR( NOM, SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -274,7 +274,7 @@ bool Renderer::set_viewport ( const IntRect& bounds )
   {
     if ( SDL_RenderSetViewport ( this->renderer(), nullptr ) != 0 )
     {
-      NOM_LOG_ERR ( NOM, SDL_GetError() );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
       return false;
     }
 
@@ -285,7 +285,7 @@ bool Renderer::set_viewport ( const IntRect& bounds )
   SDL_Rect clip = SDL_RECT(bounds);
   if ( SDL_RenderSetViewport ( this->renderer(), &clip ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -296,7 +296,7 @@ bool Renderer::set_color ( const Color4i& color )
 {
   if ( SDL_SetRenderDrawColor ( this->renderer(), color.r, color.g, color.b, color.a ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
   return true;
@@ -306,7 +306,7 @@ bool Renderer::set_blend_mode ( const SDL_BlendMode mode )
 {
   if ( SDL_SetRenderDrawBlendMode ( this->renderer(), mode ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
   return true;
@@ -365,7 +365,7 @@ void* Renderer::pixels() const
 
   if( pixels == nullptr ) {
     // Out of memory???
-    NOM_LOG_ERR( NOM, "Could not allocate pixel buffer for screen dump." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not allocate pixel buffer for screen dump." );
     return nullptr;
   }
 
@@ -384,7 +384,7 @@ void* Renderer::pixels() const
                               // Pitch of our pixels pointer
                               clip.w * 4 ) != 0 )
   {
-    NOM_LOG_ERR( NOM, SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     std::free(pixels);
     return nullptr;
   }

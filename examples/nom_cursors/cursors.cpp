@@ -65,7 +65,7 @@ class App: public nom::SDLApp
       system_cursor_( -1 ),
       mouse_tracking_( false )
     {
-      NOM_LOG_TRACE ( NOM );
+      NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       // Fatal error; if we are not able to complete this step, it means that
       // we probably cannot rely on our resource paths!
@@ -83,7 +83,7 @@ class App: public nom::SDLApp
 
     ~App( void )
     {
-      NOM_LOG_TRACE ( NOM );
+      NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     bool on_init( void ) override

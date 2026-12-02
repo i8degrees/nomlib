@@ -562,7 +562,7 @@ void PlayingState::insert_axis_bindings(  nom::JoystickID dev_id,
 
 App::App()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 
   for( auto i = 0u; i != MAX_AXES; ++i ) {
     this->axis_rectangle_color[i] = ( i == 0 ? nom::Color4i::Green
@@ -758,7 +758,7 @@ App::App()
 
 App::~App()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 void App::set_program_path( const char* argv0 )

@@ -47,12 +47,12 @@ Text::Text( void ) :
   style_ ( Text::Style::Normal ),
   dirty_(false)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Text::~Text( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Text::Text  (
@@ -67,7 +67,7 @@ Text::Text  (
   style_( Text::Style::Normal ),
   dirty_(false)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->set_font( font );
   this->set_color( text_color );
@@ -85,7 +85,7 @@ Text::Text  (
   style_( Text::Style::Normal ),
   dirty_(false)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->set_font( font );
   this->set_color( text_color );
@@ -101,7 +101,7 @@ Text::Text(const self_type& rhs) :
   style_(rhs.style_),
   dirty_(rhs.dirty_)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( this->rendered_text_ != nullptr ) {
     this->rendered_text_.reset( new Texture(*rhs.rendered_text_) );
@@ -250,7 +250,7 @@ int Text::text_width(const std::string& text_buffer) const
 
   // Ensure that our font pointer is still valid
   if( this->valid() == false ) {
-    NOM_LOG_ERR( NOM, "Invalid font for width calculation" );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Invalid font for width calculation" );
     return text_width;
   }
 
@@ -345,7 +345,7 @@ sint Text::text_height ( const std::string& text_string ) const
   // Ensure that our font pointer is still valid
   if ( this->valid() == false )
   {
-    NOM_LOG_ERR( NOM, "Invalid font for height calculation" );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Invalid font for height calculation" );
     return text_height;
   }
 
@@ -424,7 +424,7 @@ void Text::set_text_size ( uint character_size )
 
   if ( this->valid() == false )
   {
-    NOM_LOG_ERR( NOM, "Could not set text size: the font is invalid." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not set text size: the font is invalid." );
     return;
   }
 
@@ -441,7 +441,7 @@ void Text::set_text_size ( uint character_size )
   // We can only (sanely) initialize our texture once we know the text size; we
   // will update this texture only as it becomes necessary (see ::update).
   if( this->glyphs_texture_.create( *this->font()->image( this->text_size() ), pixel_format, Texture::Access::Streaming ) == false ) {
-    NOM_LOG_ERR(  NOM, "Could not create texture atlas at point size:",
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not create texture atlas at point size:",
                   std::to_string( this->text_size() ) );
     return;
   }
@@ -542,7 +542,7 @@ void Text::render_text(RenderTarget& target) const
   // No font has been loaded -- nothing to draw!
   if ( this->valid() == false )
   {
-    NOM_LOG_ERR( NOM, "Invalid Text font" );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Invalid Text font" );
     return;
   }
 
@@ -738,7 +738,7 @@ bool Text::update_cache()
   if( this->rendered_text_->size() != texture_dims ) {
 
     // Poor man's counter of how often we are re-allocating this texture
-    // NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_RENDER, NOM_LOG_PRIORITY_DEBUG);
+    // NOM_LOG_TRACE(NOM_LOG_CATEGORY_RENDER, NOM_LOG_PRIORITY_DEBUG);
     // NOM_LOG_DEBUG(  NOM_LOG_CATEGORY_RENDER,
     //                 "old_size:", this->rendered_text_->size(),
     //                 "new_size:", texture_dims );

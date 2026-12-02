@@ -51,7 +51,7 @@ class GradientTest: public nom::VisualUnitTest
     /// \remarks This method is called at the start of each unit test.
     GradientTest()
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       this->set_window_flags( SDL_WINDOW_RESIZABLE );
 
@@ -62,14 +62,14 @@ class GradientTest: public nom::VisualUnitTest
     /// \remarks This method is called at the end of each unit test.
     virtual ~GradientTest()
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \remarks This method is called after construction, at the start of each
     /// unit test.
     virtual void SetUp()
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       std::string res_file = nom::UnitTest::test_set() + ".json";
 
@@ -132,19 +132,19 @@ class GradientTest: public nom::VisualUnitTest
     /// unit test.
     virtual void TearDown()
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \remarks This method is called at the start of each test case.
     static void SetUpTestCase()
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \remarks This method is called at the end of each test case.
     static void TearDownTestCase()
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
   protected:

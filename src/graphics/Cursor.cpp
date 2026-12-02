@@ -37,7 +37,7 @@ namespace priv {
 
 void free_cursor( SDL_Cursor* c )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   SDL_FreeCursor( c );
 }
@@ -47,12 +47,12 @@ void free_cursor( SDL_Cursor* c )
 Cursor::Cursor( void ) //:
   // cursor_{ nullptr, priv::free_cursor }
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Cursor::~Cursor( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 SDL_Cursor* Cursor::cursor( void ) const
@@ -169,7 +169,7 @@ void Cursor::set_system_cursor( Type id )
 
   if( c == nullptr )
   {
-    NOM_LOG_ERR( NOM, "Could not set system cursor: ", SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not set system cursor: ", SDL_GetError() );
     return;
   }
 

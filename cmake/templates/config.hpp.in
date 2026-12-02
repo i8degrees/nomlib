@@ -217,17 +217,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ///
 /// \param cat The category the output is logged under; see also:
 /// NOM_LOG_CATEGORY_* enumeration.
-#define NOM_LOG_TRACE( cat ) \
-  NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG, NOM_FUNC );
-
-/// \brief Log class construction and destruction
 ///
-/// \param cat The category the output is logged under; see also:
-/// NOM_LOG_CATEGORY_* enumeration.
-///
-/// \param prio The logging priority level; see also: SDL_LogPriority
+/// \param prio The logging priority level; see also: nom::LogPriority
 /// enumeration.
-#define NOM_LOG_TRACE_PRIO( cat, prio ) \
+#define NOM_LOG_TRACE( cat, prio ) \
   NOM_LOG_MESSAGE( cat, prio, NOM_FUNC );
 
 #define NOM_STUBBED( cat ) \

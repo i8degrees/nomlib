@@ -42,7 +42,7 @@ class TimerTest: public ::testing::Test
     /// \remarks This method is called at the start of each unit test.
     TimerTest()
     {
-      // NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 
       // Disable verbose, debug output
       nom::ConsoleLogger::set_priority(  NOM_LOG_CATEGORY_TEST,
@@ -52,33 +52,33 @@ class TimerTest: public ::testing::Test
     /// \remarks This method is called at the end of each unit test.
     virtual ~TimerTest()
     {
-      // NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
     }
 
     /// \remarks This method is called after construction, at the start of each
     /// unit test.
     virtual void SetUp()
     {
-      // NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
     }
 
     /// \remarks This method is called before destruction, at the end of each
     /// unit test.
     virtual void TearDown()
     {
-      // NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
     }
 
     /// \remarks This method is called at the start of each test case.
     static void SetUpTestCase()
     {
-      // NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
     }
 
     /// \remarks This method is called at the end of each test case.
     static void TearDownTestCase()
     {
-      // NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
     }
 
   protected:

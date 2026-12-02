@@ -36,7 +36,7 @@ namespace nom {
 
 FinalFantasyDecorator::FinalFantasyDecorator( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->g_colors_[0] = {
                         Color4iColors{
@@ -57,7 +57,7 @@ FinalFantasyDecorator::FinalFantasyDecorator( void )
 
 FinalFantasyDecorator::~FinalFantasyDecorator( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ObjectTypeInfo FinalFantasyDecorator::type( void ) const

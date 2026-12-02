@@ -38,18 +38,18 @@ namespace nom {
 JsonCppDeserializer::JsonCppDeserializer( void ) :
   options_{ DeserializerOptions::StrictMode }
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 JsonCppDeserializer::~JsonCppDeserializer( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 JsonCppDeserializer::JsonCppDeserializer( uint32 options ) :
   options_{ options }
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Value JsonCppDeserializer::deserialize  ( const std::string& source )
@@ -80,14 +80,14 @@ Value JsonCppDeserializer::deserialize  ( const std::string& source )
   // Attempt to read input file into memory; string to Json::Value
   if ( parser.parse( source, buffer, collect_comments ) == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not parse the input source object as JSON." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not parse the input source object as JSON." );
     return Value::null;
   }
 
   // Transform Json::Value to nom::Value
   if( this->read( buffer, output ) == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not deserialize the input source object." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize the input source object." );
     return Value::null;
   }
 
@@ -103,7 +103,7 @@ bool JsonCppDeserializer::load  ( const std::string& filename, Value& output )
 
   if ( ! fp.is_open() || ! fp.good() )
   {
-    NOM_LOG_ERR ( NOM, "Could not access file: " + filename );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not access file: " + filename );
     return false;
   }
 
@@ -151,12 +151,12 @@ bool JsonCppDeserializer::read( const Json::Value& source, Value& dest ) const
 
           if( this->read_array( source[idx][key], objects[idx][key] ) == false )
           {
-            NOM_LOG_ERR( NOM, "Could not un-serialize values; invalid array???" );
+            NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not un-serialize values; invalid array???" );
             return false;
           }
           else if( this->read_object( source[idx][key], objects[idx][key] ) == false )
           {
-            NOM_LOG_ERR( NOM, "Could not un-serialize values; invalid object???" );
+            NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not un-serialize values; invalid object???" );
             return false;
           }
         } // end for object member pairs loop
@@ -206,7 +206,7 @@ bool JsonCppDeserializer::read( const Json::Value& source, Value& dest ) const
           {
             if( this->read_array( source[root_key][key], objects[root_key][key] ) == false )
             {
-              NOM_LOG_ERR( NOM, "Could not un-serialize values; invalid array???" );
+              NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not un-serialize values; invalid array???" );
               return false;
             }
           }
@@ -214,7 +214,7 @@ bool JsonCppDeserializer::read( const Json::Value& source, Value& dest ) const
           // {
             if( this->read_object( source[root_key][key], objects[root_key][key] ) == false )
             {
-              NOM_LOG_ERR( NOM, "Could not un-serialize values; invalid object???" );
+              NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not un-serialize values; invalid object???" );
               return false;
             }
           // }
@@ -349,14 +349,14 @@ bool JsonCppDeserializer::read_array( const Json::Value& object, Value& dest ) c
       // TODO: verify that this works; (Resources/examples/json/inventory.json)
       case Value::ValueType::ArrayValues:
       {
-        // NOM_LOG_ERR( NOM, "Could not deserialize values; an array cannot exist within another array." );
+        // NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize values; an array cannot exist within another array." );
         // return false;
 
         Value val;
 
         if( this->read_array( object[i], val ) == false )
         {
-          NOM_LOG_ERR( NOM, "Could not deserialize values; invalid array???" );
+          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize values; invalid array???" );
           return false;
         }
 
@@ -370,7 +370,7 @@ bool JsonCppDeserializer::read_array( const Json::Value& object, Value& dest ) c
         Value val;
         if( this->read_object( object[i], val ) == false )
         {
-          NOM_LOG_ERR( NOM, "Could not deserialize values; invalid object???" );
+          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize values; invalid object???" );
           return false;
         }
 
@@ -427,7 +427,7 @@ bool JsonCppDeserializer::read_object( const Json::Value& object, Value& dest ) 
     {
       if( this->read_array( object, dest ) == false )
       {
-        NOM_LOG_ERR( NOM, "Could not un-serialize values; invalid array???" );
+        NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not un-serialize values; invalid array???" );
         return false;
       }
 

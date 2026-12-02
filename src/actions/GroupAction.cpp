@@ -51,7 +51,7 @@ const char* GroupAction::DEBUG_CLASS_NAME = "[GroupAction]:";
 
 GroupAction::GroupAction(const action_list& actions)
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 
   group_action entry;
@@ -68,7 +68,7 @@ GroupAction::GroupAction(const action_list& actions)
 
 GroupAction::~GroupAction()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 

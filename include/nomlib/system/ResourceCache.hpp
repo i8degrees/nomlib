@@ -59,13 +59,13 @@ class NOM_EXPORT ResourceCache
     /// \brief Default constructor.
     ResourceCache( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \brief Destructor -- free all of the stored resources.
     ~ResourceCache( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       // Goodbye cruel world!
       this->resources_.clear();

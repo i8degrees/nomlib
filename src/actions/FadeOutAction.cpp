@@ -43,7 +43,7 @@ const char* FadeOutAction::DEBUG_CLASS_NAME = "[FadeOutAction]:";
 FadeOutAction::FadeOutAction( const std::shared_ptr<Sprite>& drawable,
                               real32 seconds )
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 
   this->set_duration(seconds);
@@ -54,7 +54,7 @@ FadeOutAction::FadeOutAction( const std::shared_ptr<Sprite>& drawable,
 
 FadeOutAction::~FadeOutAction()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 

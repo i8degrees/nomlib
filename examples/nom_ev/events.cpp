@@ -49,7 +49,7 @@ class App: public nom::SDLApp
 
     App()
     {
-      NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 
       // ...Initialize the input mapper callbacks...
 
@@ -86,7 +86,7 @@ class App: public nom::SDLApp
 
     ~App()
     {
-      NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
     }
 
     bool on_init() override
@@ -323,7 +323,7 @@ class App: public nom::SDLApp
     /// nothing with these events.
     void on_user_event(const nom::Event& ev) override
     {
-      NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_EVENT, NOM_LOG_PRIORITY_INFO);
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_EVENT, NOM_LOG_PRIORITY_INFO);
 
       nom::event_callback* data1 =
         NOM_SCAST(nom::event_callback*, ev.user.data1);

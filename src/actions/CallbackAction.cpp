@@ -38,7 +38,7 @@ const char* CallbackAction::DEBUG_CLASS_NAME = "[CallbackAction]:";
 CallbackAction::CallbackAction(const callback_func& action) :
   action_(action)
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 
   this->set_duration(0.0f);
@@ -48,7 +48,7 @@ CallbackAction::CallbackAction(const callback_func& action) :
 CallbackAction::CallbackAction(real32 seconds, const callback_func& action) :
   action_(action)
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 
   this->set_duration(seconds);
@@ -57,7 +57,7 @@ CallbackAction::CallbackAction(real32 seconds, const callback_func& action) :
 
 CallbackAction::~CallbackAction()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 

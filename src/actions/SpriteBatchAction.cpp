@@ -44,7 +44,7 @@ SpriteBatchAction::
 SpriteBatchAction(  const std::shared_ptr<SpriteBatch>& drawable,
                     real32 frame_interval_seconds )
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 
   this->elapsed_frames_ = 0.0f;
@@ -66,7 +66,7 @@ SpriteBatchAction(  const std::shared_ptr<SpriteBatch>& drawable,
 
 SpriteBatchAction::~SpriteBatchAction()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 

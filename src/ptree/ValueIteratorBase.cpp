@@ -33,19 +33,19 @@ namespace nom {
 ValueIteratorBase::ValueIteratorBase() :
   type_(IteratorType::Null)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ValueIteratorBase::~ValueIteratorBase()
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ValueIteratorBase::ValueIteratorBase(const ObjectIterator& rhs) :
   object_(rhs),
   type_(IteratorType::ObjectValues)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 bool ValueIteratorBase::valid() const

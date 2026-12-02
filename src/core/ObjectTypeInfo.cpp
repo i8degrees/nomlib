@@ -33,18 +33,18 @@ namespace nom {
 ObjectTypeInfo::ObjectTypeInfo( void ) :
   type_{ typeid( this ) }
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ObjectTypeInfo::~ObjectTypeInfo( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ObjectTypeInfo::ObjectTypeInfo( const ObjectTypeInfo::self_type& rhs ) :
   type_{ rhs.type() }
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ObjectTypeInfo::self_type& ObjectTypeInfo::operator =( const ObjectTypeInfo::self_type& rhs )
@@ -57,7 +57,7 @@ ObjectTypeInfo::self_type& ObjectTypeInfo::operator =( const ObjectTypeInfo::sel
 ObjectTypeInfo::ObjectTypeInfo( const ObjectTypeInfo::value_type& object ) :
   type_{ object }
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 const std::string ObjectTypeInfo::name( void ) const

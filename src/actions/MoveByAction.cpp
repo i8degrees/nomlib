@@ -44,7 +44,7 @@ MoveByAction::MoveByAction( const std::shared_ptr<Sprite>& drawable,
                             const Point2i& delta, real32 seconds ) :
   total_displacement_(delta)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_ACTION, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_ACTION, NOM_LOG_PRIORITY_VERBOSE);
 
   this->set_duration(seconds);
   this->elapsed_frames_ = 0.0f;
@@ -53,7 +53,7 @@ MoveByAction::MoveByAction( const std::shared_ptr<Sprite>& drawable,
 
 MoveByAction::~MoveByAction()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_ACTION, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_ACTION, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 std::unique_ptr<IActionObject> MoveByAction::clone() const

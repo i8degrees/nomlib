@@ -40,7 +40,7 @@ const char* WaitForDurationAction::DEBUG_CLASS_NAME =
 
 WaitForDurationAction::WaitForDurationAction(real32 seconds)
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 
   this->set_duration(seconds);
@@ -49,7 +49,7 @@ WaitForDurationAction::WaitForDurationAction(real32 seconds)
 
 WaitForDurationAction::~WaitForDurationAction()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 

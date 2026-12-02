@@ -93,7 +93,7 @@ class FontRenderingApp: public nom::SDLApp
   public:
     FontRenderingApp(const AppFlags& opts)
     {
-      NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE);
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE);
 
       nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_TEST, nom::NOM_LOG_PRIORITY_CRITICAL);
 
@@ -110,7 +110,7 @@ class FontRenderingApp: public nom::SDLApp
 
     virtual ~FontRenderingApp()
     {
-      NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE);
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE);
     }
 
     bool on_init() override

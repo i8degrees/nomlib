@@ -11,20 +11,20 @@ namespace audio {
 
 ALAudioContext::ALAudioContext()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
   this->ctx_ = nullptr;
   this->initialize(nullptr);
 }
 
 ALAudioContext::ALAudioContext(ALCdevice* dev)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
   this->initialize(dev);
 }
 
 ALAudioContext::~ALAudioContext()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   this->release();
   NOM_DELETE_VOID_PTR(this->ctx_);
@@ -49,7 +49,7 @@ void ALAudioContext::pause()
 
 void ALAudioContext::release()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   if(this->ctx_ == nullptr) {
     // NO-OP -- our context is not present!
@@ -139,7 +139,7 @@ ALCdevice* ALAudioContext::device() const
 
 void ALAudioContext::initialize(ALCdevice* dev/*, std::map<int, >*/)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   ALC_CLEAR_ERR(dev);
   this->ctx_ = alcCreateContext(dev, nullptr);

@@ -34,10 +34,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // The base class is used from within the logging path; tracing its
 // construction through the logging macros would recurse indefinitely.
 #undef NOM_LOG_MESSAGE
-#undef NOM_LOG_TRACE_PRIO
+#undef NOM_LOG_TRACE
 
 #define NOM_LOG_MESSAGE( cat, prio, ... )
-#define NOM_LOG_TRACE_PRIO( cat, prio )
+#define NOM_LOG_TRACE( cat, prio )
 
 namespace nom {
 

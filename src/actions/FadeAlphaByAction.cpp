@@ -45,7 +45,7 @@ FadeAlphaByAction::FadeAlphaByAction( const std::shared_ptr<Sprite>& drawable,
                                       real32 delta, real32 seconds ) :
   total_displacement_(delta)
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 
   this->set_duration(seconds);
@@ -55,7 +55,7 @@ FadeAlphaByAction::FadeAlphaByAction( const std::shared_ptr<Sprite>& drawable,
 
 FadeAlphaByAction::~FadeAlphaByAction()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 

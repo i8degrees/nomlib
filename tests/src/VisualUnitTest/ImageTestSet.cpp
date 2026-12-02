@@ -42,7 +42,7 @@ namespace nom {
 
 ImageTestSet::ImageTestSet( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
   this->set_version( NOM_VERSION.version_string() + "-" + nom::revision() );
 
@@ -52,7 +52,7 @@ ImageTestSet::ImageTestSet( void )
 
 ImageTestSet::~ImageTestSet( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ImageTestSet::ImageTestSet  (
@@ -63,7 +63,7 @@ ImageTestSet::ImageTestSet  (
                                 const std::string& dir_path
                               )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
   this->set_test_set( set );
   this->set_test_name( name );

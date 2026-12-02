@@ -35,13 +35,13 @@ namespace nom {
 
 GameControllerEventHandler::GameControllerEventHandler()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_EVENT,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_EVENT,
                       NOM_LOG_PRIORITY_VERBOSE );
 }
 
 GameControllerEventHandler::~GameControllerEventHandler()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_EVENT,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_EVENT,
                       NOM_LOG_PRIORITY_VERBOSE );
 }
 

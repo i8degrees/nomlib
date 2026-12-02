@@ -227,7 +227,7 @@ class libRocketDataGridTest: public nom::VisualUnitTest
     libRocketDataGridTest() :
       VisualUnitTest( Size2i(768,448) )
     {
-      // NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
 
       // The frame image to compare against the reference image set
       this->append_screenshot_frame( 0 );
@@ -236,7 +236,7 @@ class libRocketDataGridTest: public nom::VisualUnitTest
     /// \remarks This method is called at the end of each unit test.
     virtual ~libRocketDataGridTest()
     {
-      // NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \remarks Initialization callback for VisualUnitTest to act on, instead
@@ -305,7 +305,7 @@ class libRocketDataGridTest: public nom::VisualUnitTest
       nom::SearchPath resources;
       std::string ext = ".json";
 
-      // NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
 
       // VisualUnitTest environment init
       VisualUnitTest::SetUp();
@@ -401,7 +401,7 @@ class libRocketDataGridTest: public nom::VisualUnitTest
     /// unit test.
     virtual void TearDown()
     {
-      // NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
 
       this->desktop.shutdown();
 
@@ -411,13 +411,13 @@ class libRocketDataGridTest: public nom::VisualUnitTest
     /// \remarks This method is called at the start of each test case.
     static void SetUpTestCase()
     {
-      // NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \remarks This method is called at the end of each test case.
     static void TearDownTestCase()
     {
-      // NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
     }
 
   protected:

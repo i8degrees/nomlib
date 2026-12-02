@@ -46,12 +46,12 @@ SpriteSheet::SpriteSheet() :
   sheet_height_(0),
   total_frames_(0)
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_RENDER, nom::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_RENDER, nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 
 SpriteSheet::~SpriteSheet()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_RENDER, nom::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_RENDER, nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 
 SpriteSheet* SpriteSheet::clone() const
@@ -145,7 +145,7 @@ bool SpriteSheet::load_sheet_object(const Value& object)
   std::string fp_version;     // metadata object's 'version' string
 
   if( fp.null_type() ) {
-    NOM_LOG_ERR( NOM, "Could not load sprite sheet: nom::Value object was null." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not load sprite sheet: nom::Value object was null." );
     return false;
   }
 

@@ -40,12 +40,12 @@ IState::IState( void ) :
   flags_{ 0 },
   type_{ IState::Type::Parent }
 {
-  //NOM_LOG_TRACE ( NOM );
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 IState::~IState( void )
 {
-  //NOM_LOG_TRACE ( NOM );
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 IState::IState( uint32 id ) :
@@ -54,7 +54,7 @@ IState::IState( uint32 id ) :
   flags_{ 0 },
   type_{ IState::Type::Parent }
 {
-  //NOM_LOG_TRACE ( NOM );
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 IState::IState( uint32 id, uint32 flags, IState::Type type ) :
@@ -63,7 +63,7 @@ IState::IState( uint32 id, uint32 flags, IState::Type type ) :
   flags_{ flags },
   type_{ type }
 {
-  //NOM_LOG_TRACE ( NOM );
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 uint32 IState::id ( void ) const

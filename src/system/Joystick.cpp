@@ -70,13 +70,13 @@ void JoystickDeleter(SDL_Joystick* dev)
 Joystick::Joystick() :
   device_( joystick_dev(nullptr, JoystickDeleter) )
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_EVENT,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_EVENT,
                       NOM_LOG_PRIORITY_VERBOSE );
 }
 
 Joystick::~Joystick()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_EVENT,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_EVENT,
                       NOM_LOG_PRIORITY_VERBOSE );
 }
 

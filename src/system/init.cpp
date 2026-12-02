@@ -28,6 +28,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ******************************************************************************/
 #include "nomlib/system/init.hpp"
 
+#include <algorithm>
+#include <cctype>
+#include <cstring>
+
 // Private headers (third-party)
 #include <SDL.h>
 #include <SDL_image.h>
@@ -122,7 +126,7 @@ void SystemColors::shutdown( void )
 
 bool init_third_party( uint32 flags )
 {
-  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM );
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( flags == InitHints::DefaultInit )
   {
@@ -133,7 +137,7 @@ bool init_third_party( uint32 flags )
   {
     if ( IMG_Init ( IMG_INIT_PNG ) != IMG_INIT_PNG )
     {
-      NOM_LOG_ERR ( NOM, IMG_GetError() );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, IMG_GetError() );
       return false;
     }
   }
@@ -142,7 +146,7 @@ bool init_third_party( uint32 flags )
   {
     if ( SDL_Init ( SDL_INIT_VIDEO ) != 0 )
     {
-      NOM_LOG_ERR ( NOM, SDL_GetError() );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
       return false;
     }
   }
@@ -153,7 +157,7 @@ bool init_third_party( uint32 flags )
     // without crashing when ran within nom::GameStates
     if ( TTF_Init () != 0 )
     {
-      NOM_LOG_ERR(NOM, TTF_GetError() );
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, TTF_GetError() );
       return false;
     }
   }
@@ -161,23 +165,66 @@ bool init_third_party( uint32 flags )
   return true;
 }
 
-// TODO(JEFF): This is where we need to initialize run-time logging subsystem
-// via flags that we can borrow from our implementation at 
-// tests/src/actions/ActionTest.cpp.
-//
-// Additionally, we need a `--version` flag that will always report the 
-// current version of nomlib like we do in the nom_devinfo example.
-//
-// TCLAP dependency -- should we use this or deal with the flags using strcmp
-// etc?
-// bool init_cmdline(int argc, char* argv[]) {
-// Setup logging priorities here
-//   return true;
-// }
+namespace {
+
+bool init_cmdline( int argc, char* argv[] )
+{
+  for( int idx = 1; idx < argc; ++idx ) {
+    const char* value = nullptr;
+
+    if( std::strcmp( argv[idx], "--priority" ) == 0 ) {
+      if( idx + 1 >= argc ) {
+        std::cerr << "--priority requires VERBOSE, DEBUG, INFO, WARN, ERROR, "
+                     "or CRITICAL\n";
+        return false;
+      }
+      value = argv[++idx];
+    } else if( std::strncmp( argv[idx], "--priority=", 11 ) == 0 ) {
+      value = argv[idx] + 11;
+    }
+
+    if( value == nullptr ) {
+      continue;
+    }
+
+    std::string level( value );
+    std::transform( level.begin(), level.end(), level.begin(),
+                    []( unsigned char c ) {
+                      return static_cast<char>( std::toupper( c ) );
+                    } );
+
+    LogPriority priority;
+    if( level == "VERBOSE" ) {
+      priority = NOM_LOG_PRIORITY_VERBOSE;
+    } else if( level == "DEBUG" ) {
+      priority = NOM_LOG_PRIORITY_DEBUG;
+    } else if( level == "INFO" ) {
+      priority = NOM_LOG_PRIORITY_INFO;
+    } else if( level == "WARN" ) {
+      priority = NOM_LOG_PRIORITY_WARN;
+    } else if( level == "ERROR" ) {
+      priority = NOM_LOG_PRIORITY_ERROR;
+    } else if( level == "CRITICAL" ) {
+      priority = NOM_LOG_PRIORITY_CRITICAL;
+    } else {
+      std::cerr << "Invalid --priority value: " << value << '\n';
+      return false;
+    }
+
+    ConsoleLogger::set_all_priorities( priority );
+#if defined( NOM_USE_SDL2_LOGGER )
+    SDL2Logger::set_logging_priorities( priority );
+#endif
+  }
+
+  return true;
+}
+
+} // namespace
 
 bool init ( int argc, char* argv[] )
 {
-  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM );
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   nom::File dir;
   std::string pwd = "\0";
@@ -188,21 +235,24 @@ bool init ( int argc, char* argv[] )
 
   if( pwd.length() < 1 )
   {
-    NOM_LOG_ERR( NOM, "Could not get program's executable working path (pwd is NULL)." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not get program's executable working path (pwd is NULL)." );
     return false;
   }
 
   if( dir.set_path ( pwd ) == false )
   {
-    NOM_LOG_ERR( NOM, "Could not set working directory path to: " + pwd );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not set working directory path to: " + pwd );
     return false;
   }
 
-  //result = init_cmdline(argc, argv);
+  if( init_cmdline( argc, argv ) == false )
+  {
+    return false;
+  }
 
   if( init_third_party( 0 ) == false )
   {
-    NOM_LOG_ERR( NOM, "Could not initialize third party libraries." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not initialize third party libraries." );
     return false;
   }
 
@@ -212,7 +262,7 @@ bool init ( int argc, char* argv[] )
 
 void quit( void )
 {
-  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM );
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   TTF_Quit();
   IMG_Quit();

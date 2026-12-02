@@ -38,7 +38,7 @@ const ResourceFile ResourceFile::null;
 
 ResourceFile::ResourceFile( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->set_type( ResourceFile::Type::Invalid );
   this->set_loaded( false );
@@ -46,7 +46,7 @@ ResourceFile::ResourceFile( void )
 
 ResourceFile::~ResourceFile( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ResourceFile::ResourceFile( const std::string& name )

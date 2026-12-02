@@ -47,14 +47,14 @@ TrueTypeFont::TrueTypeFont ( void ) :
   point_size_ ( nom::DEFAULT_FONT_SIZE ),   // Terrible Eyesight (TM)
   use_kerning_(true)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   // TTF_Init is done in the nom::init_third_party function
 }
 
 TrueTypeFont::~TrueTypeFont ( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   // Workaround hack to get SDL2_ttf to shutdown properly without crashing when
   // ran within nom::GameStates
@@ -72,7 +72,7 @@ TrueTypeFont::TrueTypeFont ( const TrueTypeFont& copy ) :
   point_size_( copy.point_size() ),
   use_kerning_(copy.use_kerning_)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 IFont::raw_ptr TrueTypeFont::clone( void ) const
@@ -143,7 +143,7 @@ int TrueTypeFont::kerning( uint32 first_char, uint32 second_char, uint32 charact
     return nom::NOM_INT_MIN;
   }
 
-  // NOM_LOG_INFO( NOM, "sdl2_ttf kerning: ", TTF_GetFontKerning( this->font() ) );
+  // NOM_LOG_INFO(NOM_LOG_CATEGORY_SYSTEM, "sdl2_ttf kerning: ", TTF_GetFontKerning( this->font() ) );
 
   // Check for state consistency between SDL_TTF and us
   NOM_ASSERT(TTF_GetFontKerning( this->font() ) == this->use_kerning_);
@@ -219,7 +219,7 @@ bool TrueTypeFont::set_point_size( int point_size )
 
     if( this->load( this->filename_ ) == false )
     {
-      NOM_LOG_ERR( NOM, "Could not set new point size: " + std::to_string( point_size ) );
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not set new point size: " + std::to_string( point_size ) );
 
       // Restore the original point size if we fail to reload font.
       this->point_size_ = original_font_size;
@@ -245,7 +245,7 @@ bool TrueTypeFont::set_hinting( int type )
       // this->pages_[point_size].invalidate();
 
       if( this->build(point_size) == false ) {
-        NOM_LOG_ERR ( NOM, "Could not set requested font hinting." );
+        NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not set requested font hinting." );
         return false;
       }
 
@@ -270,7 +270,7 @@ bool TrueTypeFont::set_outline( int outline )
 
     if ( this->build( this->point_size() ) == false )
     {
-      NOM_LOG_ERR ( NOM, "Could not set new point size." );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not set new point size." );
       return false;
     }
 
@@ -293,7 +293,7 @@ void TrueTypeFont::set_font_style( uint32 style )
 
     if( this->build( point_size ) == false )
     {
-      NOM_LOG_ERR( NOM, "Could not rebuild glyph metrics." );
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not rebuild glyph metrics." );
     }
   }
 }
@@ -318,8 +318,8 @@ bool TrueTypeFont::load( const std::string& filename )
 
   if ( this->valid() == false )
   {
-    NOM_LOG_ERR( NOM, "Could not load TTF file: " + filename );
-    NOM_LOG_ERR( NOM, TTF_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not load TTF file: " + filename );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, TTF_GetError() );
     return false;
   }
 
@@ -345,7 +345,7 @@ bool TrueTypeFont::load( const std::string& filename )
   // Attempt to build font metrics
   if ( this->build ( this->point_size() ) == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not build TrueType font metrics" );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not build TrueType font metrics" );
     return false;
   }
 
@@ -381,7 +381,7 @@ bool TrueTypeFont::build ( uint32 character_size )
 
   if ( this->valid() == false )
   {
-    NOM_LOG_ERR ( NOM, "TTF pointer is invalid" );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "TTF pointer is invalid" );
     return false;
   }
 
@@ -429,7 +429,7 @@ bool TrueTypeFont::build ( uint32 character_size )
 
       if ( glyph_image.valid() == false )
       {
-        NOM_LOG_ERR(NOM, TTF_GetError() );
+        NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, TTF_GetError() );
         return false;
       }
 
@@ -449,7 +449,7 @@ bool TrueTypeFont::build ( uint32 character_size )
 
       if ( ret != 0 ) // Likely to be a missing glyph
       {
-        NOM_LOG_ERR ( NOM, TTF_GetError() );
+        NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, TTF_GetError() );
         return false;
       }
       page.glyphs[glyph].advance = advance;
@@ -509,7 +509,7 @@ bool TrueTypeFont::build ( uint32 character_size )
   // Build up our font-wide metrics
   if (this->valid() == false )
   {
-    NOM_LOG_ERR(NOM, "Could not build font metrics; our font is invalid" );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not build font metrics; our font is invalid" );
     return false;
   }
 
@@ -597,7 +597,7 @@ const IntRect TrueTypeFont::glyph_rect ( FontPage& page, int width, int height )
       else
       {
         // Oops, we've reached the maximum texture size...
-        NOM_LOG_ERR( NOM, "Failed to add new character to sheet: sheet >= maximum texture size" );
+        NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Failed to add new character to sheet: sheet >= maximum texture size" );
         return IntRect ( 0, 0, 2, 2 );
       }
     }

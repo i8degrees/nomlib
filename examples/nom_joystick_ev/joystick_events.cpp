@@ -38,7 +38,7 @@ class App: public nom::SDLApp
   public:
     App()
     {
-      NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 
       // ...Initialize the input mapper callbacks...
 
@@ -191,7 +191,7 @@ class App: public nom::SDLApp
 
     ~App()
     {
-      NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
     }
 
     bool on_init()

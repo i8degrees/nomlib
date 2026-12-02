@@ -33,12 +33,12 @@ namespace nom {
 Glyph::Glyph ( void )  :
   advance ( 0 )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Glyph::~Glyph ( void )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 std::ostream& operator << ( std::ostream& os, const Glyph& glyph )

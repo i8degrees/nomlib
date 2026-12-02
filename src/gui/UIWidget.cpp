@@ -42,12 +42,12 @@ namespace nom {
 UIWidget::UIWidget() :
   title_id_("title")
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::LogPriority::NOM_LOG_PRIORITY_INFO );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::LogPriority::NOM_LOG_PRIORITY_INFO );
 }
 
 UIWidget::~UIWidget()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::LogPriority::NOM_LOG_PRIORITY_INFO );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::LogPriority::NOM_LOG_PRIORITY_INFO );
 
   this->ctx_ = nullptr;
   this->document_ = nullptr;

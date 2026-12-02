@@ -39,25 +39,25 @@ namespace nom {
 Font::Font() :
   font_(nullptr)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_FONTS, NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_FONTS, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Font::~Font()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_FONTS, NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_FONTS, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Font::Font(const std::shared_ptr<Font::font_type>& font) :
   font_(font)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_FONTS, NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_FONTS, NOM_LOG_PRIORITY_DEBUG);
 }
 
 // Used by nom::Text::set_font and nom::Text::valid.
 Font::Font(font_type* font) :
   font_( std::shared_ptr<Font::font_type>(font) )
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_FONTS, NOM_LOG_PRIORITY_DEBUG);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_FONTS, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Font::font_type* Font::operator ->() const

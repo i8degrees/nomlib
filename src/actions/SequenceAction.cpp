@@ -44,7 +44,7 @@ const char* SequenceAction::DEBUG_CLASS_NAME = "[SequenceAction]:";
 
 SequenceAction::SequenceAction(const action_list& actions)
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 
   for( auto itr = actions.begin(); itr != actions.end(); ++itr ) {
@@ -58,7 +58,7 @@ SequenceAction::SequenceAction(const action_list& actions)
 
 SequenceAction::~SequenceAction()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 

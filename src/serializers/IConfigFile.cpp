@@ -32,12 +32,12 @@ namespace nom {
 
 IConfigFile::IConfigFile( void )
 {
-  NOM_LOG_TRACE( NOM );
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_DEBUG);
 }
 
 IConfigFile::~IConfigFile( void )
 {
-  NOM_LOG_TRACE( NOM );
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_DEBUG);
 }
 
 const std::string& IConfigFile::filename( void ) const
@@ -131,29 +131,29 @@ void IConfigFile::set_property( const std::string& key, const Value& value )
   #if defined( NOM_DEBUG_SERIALIZERS_ICONFIG_FILE )
     if( value.int_type() )
     {
-      NOM_LOG_INFO( NOM, "IConfigFile: " + key + ": " + std::to_string( value.get_int() ) + " has been added to the cache." );
+      NOM_LOG_INFO(NOM_LOG_CATEGORY_SYSTEM, "IConfigFile: " + key + ": " + std::to_string( value.get_int() ) + " has been added to the cache." );
     }
     else if( value.uint_type() )
     {
-      NOM_LOG_INFO( NOM, "IConfigFile: " + key + ": " + std::to_string( value.get_uint() ) + " has been added to the cache." );
+      NOM_LOG_INFO(NOM_LOG_CATEGORY_SYSTEM, "IConfigFile: " + key + ": " + std::to_string( value.get_uint() ) + " has been added to the cache." );
     }
     else if( value.double_type() )
     {
-      NOM_LOG_INFO( NOM, "IConfigFile: " + key + ": " + std::to_string( value.get_double() ) + " has been added to the cache." );
+      NOM_LOG_INFO(NOM_LOG_CATEGORY_SYSTEM, "IConfigFile: " + key + ": " + std::to_string( value.get_double() ) + " has been added to the cache." );
     }
     else if( value.string_type() )
     {
-      NOM_LOG_INFO( NOM, "IConfigFile: " + key + ": " + "\"" + value.get_string() + "\"" + " has been added to the cache." );
+      NOM_LOG_INFO(NOM_LOG_CATEGORY_SYSTEM, "IConfigFile: " + key + ": " + "\"" + value.get_string() + "\"" + " has been added to the cache." );
     }
     else if( value.bool_type() )
     {
-      NOM_LOG_INFO( NOM, "IConfigFile: " + key + ": " + "\"" + std::to_string( value.get_bool() ) + "\"" + " has been added to the cache." );
+      NOM_LOG_INFO(NOM_LOG_CATEGORY_SYSTEM, "IConfigFile: " + key + ": " + "\"" + std::to_string( value.get_bool() ) + "\"" + " has been added to the cache." );
     }
     else
     {
       // Either not implemented yet (array, object types), or unknown value
       // type.
-      NOM_LOG_ERR( NOM, "IConfigFile: " + key + " could not be added to the cache." );
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "IConfigFile: " + key + " could not be added to the cache." );
     }
   #endif
 }

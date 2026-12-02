@@ -1,28 +1,35 @@
 REPOSITORY ?= i8degrees/nomlib-builder
-VERSION ?= 0.13.1
+VERSION ?= 0.14.0
 ARCH ?= amd64
-
-VENDOR_PREFIX ?= /app/vendor
+TOKEN ?= GH
 
 all: help
 
 help:
-	@echo "usage"
+	@echo "$(REPOSITORY)_$(VERSION) usage"
 	@echo
 	@echo -e "Targets"
-	@echo -e "\tbuild"
-	@echo -e "\tcopy"
-	@echo -e "\thelp (default)"
+	@echo -e "\tbuild - create docker sdk container"
+	@echo -e "\t~~copy~~"
+	@echo -e "\thelp"
 	@echo
 .PHONY: help
 
-build:
-	bin/docker_build.sh $(PWD)
+build_c:
+	DOCKER_BUILDKIT=1 docker build \
+		--secret id=gh_pat,env=$(TOKEN) \
+		--build-arg GITHUB_OWNER=i8degrees \
+		--target sdk \
+	-t $(REPOSITORY):$(VERSION) .
 .PHONY: build
 
-copy:
-	bin/docker_copy-deps.sh $(PWD)
-.PHONY: copy
+#build:
+#	bin/docker_build.sh $(PWD)
+#.PHONY: build
+
+#copy:
+#	bin/docker_copy-deps.sh $(PWD)
+#.PHONY: copy
 
 _cross-compile:
 	@return 0
@@ -38,3 +45,4 @@ _cross-compile:
 	@cargo build --manifest-path=tests/hello-world/Cargo.toml --release --target x86_64-apple-darwin
 	@du -sh tests/hello-world/target/x86_64-apple-darwin/release/helloworld
 .PHONY: cross-compile
+

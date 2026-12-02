@@ -35,12 +35,12 @@ namespace nom {
 
 InputActionMapper::InputActionMapper( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 InputActionMapper::~InputActionMapper( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 const InputActionMapper::ActionMap& InputActionMapper::get( void ) const
@@ -60,7 +60,7 @@ insert( const std::string& key, const InputAction& action,
   // No dice; the insertion failed for some reason!
   if( it == this->input_map_.end() )
   {
-    NOM_LOG_ERR( NOM, "Could not insert action with key: " + key );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not insert action with key: " + key );
     return false;
   }
 

@@ -48,12 +48,12 @@ void TextureReferenceDeleter(Texture* tex)
 Sprite::Sprite() :
   Transformable(Point2i::zero, Size2i::zero)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_RENDER, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_RENDER, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 Sprite::~Sprite()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_RENDER, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_RENDER, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 bool Sprite::init_with_color(const Color4i& color, const Size2i& dims)

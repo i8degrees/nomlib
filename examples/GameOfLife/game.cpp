@@ -134,7 +134,7 @@ class App: public nom::SDLApp
   public:
     App( nom::int32 argc, char* argv[] )
     {
-      NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       // Locate the GameOfLife resources relative to the executable before
       // nom::init changes the working directory.
@@ -153,7 +153,7 @@ class App: public nom::SDLApp
 
     ~App( void )
     {
-      NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     } // end ~App
 
     bool on_init( void ) override

@@ -40,7 +40,7 @@ namespace nom {
 
 DecoratorInstancerFinalFantasyFrame::DecoratorInstancerFinalFantasyFrame()
 {
-  // NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
+  // NOM_LOG_TRACE( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
 
   // RegisterProperty( "image-src", "" ).AddParser("string");
 
@@ -52,7 +52,7 @@ DecoratorInstancerFinalFantasyFrame::DecoratorInstancerFinalFantasyFrame()
 
 DecoratorInstancerFinalFantasyFrame::~DecoratorInstancerFinalFantasyFrame()
 {
-  // NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
+  // NOM_LOG_TRACE( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
 }
 
 Rocket::Core::Decorator* DecoratorInstancerFinalFantasyFrame::InstanceDecorator(const Rocket::Core::String& ROCKET_UNUSED_PARAMETER(name), const Rocket::Core::PropertyDictionary& ROCKET_UNUSED_PARAMETER(properties) )

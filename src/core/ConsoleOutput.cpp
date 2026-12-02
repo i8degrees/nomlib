@@ -43,23 +43,23 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // FIXME: The disabled logging macros are necessary in order to prevent
 // crashing upon attempted usage of said macro.
 #undef NOM_LOG_MESSAGE
-#undef NOM_LOG_TRACE_PRIO
+#undef NOM_LOG_TRACE
 
 #define NOM_LOG_MESSAGE( cat, prio, ... )
-#define NOM_LOG_TRACE_PRIO( cat, prio )
+#define NOM_LOG_TRACE( cat, prio )
 
 namespace nom {
 
 ConsoleOutput::ConsoleOutput() :
   out_{ std::cerr }
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_VERBOSE );
 }
 
 ConsoleOutput::ConsoleOutput( std::ostream& os ) :
   out_{ os }
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_VERBOSE );
 
   #if defined( NOM_PLATFORM_POSIX )
     this->impl_.reset( new UnixConsoleOutput() );
@@ -78,7 +78,7 @@ ConsoleOutput::ConsoleOutput( std::ostream& os ) :
 
 ConsoleOutput::~ConsoleOutput()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_VERBOSE );
 }
 
 ConsoleOutput::Color ConsoleOutput::color() const

@@ -85,12 +85,12 @@ Transition TransitionTable::resolve( const IState& active, EventSymbol event,
 
 StateMachine::StateMachine()
 {
-  //NOM_LOG_TRACE( NOM );
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 StateMachine::~StateMachine()
 {
-  //NOM_LOG_TRACE( NOM );
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 // void SDLApp::set_state ( uint32 id, void_ptr data )
@@ -199,7 +199,7 @@ IState::unique_ptr StateMachine::make_state( StateSymbol symbol, void_ptr data )
 {
   auto it = this->registry_.find( symbol );
   if( it == this->registry_.end() ) {
-    NOM_LOG_ERR( NOM, "Could not create state: symbol", symbol, "is not registered." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not create state: symbol", symbol, "is not registered." );
     return nullptr;
   }
 
@@ -211,7 +211,7 @@ bool StateMachine::can_push( StateSymbol child, StateSymbol parent ) const
 {
   auto it = this->registry_.find( child );
   if( it == this->registry_.end() ) {
-    NOM_LOG_ERR( NOM, "push: symbol", child, "is not registered." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "push: symbol", child, "is not registered." );
     return false;
   }
 
@@ -243,12 +243,12 @@ void StateMachine::push( StateSymbol child, void_ptr data )
 {
   const StateSymbol parent = this->current_state_symbol();
   if( parent == NO_STATE ) {
-    NOM_LOG_ERR( NOM, "push requires an active parent state." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "push requires an active parent state." );
     return;
   }
 
   if( ! this->can_push( child, parent ) ) {
-    NOM_LOG_ERR( NOM, "push: symbol", child, "is not declared as a child of", parent );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "push: symbol", child, "is not declared as a child of", parent );
     return;
   }
 
@@ -264,7 +264,7 @@ void StateMachine::push( StateSymbol child, void_ptr data )
 void StateMachine::pop( StateSymbol parent, void_ptr data )
 {
   if( this->states_.size() <= 1 ) {
-    NOM_LOG_ERR( NOM, "pop: not enough states to unwind." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "pop: not enough states to unwind." );
     return;
   }
 
@@ -350,7 +350,7 @@ void StateMachine::pop_state( void_ptr data )
   }
   else
   {
-    NOM_LOG_ERR( NOM, "Could not pop state: we are the only state in existence." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not pop state: we are the only state in existence." );
     return;
   }
 

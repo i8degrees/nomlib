@@ -43,12 +43,12 @@ ImageDiff::ImageDiff  (
   image1_directory_(dir1_path),
   image2_directory_(dir2_path)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ImageDiff::~ImageDiff( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 std::string ImageDiff::directory( int pos )

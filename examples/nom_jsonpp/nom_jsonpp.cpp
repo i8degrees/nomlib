@@ -104,13 +104,13 @@ int main(int argc, char** argv) {
   nom::ConsoleLogger::set_priority(  NOM_LOG_CATEGORY_TRACE,
                                           nom::NOM_LOG_PRIORITY_INFO );
   //nom::NewConsoleLogger::set_logging_priority(NOM_LOG_CATEGORY_DEBUG, nom::NOM_LOG_PRIORITY_INFO);
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_INFO);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_INFO);
   bool res;
   std::cout << nom::timestamp() << "\n\t hires_ticks: " << hires_ticks() << endl;
   auto d00 = nom::timestamp();
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_DEBUG);
   res = fp->load(opts.input_filename, json);
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_DEBUG);
   auto d01 = nom::timestamp();
   std::cout << "d1: " << d00 << " " << "d2: " << d01;
 
@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
   }
 
   auto d10 = nom::timestamp();
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_DEBUG);
   if(opts.output_overwrite_filename) {
     if(opts.output_filename != "") {
       res = fpout->save(json, opts.output_filename);
@@ -135,7 +135,7 @@ int main(int argc, char** argv) {
   }
 
   auto d11 = nom::timestamp();
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_DEBUG);
   std::cout << "d1: " << d10 << " " << "d2: " << d11;
 
   if(!res) {

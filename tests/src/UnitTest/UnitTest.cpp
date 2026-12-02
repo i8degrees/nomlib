@@ -53,7 +53,7 @@ void init_test(int argc, char** argv, const std::vector<TCLAP::Arg*>& add_args)
   Path p;
   File fp;
 
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
   // Initialize test state flags to their respective defaults; these values are
   // used for the defaults in the command line processing below.
@@ -270,7 +270,7 @@ void init_test(int argc, char** argv, const std::vector<TCLAP::Arg*>& add_args)
 UnitTest::UnitTest( void ) :
   app_state_{ true }
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
   // Ensure that nom::init_test has been called before using nomlib's
   // integration framework. Otherwise, we crash if any of our code tries to
@@ -310,7 +310,7 @@ UnitTest::UnitTest( void ) :
 
 UnitTest::~UnitTest( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 bool UnitTest::app_state( void ) const

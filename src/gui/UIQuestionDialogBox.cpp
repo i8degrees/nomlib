@@ -35,7 +35,7 @@ namespace nom {
 
 UIQuestionDialogBox::UIQuestionDialogBox()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 
   // Defaults
   this->set_selection(-1);
@@ -47,7 +47,7 @@ UIQuestionDialogBox::UIQuestionDialogBox()
 
 UIQuestionDialogBox::~UIQuestionDialogBox()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 
 const std::string& UIQuestionDialogBox::response_id() const

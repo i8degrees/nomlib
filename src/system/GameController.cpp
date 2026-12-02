@@ -92,13 +92,13 @@ void GameControllerDeleter(SDL_GameController* dev)
 GameController::GameController() :
   device_( joystick_dev(nullptr, GameControllerDeleter) )
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_EVENT,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_EVENT,
                       NOM_LOG_PRIORITY_VERBOSE );
 }
 
 GameController::~GameController()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_EVENT,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_EVENT,
                       NOM_LOG_PRIORITY_VERBOSE );
 }
 

@@ -106,6 +106,11 @@ NOM_EXPORT bool init_third_party( uint32 flags );
 ///
 /// \note This should be called before calling any other library methods.
 ///
+/// \note `--priority LEVEL` and `--priority=LEVEL` set every logging category
+/// to LEVEL. Accepted values are VERBOSE, DEBUG, INFO, WARN, ERROR, and
+/// CRITICAL, case-insensitively. Invalid or missing values cause this method
+/// to return false.
+///
 /// \todo Rename to nom_init.
 NOM_EXPORT bool init( int argc, char* argv[] );
 

@@ -39,28 +39,28 @@ class UnitTestFrameworkTest: public UnitTest
   public:
     virtual void SetUp( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       // Ensure that we can use this virtual method without any ill effects.
     }
 
     virtual void TearDown( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       // Ensure that we can use this virtual method without any ill effects.
     }
 
     static void SetUpTestCase( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       // Ensure that we can use this virtual method without any ill effects.
     }
 
     static void TearDownTestCase( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       // Ensure that we can use this virtual method without any ill effects.
     }

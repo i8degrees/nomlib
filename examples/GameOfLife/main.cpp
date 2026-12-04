@@ -18,9 +18,9 @@
 #include "texture.h"
 
 #ifndef __MINGW32__
-//#include "SDL/SDL_rotozoom.h"
+  //#include "SDL/SDL_rotozoom.h"
 #else
-#include "Windows.h"
+  #include "nomlib/core/win_include.hpp"
 #endif
 
 #ifdef EMSCRIPTEN

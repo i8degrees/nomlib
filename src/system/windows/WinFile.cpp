@@ -28,8 +28,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ******************************************************************************/
 #include "nomlib/system/windows/WinFile.hpp"
 
+#include "nomlib/core/win_include.hpp"
+
 // Private headers (third-party libs)
-#include <windows.h>
 #include <shlobj.h>
 #include <tchar.h>
 #include <strsafe.h>

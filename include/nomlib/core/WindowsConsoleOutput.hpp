@@ -31,7 +31,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <memory>
 
-#include <windows.h>
+#include "nomlib/core/win_include.hpp"
 #include <winnt.h>
 
 #include "export.hpp"

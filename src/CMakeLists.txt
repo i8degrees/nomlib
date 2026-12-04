@@ -22,6 +22,62 @@ set(SDL2_BUILDING_LIBRARY true) # Do not link SDL2main; we do this explicitly
 ### Environment variables we set that influence the settings in config.hpp
 #
 
+# SEE ALSO
+# 1. nomlib/core/win_include.hpp
+#
+# WIN32_LEAN_AND_MEAN - avoids winsock.h & other legacy APIs when using
+# <windows.h>
+# NOMINMAX - prevents breaking std::min and std::max func
+# NOGDI - strips wingdi.h, inclduing RGB, ERROR, Rectangle, etc.
+# STRICT - (optional) enable stronger Windows handle type checking
+if(WIN32 OR NOM_USE_LEAN_WIN32)
+  # equivalent to #define NOMINMAX before including
+  # header file <windows.h>
+  target_compile_definitions(libtarget PRIVATE
+    WIN32_LEAN_AND_MEAN
+    # std::min and std::max
+    NOMINMAX
+    NOGDI
+    STRICT
+  )
+
+  #add_compile_definitions("NOMINMAX")
+  # equivalent to #define WIN32_LEAN_AND_MEAN before including
+  # header file <windows.h>
+  #add_compile_definitions("WIN32_LEAN_AND_MEAN")
+
+  set(WIN_WRAPPER_HEADER
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/nomlib/core/win_include.hpp"
+  )
+
+  # TODO(JEFF): Compile a list of the most frequently used standard library
+  # headers in use (project-wide scope). Add the list here.
+  target_precompile_headers(libtarget PRIVATE
+    $<$<PLATFORM_ID:Windows>:"${WIN_WRAPPER_HEADER}"
+      <vector>
+      <string>
+      <memory>
+  )
+
+  target_compile_options(libtarget PRIVATE
+    $<$<CXX_COMPILER_ID:MSVC>:/FI"${WIN_WRAPPER_HEADER}">
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-include "${WIN_WRAPPER_HEADER}">
+  )
+
+  # To share a single precompiled win_include.h across multiple targets,
+  # create a dedicated PCH owner target (such as a core static library or an
+  # OBJECT library) and link downstream targets to it using
+  # target_precompile_headers(... REUSE_FROM ...).
+  # 1. https://share.google/aimode/x9pwob96IKDRYUhx8
+  # 2. https://share.google/aimode/8uEKB3HUUjbqIabV6
+
+  # Skip PCH for specific files if necessary:
+  #set_source_files_properties(third_party/legacy_gdi_file.cpp PROPERTIES
+  #  SKIP_PRECOMPILE_HEADERS ON
+  #)
+
+endif(WIN32 OR NOM_USE_LEAN_WIN32)
+
 if(SDL2_FOUND) # config.hpp.in vars
   # >> Define our internal assertion macros to use SDL2 assert facilities,
   # >> as opposed to the standard C run-time assertions handler.
@@ -199,3 +255,4 @@ endif(NOM_BUILD_SERIALIZERS_UNIT)
 if(NOM_BUILD_SYSTEM_UNIT)
   add_subdirectory("system")
 endif(NOM_BUILD_SYSTEM_UNIT)
+

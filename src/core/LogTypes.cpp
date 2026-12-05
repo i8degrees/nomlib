@@ -30,7 +30,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 namespace nom {
 
-const char* const log_priority_prefixes[NOM_NUM_LOG_PRIORITIES] =
+const char* const log_priority_prefixes[NOM_LOG_PRIORITIES] =
 {
   "NULL",
   "VERBOSE",

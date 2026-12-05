@@ -40,7 +40,7 @@ using namespace nom;
 /// SDL2LoggerTest::CustomLogOutputFunction unit test.
 void log_message( void* ptr, int cat, SDL_LogPriority prio, const char* msg )
 {
-  if( prio < NOM_NUM_LOG_PRIORITIES && prio > 0 )
+  if( prio < NOM_LOG_PRIORITIES && prio > 0 )
   {
     std::cout << nom::SDL2Logger::priority_prefixes_[prio] << ": ";
   }

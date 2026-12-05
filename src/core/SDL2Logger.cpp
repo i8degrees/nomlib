@@ -40,7 +40,7 @@ void log_message( void* ptr, int cat, SDL_LogPriority prio, const char* msg )
 {
   nom::ConsoleOutput os( std::cout );
 
-  if( prio < NOM_NUM_LOG_PRIORITIES && prio > 0 )
+  if( prio < NOM_LOG_PRIORITIES && prio > 0 )
   {
     if( prio < SDL_LOG_PRIORITY_INFO )
     {
@@ -91,7 +91,7 @@ void log_message( void* ptr, int cat, SDL_LogPriority prio, const char* msg )
 
 // Static initializations
 bool SDL2Logger::initialized_ = false;
-const char* const (&SDL2Logger::priority_prefixes_)[NOM_NUM_LOG_PRIORITIES] =
+const char* const (&SDL2Logger::priority_prefixes_)[NOM_LOG_PRIORITIES] =
   log_priority_prefixes;
 
 // Static

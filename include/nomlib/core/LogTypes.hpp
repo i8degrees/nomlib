@@ -93,11 +93,11 @@ enum LogPriority
   NOM_LOG_PRIORITY_WARN,
   NOM_LOG_PRIORITY_ERROR,
   NOM_LOG_PRIORITY_CRITICAL,
-  NOM_NUM_LOG_PRIORITIES
+  NOM_LOG_PRIORITIES
 };
 
 /// \brief Human-friendly descriptions of the logging priorities.
-extern const char* const log_priority_prefixes[NOM_NUM_LOG_PRIORITIES];
+extern const char* const log_priority_prefixes[NOM_LOG_PRIORITIES];
 
 /// \brief Write one value to a logging output stream.
 template <typename Type>

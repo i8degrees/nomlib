@@ -45,7 +45,7 @@ static_assert( static_cast<int>( NOM ) == static_cast<int>( SDL_LOG_CATEGORY_CUS
                "LogTypes category values must match SDL2" );
 static_assert( static_cast<int>( NOM_LOG_PRIORITY_VERBOSE ) == static_cast<int>( SDL_LOG_PRIORITY_VERBOSE ),
                "LogTypes priority values must match SDL2" );
-static_assert( static_cast<int>( NOM_NUM_LOG_PRIORITIES ) == static_cast<int>( SDL_NUM_LOG_PRIORITIES ),
+static_assert( static_cast<int>( NOM_LOG_PRIORITIES ) == static_cast<int>( SDL_NUM_LOG_PRIORITIES ),
                "LogTypes priority values must match SDL2" );
 
 namespace priv {
@@ -73,7 +73,7 @@ class NOM_EXPORT SDL2Logger
 
     /// \brief Human-friendly descriptions of the logging priorities.
     /// \remarks Aliases nom::log_priority_prefixes.
-    static const char* const (&priority_prefixes_)[NOM_NUM_LOG_PRIORITIES];
+    static const char* const (&priority_prefixes_)[NOM_LOG_PRIORITIES];
 
     /// \brief Get initialization status of the default logging category
     /// priorities.

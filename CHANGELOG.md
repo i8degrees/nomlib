@@ -2,6 +2,28 @@
 
 ## Unreleased ##
 
+* Refactored `nom::StateMachine` onto an explicit stack model. Stack
+  operations are now queued and applied when the pending changes are flushed,
+  so a state may request a transition from within its own event or update
+  handler without destroying itself while its handler is still running. Added
+  `nom::StateMachine::push`, `replace`, `pop`, `clear` and `replace_underlying`,
+  plus the `push<T>(args...)` and `replace_underlying<T>(args...)` factory
+  templates. Events are dispatched from the top-most state downwards and stop
+  at the first state that consumes the event; updates are dispatched from the
+  top-most state downwards and stop at the first state that returns `FALSE`;
+  every state of the stack is drawn from the bottom-most state upwards, so the
+  top-most state covers the states beneath it.
+
+  Removed the deferred-state API (`nom::StateMachine::set_deferred_state`,
+  `nom::StateMachine::next_state_id`), the `nom::IState::Flags::OpaqueUpdate`
+  and `nom::IState::Flags::OpaqueRender` flags and their `BackUpdate` and
+  `BackRender` aliases, and the `nom::IState::Type` slot types.
+  `nom::IState::on_update` now returns `BOOL`.
+
+  Added the `nom_state_transition` example, which demonstrates a fade
+  transition overlay that replaces the screens beneath itself at the midpoint
+  of the animation.
+
 * Added `nom::ConsoleLogger`, an SDL-independent category and priority based
   console logger that derives from `nom::ConsoleOutput` and mirrors SDL2's
   logging API. Categories and priorities now live in the SDL-free

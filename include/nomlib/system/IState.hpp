@@ -2,7 +2,7 @@
 
   nomlib - C++11 cross-platform game engine
 
-Copyright (c) 2013, 2014 Jeffrey Carpenter <i8degrees@gmail.com>
+Copyright (c) 2013, 2014 Jeffrey Carpenter <[REDACTED]>
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -10,6 +10,7 @@ modification, are permitted provided that the following conditions are met:
 
 1. Redistributions of source code must retain the above copyright notice, this
    list of conditions and the following disclaimer.
+
 2. Redistributions in binary form must reproduce the above copyright notice,
    this list of conditions and the following disclaimer in the documentation
    and/or other materials provided with the distribution.
@@ -17,13 +18,13 @@ modification, are permitted provided that the following conditions are met:
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
 ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
 WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
-ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
 #ifndef NOMLIB_SYSTEM_ISTATE_HPP
@@ -45,6 +46,7 @@ using EventSymbol = uint32;
 
 // Forward declarations
 class RenderWindow;
+class StateMachine;
 struct Event;
 
 /// \brief Abstract interface for game states
@@ -54,34 +56,6 @@ class NOM_EXPORT IState
 {
   public:
     typedef std::unique_ptr<IState> unique_ptr;
-
-    /// \brief Specialized control over state management.
-    ///
-    /// \remarks Multiple flags can be combined via bit masks.
-    enum Flags
-    {
-      /// Request to nom::StateMachine to let the previous state continue
-      /// updating itself. The name "BackUpdate" is retained as a deprecated
-      /// alias for source compatibility.
-      OpaqueUpdate = 0x2,
-      BackUpdate = OpaqueUpdate,
-
-      /// Request to nom::StateMachine to let the previous state continue
-      /// rendering itself. The name "BackRender" is retained as a deprecated
-      /// alias for source compatibility.
-      OpaqueRender = 0x4,
-      BackRender = OpaqueRender
-    };
-
-    /// \brief State type enumeration.
-    ///
-    /// \remarks The type of state defines the placement of it on the stack.
-    enum Type
-    {
-      /// \brief Top-level / top-most placement on the stack.
-      Parent = 0,
-      Child
-    };
 
     /// \brief Default constructor; initializes class variables to zero.
     IState( void );
@@ -94,15 +68,6 @@ class NOM_EXPORT IState
     ///
     /// \param id Unique identifier of the state
     IState( uint32 id );
-
-    /// \brief Constructor for user-defined initialization of the class
-    /// variable fields.
-    ///
-    /// \param id     Unique identifier of the state
-    /// \param flags  One or more of the nom::IState::StateFlags enumerations.
-    /// \param type   The type of state; one of the IState::Type enumeration
-    /// values.
-    IState( uint32 id, uint32 flags, IState::Type type );
 
     /// \brief Obtain the user-defined identifier of the state.
     ///
@@ -127,23 +92,6 @@ class NOM_EXPORT IState
     /// \remarks Value recorded is from the return value of nom::ticks
     uint32 timestamp ( void ) const;
 
-    /// \brief Obtain the user-defined flags of the state.
-    ///
-    /// \returns Bit masked enumeration of nom::IState::StateFlags.
-    ///
-    /// \remarks It is not required that the state has any flags set.
-    uint32 flags ( void ) const;
-
-    /// \brief Get the type of state.
-    ///
-    /// \returns One of the IState::Type enumeration values.
-    IState::Type type( void ) const;
-
-    /// \brief Set the type of state.
-    ///
-    /// \param type One of the IState::Type enumeration values.
-    void set_type( IState::Type type );
-
     /// \brief The nom::InputStateMapper context key associated with this state.
     ///
     /// When a nom::StateMachine has an input mapper installed
@@ -166,6 +114,10 @@ class NOM_EXPORT IState
     /// method, and boolean FALSE when the nom::Event object has not been
     /// processed (think: consumed). The default implementation returns false.
     ///
+    /// \remarks The nom::StateMachine dispatches events to the states of its
+    /// stack from the top-most state downwards, and stops at the first state
+    /// that consumes the event.
+    ///
     /// \see StateMachine::on_event
     virtual bool on_event(const nom::Event& ev);
 
@@ -173,8 +125,15 @@ class NOM_EXPORT IState
     ///
     /// \param float User-defined; typically a delta time (change in time).
     ///
-    /// \remarks When not defined, a do-nothing implementation is provided.
-    virtual void on_update ( float );
+    /// \returns Boolean TRUE when the state wishes to receive updates from the
+    /// states beneath it, and boolean FALSE when the state blocks them. The
+    /// default implementation returns true.
+    ///
+    /// \remarks The nom::StateMachine updates the states of its stack from the
+    /// top-most state downwards, and stops at the first state that returns
+    /// FALSE. A transition overlay uses this to freeze the screens beneath it
+    /// while the transition animation is running.
+    virtual bool on_update ( float );
 
     /// User-defined implementation of the state's rendering logic
     ///
@@ -221,12 +180,6 @@ class NOM_EXPORT IState
 
     /// \brief Number of ticks recorded at the time of state's construction
     uint32 timestamp_;
-
-    /// \brief Specialized state management
-    uint32 flags_;
-
-    /// \brief The type of state.
-    Type type_;
 };
 
 } // namespace nom

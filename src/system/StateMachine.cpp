@@ -2,7 +2,7 @@
 
   nomlib - C++11 cross-platform game engine
 
-Copyright (c) 2013, 2014 Jeffrey Carpenter <i8degrees@gmail.com>
+Copyright (c) 2013, 2014 Jeffrey Carpenter <[REDACTED]>
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -10,6 +10,7 @@ modification, are permitted provided that the following conditions are met:
 
 1. Redistributions of source code must retain the above copyright notice, this
    list of conditions and the following disclaimer.
+
 2. Redistributions in binary form must reproduce the above copyright notice,
    this list of conditions and the following disclaimer in the documentation
    and/or other materials provided with the distribution.
@@ -17,13 +18,13 @@ modification, are permitted provided that the following conditions are met:
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
 ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
 WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
-ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
 #include "nomlib/system/StateMachine.hpp"
@@ -92,19 +93,6 @@ StateMachine::~StateMachine()
 {
   //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
-
-// void SDLApp::set_state ( uint32 id, void_ptr data )
-// {
-// /*
-//   std::unique_ptr<IState> state = this->state_factory->state( id );
-
-//   this->state()->set_state( std::move(state), data );
-//   if ( state != nullptr )
-//   {
-//     this->state()->set_state( std::move(state), data );
-//   }
-// */
-// }
 
 uint32 StateMachine::count() const
 {
@@ -177,15 +165,6 @@ uint32 StateMachine::current_state_id( void ) const
   return this->states_.back()->id();
 }
 
-uint32 StateMachine::next_state_id( void ) const
-{
-  if( this->next_state_.deferred == true && this->next_state_.state != nullptr ) {
-    return this->next_state_.state->id();
-  }
-
-  return this->current_state_id();
-}
-
 StateSymbol StateMachine::current_state_symbol() const
 {
   if( this->states_.empty() ) {
@@ -224,19 +203,86 @@ void StateMachine::register_state( const StateDescriptor& desc )
   this->registry_[desc.symbol] = desc;
 }
 
-void StateMachine::push_state( StateSymbol symbol, void_ptr data )
+void StateMachine::push( std::unique_ptr<IState> state, void_ptr data )
 {
-  auto state = this->make_state( symbol, data );
-  if( ! state ) {
+  NOM_ASSERT( state );
+
+  PendingChange change;
+  change.action = Action::Push;
+  change.state = std::move( state );
+  change.data = data;
+
+  this->pending_.push_back( std::move( change ) );
+}
+
+void StateMachine::replace( std::unique_ptr<IState> state, void_ptr data )
+{
+  NOM_ASSERT( state );
+
+  PendingChange change;
+  change.action = Action::Replace;
+  change.state = std::move( state );
+  change.data = data;
+
+  this->pending_.push_back( std::move( change ) );
+}
+
+void StateMachine::pop( void_ptr data )
+{
+  if( this->states_.size() <= 1 ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not pop state: we are the only state in existence." );
     return;
   }
 
-  auto it = this->registry_.find( symbol );
-  if( it != this->registry_.end() && it->second.parent != NO_STATE ) {
-    state->set_type( IState::Type::Child );
+  this->queue( Action::Pop, NO_STATE, data );
+}
+
+void StateMachine::pop( StateSymbol parent, void_ptr data )
+{
+  if( this->states_.size() <= 1 ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "pop: not enough states to unwind." );
+    return;
   }
 
-  this->set_deferred_state( std::move( state ), data );
+  // The parent relationship is declared by the registered state descriptors;
+  // validate that the requested parent is an ancestor of the active state
+  // before unwinding the stack towards it.
+  StateSymbol ancestor = this->current_state_symbol();
+  while( ancestor != NO_STATE ) {
+    if( ancestor == parent ) {
+      this->queue( Action::PopToParent, parent, data );
+      return;
+    }
+
+    auto it = this->registry_.find( ancestor );
+    if( it == this->registry_.end() ) {
+      break;
+    }
+
+    ancestor = it->second.parent;
+  }
+
+  NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "pop: symbol", parent, "is not a parent of the active state." );
+}
+
+void StateMachine::clear( void_ptr data )
+{
+  this->queue( Action::Clear, NO_STATE, data );
+}
+
+void StateMachine::replace_underlying( StateSymbol symbol, void_ptr data )
+{
+  this->queue( Action::ReplaceUnderlying, symbol, data );
+}
+
+void StateMachine::push_state( StateSymbol symbol, void_ptr data )
+{
+  if( this->registry_.find( symbol ) == this->registry_.end() ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "push: symbol", symbol, "is not registered." );
+    return;
+  }
+
+  this->queue( Action::Push, symbol, data );
 }
 
 void StateMachine::push( StateSymbol child, void_ptr data )
@@ -252,37 +298,12 @@ void StateMachine::push( StateSymbol child, void_ptr data )
     return;
   }
 
-  auto state = this->make_state( child, data );
-  if( ! state ) {
-    return;
-  }
-
-  state->set_type( IState::Type::Child );
-  this->set_deferred_state( std::move( state ), data );
-}
-
-void StateMachine::pop( StateSymbol parent, void_ptr data )
-{
-  if( this->states_.size() <= 1 ) {
-    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "pop: not enough states to unwind." );
-    return;
-  }
-
-  this->next_state_.deferred = true;
-  this->next_state_.state = nullptr;
-  this->next_state_.data = data;
-  this->next_state_.pop_target = parent;
+  this->queue( Action::Push, child, data );
 }
 
 void StateMachine::replace( StateSymbol symbol, void_ptr data )
 {
-  auto state = this->make_state( symbol, data );
-  if( ! state ) {
-    return;
-  }
-
-  state->set_type( IState::Type::Parent );
-  this->set_deferred_state( std::move( state ), data );
+  this->queue( Action::Replace, symbol, data );
 }
 
 void StateMachine::add_transition( StateSymbol active, EventSymbol event,
@@ -302,70 +323,17 @@ void StateMachine::set_transition_fallback( const TransitionTable::Callback& cal
   this->transitions_.set_fallback( callback );
 }
 
-void StateMachine::set_state( std::unique_ptr<IState> state, void_ptr data )
-{
-  NOM_ASSERT( state );
-
-  // Cleanup the current state
-  // if ( ! this->states_.empty() )
-  {
-    // this->states_.back()->on_exit(data);
-    // this->states_.pop_back();
-  }
-
-  // Store the new state
-  // this->states_.push_back( std::move( state ) );
-  // this->states_.back()->on_init(data);
-
-  this->set_deferred_state( std::move( state ), data );
-}
-
-// void StateMachine::push_state( std::unique_ptr<IState> state, void_ptr data )
-// {
-//   NOM_ASSERT( state );
-
-//   // Pause current state
-//   if ( ! this->states_.empty() )
-//   {
-//     // this->states_.back()->on_pause(data);
-//   }
-
-//   this->set_deferred_state( std::move( state ), data );
-
-//   // Store the new state
-//   // this->states_.push_back( std::move( state ) );
-//   // this->states_.back()->on_init(data);
-// }
-
-void StateMachine::pop_state( void_ptr data )
-{
-  // Cleanup the current state only if our state stack holds more than one;
-  // otherwise we are left in a stateless machine.
-  if( this->states_.size() > 1 )
-  {
-    // this->states_.back()->on_exit(data);
-    // this->states_.pop_back();
-
-    this->set_deferred_state( nullptr, data );
-  }
-  else
-  {
-    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not pop state: we are the only state in existence." );
-    return;
-  }
-
-  // NOM_ASSERT( this->states_.back() );
-
-  // Resume previous state
-  // this->states_.back()->on_resume( data );
-}
-
 void StateMachine::on_event(const Event& ev)
 {
-  // Ensure that we have a state in which we can handle events on
-  if( this->states_.empty() == false ) {
-    this->states_.back()->on_event(ev);
+  // Dispatch the event to the states of the stack from the top-most state
+  // downwards; the first state that consumes the event stops the dispatch.
+  for( auto it = this->states_.rbegin(); it != this->states_.rend(); ++it ) {
+    if( (*it)->on_event( ev ) ) {
+      break;
+    }
   }
+
+  this->update_state();
 }
 
 void StateMachine::on_event( EventSymbol event_symbol, const Event* ev )
@@ -386,181 +354,232 @@ void StateMachine::on_event( EventSymbol event_symbol, const Event* ev )
     case TransitionAction::None:
     {
       if( ev != nullptr ) {
-        this->states_.back()->on_event( *ev );
+        this->on_event( *ev );
       }
       break;
     }
 
     case TransitionAction::Replace:
     {
-      this->replace( transition.target, transition.data );
+      this->queue( Action::Replace, transition.target, transition.data );
       break;
     }
 
     case TransitionAction::Push:
     {
-      this->push_state( transition.target, transition.data );
+      this->queue( Action::Push, transition.target, transition.data );
       break;
     }
 
     case TransitionAction::Pop:
     {
-      this->pop_state( transition.data );
+      this->queue( Action::Pop, NO_STATE, transition.data );
       break;
     }
 
     case TransitionAction::PopToParent:
     {
-      this->pop( transition.target, transition.data );
+      this->queue( Action::PopToParent, transition.target, transition.data );
       break;
     }
   }
+
+  this->update_state();
 }
 
 void StateMachine::update( float delta )
 {
-  // Ensure that we have a state in which we can handle update on
-  if ( ! this->states_.empty() )
-  {
-    // Honor user's request to update the state behind us first.
-    if ( this->states_.size() >= 2 &&
-         ( this->states_.back()->flags() & IState::Flags::OpaqueUpdate ) )
-    {
-      const size_t prev = this->states_.size() - 2;
-      NOM_ASSERT ( this->states_[prev] );
-
-      this->states_[prev]->on_update ( delta );
+  // Update the states of the stack from the top-most state downwards; the
+  // first state that blocks the update stops the propagation.
+  for( auto it = this->states_.rbegin(); it != this->states_.rend(); ++it ) {
+    if( ! (*it)->on_update( delta ) ) {
+      break;
     }
-
-    // Let the state update the scene with regard to the delta time
-    this->states_.back()->on_update ( delta );
   }
 
-  // Set next state, if one is in the queue. We must handle the state transition
-  // in a particular way, due to the fact that we allow more than one state to
-  // be active within the loop.
-  while( this->next_state_.deferred == true )
-  {
-    if( this->next_state_.state != nullptr )
-    {
-      // Normal state transition
-      if( this->next_state_.state->type() == IState::Type::Parent )
-      {
-        NOM_LOG_DEBUG( NOM_LOG_CATEGORY_STATES, "Parent state" );
-        NOM_LOG_DEBUG( NOM_LOG_CATEGORY_STATES, "State ID:", this->next_state_.state->id() );
-
-        if( ! this->states_.empty() )
-        {
-          this->states_.back()->on_exit( this->next_state_.data );
-          this->erase_input_context( *this->states_.back() );
-          this->states_.pop_back();
-        }
-
-        this->states_.push_back( std::move( this->next_state_.state ) );
-        this->states_.back()->on_init( this->next_state_.data );
-        this->activate_input_context( *this->states_.back() );
-
-        // Next state is now in existence; no longer a pending state
-        this->next_state_.deferred = false;
-        this->next_state_.state.reset( nullptr );
-        this->next_state_.data = nullptr;
-        this->next_state_.pop_target = NO_STATE;
-        break;
-      }
-      // Special needs state transition case #1
-      else if( this->next_state_.state && this->next_state_.state->type() == IState::Type::Child )
-      {
-        NOM_LOG_DEBUG( NOM_LOG_CATEGORY_STATES, "Child state" );
-        NOM_LOG_DEBUG( NOM_LOG_CATEGORY_STATES, "State ID:", this->next_state_.state->id() );
-
-        if( ! this->states_.empty() )
-        {
-          this->states_.back()->on_pause( this->next_state_.data );
-          this->disable_input_context( *this->states_.back() );
-        }
-
-        this->states_.push_back( std::move( this->next_state_.state ) );
-        this->states_.back()->on_init( this->next_state_.data );
-        this->activate_input_context( *this->states_.back() );
-
-        // Next state is now in existence; no longer a pending state
-        this->next_state_.deferred = false;
-        this->next_state_.state.reset( nullptr );
-        this->next_state_.data = nullptr;
-        this->next_state_.pop_target = NO_STATE;
-        break;
-      }
-    } // end if next_state is not NULL
-
-    // Special needs state transition case #2 (resume previous state)
-    else // if next state is NULL
-    {
-      NOM_LOG_DEBUG( NOM_LOG_CATEGORY_STATES, "Resume previous (parent or child) state" );
-      NOM_LOG_DEBUG( NOM_LOG_CATEGORY_STATES, "State ID:", this->current_state_id() );
-
-      if( this->states_.size() <= 1 )
-      {
-        this->next_state_.deferred = false;
-        this->next_state_.data = nullptr;
-        this->next_state_.pop_target = NO_STATE;
-        continue;
-      }
-
-      this->states_.back()->on_exit( this->next_state_.data );
-      this->erase_input_context( *this->states_.back() );
-      this->states_.pop_back();
-
-      // If a target parent is requested, keep popping until it is active or we
-      // hit the bottom of the stack.
-      if( this->next_state_.pop_target != NO_STATE &&
-          this->states_.back()->symbol() != this->next_state_.pop_target &&
-          this->states_.size() > 1 )
-      {
-        continue;
-      }
-
-      this->states_.back()->on_resume( this->next_state_.data );
-      this->activate_input_context( *this->states_.back() );
-
-      this->next_state_.deferred = false;
-      this->next_state_.data = nullptr;
-      this->next_state_.pop_target = NO_STATE;
-    }
-  } // end while next_state is deferred
+  this->update_state();
 }
 
 void StateMachine::draw( RenderWindow& target )
 {
-  // Ensure that we have a state in which we can handle rendering on
-  if ( ! this->states_.empty() )
-  {
-    // Honor user's request to draw the state behind us first; this allows the
-    // current state to use the previous state's rendering as a background.
-    if ( this->states_.size() >= 2 &&
-         ( this->states_.back()->flags() & IState::Flags::OpaqueRender ) )
-    {
-      const size_t prev = this->states_.size() - 2;
-      NOM_ASSERT ( this->states_[prev] );
-
-      this->states_[prev]->on_draw ( target );
-    }
-
-    // Let the state draw the scene onto the display
-    this->states_.back()->on_draw ( target );
+  // Draw the states of the stack from the bottom-most state upwards, so that
+  // the top-most state is drawn last and covers the states beneath it.
+  for( auto& state : this->states_ ) {
+    state->on_draw( target );
   }
 }
 
 // Private scope
 
-void StateMachine::set_deferred_state (
-                                        std::unique_ptr<IState> state,
-                                        void_ptr data
-                                      )
+void StateMachine::queue( Action action, StateSymbol symbol, void_ptr data )
 {
-  this->next_state_.deferred = true;
-  this->next_state_.state = std::move( state );
-  this->next_state_.data = data;
-  this->next_state_.pop_target = NO_STATE;
+  PendingChange change;
+  change.action = action;
+  change.symbol = symbol;
+  change.data = data;
+
+  this->pending_.push_back( std::move( change ) );
+}
+
+void StateMachine::queue( Action action,
+                          std::function<IState::unique_ptr()> factory,
+                          void_ptr data )
+{
+  PendingChange change;
+  change.action = action;
+  change.factory = std::move( factory );
+  change.data = data;
+
+  this->pending_.push_back( std::move( change ) );
+}
+
+void StateMachine::update_state()
+{
+  // Move the pending changes into a local container before applying them, so
+  // that a lifecycle hook which queues another change cannot invalidate the
+  // iteration. The changes queued during this flush are applied by the next
+  // flush.
+  std::vector<PendingChange> changes;
+  changes.swap( this->pending_ );
+
+  for( auto& change : changes )
+  {
+    switch( change.action )
+    {
+      case Action::Push:
+      {
+        IState::unique_ptr state = this->make_change_state( change );
+        if( ! state ) {
+          break;
+        }
+
+        if( ! this->states_.empty() ) {
+          this->states_.back()->on_pause( change.data );
+          this->disable_input_context( *this->states_.back() );
+        }
+
+        this->states_.push_back( std::move( state ) );
+        this->states_.back()->on_init( change.data );
+        this->activate_input_context( *this->states_.back() );
+        break;
+      }
+
+      case Action::Replace:
+      {
+        IState::unique_ptr state = this->make_change_state( change );
+        if( ! state ) {
+          break;
+        }
+
+        if( ! this->states_.empty() ) {
+          this->states_.back()->on_exit( change.data );
+          this->erase_input_context( *this->states_.back() );
+          this->states_.pop_back();
+        }
+
+        this->states_.push_back( std::move( state ) );
+        this->states_.back()->on_init( change.data );
+        this->activate_input_context( *this->states_.back() );
+        break;
+      }
+
+      case Action::Pop:
+      {
+        if( this->states_.size() <= 1 ) {
+          break;
+        }
+
+        this->states_.back()->on_exit( change.data );
+        this->erase_input_context( *this->states_.back() );
+        this->states_.pop_back();
+
+        this->states_.back()->on_resume( change.data );
+        this->activate_input_context( *this->states_.back() );
+        break;
+      }
+
+      case Action::PopToParent:
+      {
+        while( this->states_.size() > 1 &&
+               this->states_.back()->symbol() != change.symbol )
+        {
+          this->states_.back()->on_exit( change.data );
+          this->erase_input_context( *this->states_.back() );
+          this->states_.pop_back();
+        }
+
+        if( ! this->states_.empty() ) {
+          this->states_.back()->on_resume( change.data );
+          this->activate_input_context( *this->states_.back() );
+        }
+        break;
+      }
+
+      case Action::Clear:
+      {
+        while( ! this->states_.empty() ) {
+          this->states_.back()->on_exit( change.data );
+          this->erase_input_context( *this->states_.back() );
+          this->states_.pop_back();
+        }
+        break;
+      }
+
+      case Action::ReplaceUnderlying:
+      {
+        IState::unique_ptr state = this->make_change_state( change );
+        if( ! state ) {
+          break;
+        }
+
+        // Detach the top-most state without exiting it; it is typically a
+        // transition overlay that covers the screens being replaced.
+        IState::unique_ptr overlay;
+        if( ! this->states_.empty() ) {
+          overlay = std::move( this->states_.back() );
+          this->states_.pop_back();
+        }
+
+        // Tear down the states underneath the overlay cleanly, top to bottom.
+        while( ! this->states_.empty() ) {
+          this->states_.back()->on_exit( change.data );
+          this->erase_input_context( *this->states_.back() );
+          this->states_.pop_back();
+        }
+
+        this->states_.push_back( std::move( state ) );
+        this->states_.back()->on_init( change.data );
+        this->activate_input_context( *this->states_.back() );
+
+        if( overlay ) {
+          // The overlay still covers the new state; pause it until the
+          // overlay is popped.
+          this->states_.back()->on_pause( change.data );
+          this->disable_input_context( *this->states_.back() );
+
+          this->states_.push_back( std::move( overlay ) );
+        }
+        break;
+      }
+    }
+  }
+}
+
+IState::unique_ptr StateMachine::make_change_state( PendingChange& change )
+{
+  if( change.state ) {
+    return std::move( change.state );
+  }
+
+  if( change.factory ) {
+    return change.factory();
+  }
+
+  if( change.symbol == NO_STATE ) {
+    return nullptr;
+  }
+
+  return this->make_state( change.symbol, change.data );
 }
 
 } // namespace nom

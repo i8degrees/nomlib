@@ -2,7 +2,7 @@
 
   nomlib - C++11 cross-platform game engine
 
-Copyright (c) 2013, 2014 Jeffrey Carpenter <i8degrees@gmail.com>
+Copyright (c) 2013, 2014 Jeffrey Carpenter <[REDACTED]>
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -10,6 +10,7 @@ modification, are permitted provided that the following conditions are met:
 
 1. Redistributions of source code must retain the above copyright notice, this
    list of conditions and the following disclaimer.
+
 2. Redistributions in binary form must reproduce the above copyright notice,
    this list of conditions and the following disclaimer in the documentation
    and/or other materials provided with the distribution.
@@ -17,21 +18,19 @@ modification, are permitted provided that the following conditions are met:
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
 ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
 WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
-ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
 #include <SDL.h>
 
-#include <chrono>
 #include <memory>
 #include <string>
-#include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -48,13 +47,14 @@ namespace {
 enum TestStateID { STATE_A = 1, STATE_B = 2, STATE_C = 3 };
 enum class StateAction { None, SwapToB, SwapToA, PopState };
 
+/// \brief A state that reports its lifecycle transitions and its events.
 class TestState: public IState
 {
   public:
-    TestState( uint32 id, IState::Type type, const std::string& context,
+    TestState( uint32 id, const std::string& context,
                StateMachine* sm, InputStateMapper* im,
                StateAction action, int32 key_sym ):
-      IState( id, 0, type ),
+      IState( id ),
       context_{ context },
       sm_{ sm },
       im_{ im }
@@ -69,9 +69,9 @@ class TestState: public IState
           case StateAction::SwapToB:
           {
             cb = nom::event_callback( [&](const nom::Event& ev) {
-              this->sm_->set_state(
+              this->sm_->replace(
                 std::make_unique<TestState>(
-                  STATE_B, IState::Type::Parent, "state_b",
+                  STATE_B, "state_b",
                   this->sm_, this->im_, StateAction::SwapToA, SDLK_3 ),
                 nullptr );
             });
@@ -81,9 +81,9 @@ class TestState: public IState
           case StateAction::SwapToA:
           {
             cb = nom::event_callback( [&](const nom::Event& ev) {
-              this->sm_->set_state(
+              this->sm_->replace(
                 std::make_unique<TestState>(
-                  STATE_A, IState::Type::Parent, "state_a",
+                  STATE_A, "state_a",
                   this->sm_, this->im_, StateAction::SwapToB, SDLK_1 ),
                 nullptr );
             });
@@ -93,7 +93,7 @@ class TestState: public IState
           case StateAction::PopState:
           {
             cb = nom::event_callback( [&](const nom::Event& ev) {
-              this->sm_->pop_state( nullptr );
+              this->sm_->pop();
             });
             break;
           }
@@ -134,11 +134,12 @@ std::vector<uint32> g_init_order;
 std::vector<uint32> g_resume_order;
 std::vector<uint32> g_exit_order;
 
+/// \brief A state that records its lifecycle transitions into shared vectors.
 class CountingChildState: public IState
 {
   public:
     CountingChildState( uint32 id, StateMachine* sm ):
-      IState( id, 0, IState::Type::Child ),
+      IState( id ),
       sm_{ sm }
     {
     }
@@ -147,32 +148,28 @@ class CountingChildState: public IState
 
     void on_init( void_ptr ) override {
       g_init_order.push_back( this->id() );
-      NOM_LOG_DEBUG( NOM_LOG_CATEGORY_STATES, "CountingChildState", this->id(), "init: counter =", this->counter_ );
     }
 
     void on_resume( void_ptr ) override {
       // Each state prints starting at 1 when it becomes active.
       this->counter_ = 1;
       g_resume_order.push_back( this->id() );
-      NOM_LOG_DEBUG( NOM_LOG_CATEGORY_STATES, "CountingChildState", this->id(), "resume: counter =", this->counter_ );
     }
 
-    void on_update( float delta ) override {
+    bool on_update( float delta ) override {
       this->elapsed_ += delta;
       if( this->elapsed_ >= 1.0f ) {
         this->elapsed_ -= 1.0f;
-        NOM_LOG_DEBUG( NOM_LOG_CATEGORY_STATES, "CountingChildState", this->id(), "tick:", this->counter_ );
         ++this->counter_;
       }
+      return true;
     }
 
     void on_pause( void_ptr ) override {
-      NOM_LOG_DEBUG( NOM_LOG_CATEGORY_STATES, "CountingChildState", this->id(), "pause" );
     }
 
     void on_exit( void_ptr ) override {
       g_exit_order.push_back( this->id() );
-      NOM_LOG_DEBUG( NOM_LOG_CATEGORY_STATES, "CountingChildState", this->id(), "exit" );
     }
 
   private:
@@ -181,15 +178,14 @@ class CountingChildState: public IState
     float elapsed_ = 0.0f;
 };
 
-// Lightweight state that records its own update/draw calls into shared vectors.
-// This avoids the need to inspect StateMachine's private state stack.
+/// \brief A state that records its own update and draw calls.
 class RecorderState: public IState
 {
   public:
-    RecorderState( uint32 id, uint32 flags, IState::Type type,
+    RecorderState( uint32 id,
                    std::vector<uint32>& updates_out,
                    std::vector<uint32>& draws_out ):
-      IState( id, flags, type ),
+      IState( id ),
       updates_{ updates_out },
       draws_{ draws_out }
     {
@@ -197,8 +193,9 @@ class RecorderState: public IState
 
     std::string input_context() const override { return ""; }
 
-    void on_update( float delta ) override {
+    bool on_update( float delta ) override {
       this->updates_.get().push_back( this->id() );
+      return true;
     }
 
     void on_draw( RenderWindow& target ) override {
@@ -208,6 +205,90 @@ class RecorderState: public IState
   private:
     std::reference_wrapper<std::vector<uint32>> updates_;
     std::reference_wrapper<std::vector<uint32>> draws_;
+};
+
+/// \brief A state that records the order of its update calls.
+class OrderingState: public IState
+{
+  public:
+    OrderingState( uint32 id, std::vector<uint32>& updates_out ) :
+      IState( id ),
+      updates_{ updates_out }
+    {
+    }
+
+    std::string input_context() const override { return ""; }
+
+    bool on_update( float delta ) override {
+      this->updates_.get().push_back( this->id() );
+      return true;
+    }
+
+  private:
+    std::reference_wrapper<std::vector<uint32>> updates_;
+};
+
+/// \brief A state that blocks the update propagation.
+class BlockingState: public IState
+{
+  public:
+    BlockingState( uint32 id, std::vector<uint32>& updates_out ) :
+      IState( id ),
+      updates_{ updates_out }
+    {
+    }
+
+    std::string input_context() const override { return ""; }
+
+    bool on_update( float delta ) override {
+      this->updates_.get().push_back( this->id() );
+      return false;
+    }
+
+  private:
+    std::reference_wrapper<std::vector<uint32>> updates_;
+};
+
+/// \brief A state that swallows every event.
+class ConsumingState: public IState
+{
+  public:
+    ConsumingState( uint32 id, std::vector<uint32>& events_out ) :
+      IState( id ),
+      events_{ events_out }
+    {
+    }
+
+    std::string input_context() const override { return ""; }
+
+    bool on_event( const nom::Event& ) override {
+      this->events_.get().push_back( this->id() );
+      return true;
+    }
+
+  private:
+    std::reference_wrapper<std::vector<uint32>> events_;
+};
+
+/// \brief A state that reports every event it receives.
+class ObservingState: public IState
+{
+  public:
+    ObservingState( uint32 id, std::vector<uint32>& events_out ) :
+      IState( id ),
+      events_{ events_out }
+    {
+    }
+
+    std::string input_context() const override { return ""; }
+
+    bool on_event( const nom::Event& ) override {
+      this->events_.get().push_back( this->id() );
+      return false;
+    }
+
+  private:
+    std::reference_wrapper<std::vector<uint32>> events_;
 };
 
 class StateMachineTest: public ::testing::Test
@@ -244,11 +325,11 @@ void expect_context_absent( InputStateMapper& mapper, const std::string& key )
 TEST_F( StateMachineTest, InputCallbackParentSwapTransition )
 {
   auto a = std::make_unique<TestState>(
-    STATE_A, IState::Type::Parent, "state_a",
+    STATE_A, "state_a",
     &this->sm, &this->input_mapper, StateAction::SwapToB, SDLK_1 );
   TestState* a_ptr = a.get();
 
-  this->sm.set_state( std::move( a ), nullptr );
+  this->sm.push( std::move( a ), nullptr );
   this->sm.update( 0.0f );
 
   EXPECT_TRUE( a_ptr->initialized_ );
@@ -257,7 +338,7 @@ TEST_F( StateMachineTest, InputCallbackParentSwapTransition )
   EXPECT_TRUE( this->input_mapper.active( "state_a" ) );
 
   // Push an event that triggers the input-mapper callback. The transition is
-  // deferred and must not happen until update() runs.
+  // queued and must not happen until the pending changes are flushed.
   this->evt_handler.push_event( nom::create_key_press( SDLK_1, KMOD_NONE, 0 ) );
   EXPECT_EQ( STATE_A, this->sm.current_state_id() );
   EXPECT_EQ( 1u, this->sm.count() );
@@ -276,10 +357,10 @@ TEST_F( StateMachineTest, InputCallbackParentSwapTransition )
 TEST_F( StateMachineTest, ParentSwapRoundTripFreshContexts )
 {
   auto a = std::make_unique<TestState>(
-    STATE_A, IState::Type::Parent, "state_a",
+    STATE_A, "state_a",
     &this->sm, &this->input_mapper, StateAction::SwapToB, SDLK_1 );
 
-  this->sm.set_state( std::move( a ), nullptr );
+  this->sm.push( std::move( a ), nullptr );
   this->sm.update( 0.0f );
   EXPECT_EQ( STATE_A, this->sm.current_state_id() );
 
@@ -305,19 +386,19 @@ TEST_F( StateMachineTest, ParentSwapRoundTripFreshContexts )
 TEST_F( StateMachineTest, InputCallbackPopResumesParent )
 {
   auto a = std::make_unique<TestState>(
-    STATE_A, IState::Type::Parent, "state_a",
+    STATE_A, "state_a",
     &this->sm, &this->input_mapper, StateAction::SwapToB, SDLK_1 );
   TestState* a_ptr = a.get();
 
-  this->sm.set_state( std::move( a ), nullptr );
+  this->sm.push( std::move( a ), nullptr );
   this->sm.update( 0.0f );
 
   auto c = std::make_unique<TestState>(
-    STATE_C, IState::Type::Child, "state_c",
+    STATE_C, "state_c",
     &this->sm, &this->input_mapper, StateAction::PopState, SDLK_2 );
   TestState* c_ptr = c.get();
 
-  this->sm.set_state( std::move( c ), nullptr );
+  this->sm.push( std::move( c ), nullptr );
   this->sm.update( 0.0f );
 
   EXPECT_EQ( 2u, this->sm.count() );
@@ -349,77 +430,114 @@ TEST_F( StateMachineTest, InputCallbackPopResumesParent )
   EXPECT_EQ( STATE_A, this->sm.current_state_id() );
 }
 
-TEST_F( StateMachineTest, OpaqueUpdateTargetsImmediatePredecessor )
+TEST_F( StateMachineTest, UpdateStopsAtBlockingState )
 {
-  std::vector<uint32> root_updates;
-  std::vector<uint32> middle_updates;
-  std::vector<uint32> top_updates;
-  std::vector<uint32> dummy_draws;
+  std::vector<uint32> update_order;
 
-  // Stack: root <- pause <- opaque-update. The OpaqueUpdate flag on the top
-  // state must update the state directly beneath it, not the root.
-  auto root = std::make_unique<RecorderState>(
-    STATE_A, 0, IState::Type::Parent, root_updates, dummy_draws );
-  auto middle = std::make_unique<RecorderState>(
-    STATE_B, 0, IState::Type::Child, middle_updates, dummy_draws );
-  auto top = std::make_unique<RecorderState>(
-    STATE_C, IState::Flags::OpaqueUpdate, IState::Type::Child, top_updates, dummy_draws );
-
-  this->sm.set_state( std::move( root ), nullptr );
+  // Stack: root <- middle <- blocking. The blocking state stops the update
+  // propagation, so the states beneath it are not updated.
+  this->sm.push(
+    std::make_unique<OrderingState>( STATE_A, update_order ),
+    nullptr );
   this->sm.update( 0.0f );
 
-  this->sm.set_state( std::move( middle ), nullptr );
+  this->sm.push(
+    std::make_unique<OrderingState>( STATE_B, update_order ),
+    nullptr );
   this->sm.update( 0.0f );
 
-  this->sm.set_state( std::move( top ), nullptr );
+  this->sm.push(
+    std::make_unique<BlockingState>( STATE_C, update_order ),
+    nullptr );
   this->sm.update( 0.0f );
 
   EXPECT_EQ( 3u, this->sm.count() );
 
+  update_order.clear();
   this->sm.update( 1.0f );
 
-  // The top state is updated once after it becomes active. The middle state
-  // is its immediate predecessor, so OpaqueUpdate updates middle (not root).
-  // Note: transitions are applied after the update phase, so each state's
-  // first update happens in the frame after it is pushed.
-  EXPECT_EQ( std::vector<uint32>( { STATE_C } ), top_updates );
-  EXPECT_EQ( std::vector<uint32>( { STATE_B, STATE_B } ), middle_updates );
-  EXPECT_EQ( std::vector<uint32>( { STATE_A } ), root_updates );
+  // Only the blocking state is updated; the states beneath it are frozen.
+  EXPECT_EQ( std::vector<uint32>( { STATE_C } ), update_order );
 }
 
-TEST_F( StateMachineTest, OpaqueRenderTargetsImmediatePredecessor )
+TEST_F( StateMachineTest, UpdatePropagatesTopDownWhenNotBlocked )
+{
+  std::vector<uint32> update_order;
+
+  this->sm.push(
+    std::make_unique<OrderingState>( STATE_A, update_order ),
+    nullptr );
+  this->sm.update( 0.0f );
+
+  this->sm.push(
+    std::make_unique<OrderingState>( STATE_C, update_order ),
+    nullptr );
+  this->sm.update( 0.0f );
+
+  update_order.clear();
+  this->sm.update( 1.0f );
+
+  // The top state is updated first; the state beneath it is updated next.
+  EXPECT_EQ( std::vector<uint32>( { STATE_C, STATE_A } ), update_order );
+}
+
+TEST_F( StateMachineTest, DrawRendersBottomToTop )
 {
   std::vector<uint32> root_draws;
   std::vector<uint32> middle_draws;
   std::vector<uint32> top_draws;
   std::vector<uint32> dummy_updates;
 
-  // Same stack shape as OpaqueUpdate, but verify on_draw reaches the immediate
-  // predecessor of the flagged state.
-  auto root = std::make_unique<RecorderState>(
-    STATE_A, 0, IState::Type::Parent, dummy_updates, root_draws );
-  auto middle = std::make_unique<RecorderState>(
-    STATE_B, 0, IState::Type::Child, dummy_updates, middle_draws );
-  auto top = std::make_unique<RecorderState>(
-    STATE_C, IState::Flags::OpaqueRender, IState::Type::Child, dummy_updates, top_draws );
-
-  this->sm.set_state( std::move( root ), nullptr );
+  this->sm.push(
+    std::make_unique<RecorderState>( STATE_A, dummy_updates, root_draws ),
+    nullptr );
   this->sm.update( 0.0f );
 
-  this->sm.set_state( std::move( middle ), nullptr );
+  this->sm.push(
+    std::make_unique<RecorderState>( STATE_B, dummy_updates, middle_draws ),
+    nullptr );
   this->sm.update( 0.0f );
 
-  this->sm.set_state( std::move( top ), nullptr );
+  this->sm.push(
+    std::make_unique<RecorderState>( STATE_C, dummy_updates, top_draws ),
+    nullptr );
   this->sm.update( 0.0f );
-
-  EXPECT_EQ( 3u, this->sm.count() );
 
   nom::RenderWindow rw;
   this->sm.draw( rw );
 
-  EXPECT_EQ( std::vector<uint32>( { STATE_C } ), top_draws );
-  EXPECT_EQ( std::vector<uint32>( { STATE_B } ), middle_draws );
-  EXPECT_TRUE( root_draws.empty() );
+  // Every state is drawn, from the bottom-most state upwards.
+  EXPECT_EQ( std::vector<uint32>( { STATE_A, STATE_B, STATE_C } ),
+             [&] {
+               std::vector<uint32> order;
+               order.insert( order.end(), root_draws.begin(), root_draws.end() );
+               order.insert( order.end(), middle_draws.begin(), middle_draws.end() );
+               order.insert( order.end(), top_draws.begin(), top_draws.end() );
+               return order;
+             }() );
+}
+
+TEST_F( StateMachineTest, EventDispatchStopsAtConsumedState )
+{
+  std::vector<uint32> observed_events;
+  std::vector<uint32> consumed_events;
+
+  this->sm.push(
+    std::make_unique<ObservingState>( STATE_A, observed_events ),
+    nullptr );
+  this->sm.update( 0.0f );
+
+  this->sm.push(
+    std::make_unique<ConsumingState>( STATE_B, consumed_events ),
+    nullptr );
+  this->sm.update( 0.0f );
+
+  this->sm.on_event( nom::create_key_press( SDLK_1, KMOD_NONE, 0 ) );
+
+  // The consuming state handles the event; the state beneath it does not see
+  // it.
+  EXPECT_EQ( std::vector<uint32>( { STATE_B } ), consumed_events );
+  EXPECT_TRUE( observed_events.empty() );
 }
 
 TEST_F( StateMachineTest, EmptyStackIdAccessors )
@@ -427,33 +545,7 @@ TEST_F( StateMachineTest, EmptyStackIdAccessors )
   EXPECT_TRUE( this->sm.empty() );
   EXPECT_EQ( 0u, this->sm.count() );
   EXPECT_EQ( 0u, this->sm.current_state_id() );
-  EXPECT_EQ( 0u, this->sm.next_state_id() );
-}
-
-TEST_F( StateMachineTest, NextStateIdReflectsDeferredTransition )
-{
-  auto a = std::make_unique<TestState>(
-    STATE_A, IState::Type::Parent, "state_a",
-    &this->sm, &this->input_mapper, StateAction::None, SDLK_1 );
-
-  auto b = std::make_unique<TestState>(
-    STATE_B, IState::Type::Parent, "state_b",
-    &this->sm, &this->input_mapper, StateAction::None, SDLK_1 );
-  TestState* b_ptr = b.get();
-
-  this->sm.set_state( std::move( a ), nullptr );
-  this->sm.update( 0.0f );
-  EXPECT_EQ( STATE_A, this->sm.current_state_id() );
-  EXPECT_EQ( STATE_A, this->sm.next_state_id() );
-
-  this->sm.set_state( std::move( b ), nullptr );
-  EXPECT_EQ( STATE_A, this->sm.current_state_id() );
-  EXPECT_EQ( STATE_B, this->sm.next_state_id() );
-
-  this->sm.update( 0.0f );
-  EXPECT_EQ( STATE_B, this->sm.current_state_id() );
-  EXPECT_EQ( STATE_B, this->sm.next_state_id() );
-  EXPECT_TRUE( b_ptr->initialized_ );
+  EXPECT_EQ( NO_STATE, this->sm.current_state_symbol() );
 }
 
 TEST_F( StateMachineTest, StateOnEventForwarding )
@@ -462,11 +554,11 @@ TEST_F( StateMachineTest, StateOnEventForwarding )
   this->sm.on_event( nom::create_key_press( SDLK_1, KMOD_NONE, 0 ) );
 
   auto a = std::make_unique<TestState>(
-    STATE_A, IState::Type::Parent, "state_a",
+    STATE_A, "state_a",
     &this->sm, &this->input_mapper, StateAction::None, SDLK_1 );
   TestState* a_ptr = a.get();
 
-  this->sm.set_state( std::move( a ), nullptr );
+  this->sm.push( std::move( a ), nullptr );
   this->sm.update( 0.0f );
 
   this->sm.on_event( nom::create_key_press( SDLK_1, KMOD_NONE, 0 ) );
@@ -510,9 +602,9 @@ TEST_F( StateMachineTest, SixConcurrentStates )
   nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_STATES,
                                           NOM_LOG_PRIORITY_DEBUG );
 
-  // Build a stack of six child states: one through six.
+  // Build a stack of six states: one through six.
   for( uint32 id = 1; id <= 6; ++id ) {
-    this->sm.set_state(
+    this->sm.push(
       std::make_unique<CountingChildState>( id, &this->sm ),
       nullptr );
     this->sm.update( 0.0f );
@@ -528,7 +620,7 @@ TEST_F( StateMachineTest, SixConcurrentStates )
     this->sm.update( 1.0f );
 
     if( step < 6 ) {
-      this->sm.pop_state( nullptr );
+      this->sm.pop();
       this->sm.update( 0.0f );
     }
   }
@@ -565,7 +657,7 @@ class PDAState: public IState
 {
   public:
     PDAState( nom::StateSymbol symbol, nom::StateSymbol parent ):
-      IState( static_cast<uint32>( symbol ), 0, IState::Type::Parent ),
+      IState( static_cast<uint32>( symbol ) ),
       symbol_{ symbol },
       parent_{ parent }
     {
@@ -780,6 +872,66 @@ TEST_F( StateMachineTest, PDAWildcardTransition )
 
   this->sm.on_event( static_cast<nom::EventSymbol>( PDAEvent::Pause ), nullptr );
   this->sm.update( 0.0f );
+  EXPECT_EQ( static_cast<nom::StateSymbol>( PDASymbol::PauseMenu ), this->sm.current_state_symbol() );
+}
+
+TEST_F( StateMachineTest, ClearEmptiesStack )
+{
+  std::vector<uint32> updates;
+  std::vector<uint32> draws;
+
+  this->sm.push(
+    std::make_unique<RecorderState>( STATE_A, updates, draws ),
+    nullptr );
+  this->sm.update( 0.0f );
+
+  this->sm.push(
+    std::make_unique<RecorderState>( STATE_B, updates, draws ),
+    nullptr );
+  this->sm.update( 0.0f );
+
+  EXPECT_EQ( 2u, this->sm.count() );
+
+  this->sm.clear();
+  this->sm.update( 0.0f );
+
+  EXPECT_TRUE( this->sm.empty() );
+  EXPECT_EQ( 0u, this->sm.count() );
+  EXPECT_EQ( NO_STATE, this->sm.current_state_symbol() );
+}
+
+TEST_F( StateMachineTest, ReplaceUnderlyingKeepsOverlay )
+{
+  this->sm.register_state(
+    {
+      static_cast<nom::StateSymbol>( PDASymbol::Gameplay ),
+      NO_STATE,
+      [](void*) { return std::make_unique<PDAState>( static_cast<nom::StateSymbol>( PDASymbol::Gameplay ), NO_STATE ); }
+    }
+  );
+  this->sm.register_state(
+    {
+      static_cast<nom::StateSymbol>( PDASymbol::PauseMenu ),
+      NO_STATE,
+      [](void*) { return std::make_unique<PDAState>( static_cast<nom::StateSymbol>( PDASymbol::PauseMenu ), NO_STATE ); }
+    }
+  );
+
+  this->sm.push_state( static_cast<nom::StateSymbol>( PDASymbol::Gameplay ) );
+  this->sm.update( 0.0f );
+
+  // Push the overlay on top of the gameplay state.
+  this->sm.push_state( static_cast<nom::StateSymbol>( PDASymbol::PauseMenu ) );
+  this->sm.update( 0.0f );
+
+  EXPECT_EQ( 2u, this->sm.count() );
+  EXPECT_EQ( static_cast<nom::StateSymbol>( PDASymbol::PauseMenu ), this->sm.current_state_symbol() );
+
+  // Replace the state underneath the overlay; the overlay stays on top.
+  this->sm.replace_underlying( static_cast<nom::StateSymbol>( PDASymbol::Gameplay ) );
+  this->sm.update( 0.0f );
+
+  EXPECT_EQ( 2u, this->sm.count() );
   EXPECT_EQ( static_cast<nom::StateSymbol>( PDASymbol::PauseMenu ), this->sm.current_state_symbol() );
 }
 

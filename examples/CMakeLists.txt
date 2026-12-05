@@ -30,6 +30,7 @@ set( NOM_BUILD_FONTS_EXAMPLE ON )
 set( NOM_BUILD_MOUSE_CURSORS_EXAMPLE ON )
 set( NOM_BUILD_MACROS_EXAMPLE ON )
 set( NOM_BUILD_PAINT_EXAMPLE ON )
+set( NOM_BUILD_STATE_TRANSITION_EXAMPLE ON )
 
 # Use common build output directories for MSVCPP && Xcode project files
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/bin")
@@ -80,6 +81,10 @@ endif(NOM_BUILD_PAINT_EXAMPLE)
 if(NOM_BUILD_MACROS_EXAMPLE) # nom_macros
   add_subdirectory(nom_macros)
 endif(NOM_BUILD_MACROS_EXAMPLE)
+
+if(NOM_BUILD_STATE_TRANSITION_EXAMPLE) # nom_state_transition
+  add_subdirectory(nom_state_transition)
+endif(NOM_BUILD_STATE_TRANSITION_EXAMPLE)
 
 # Install library dependencies into binary output directory
 if(WIN32 AND USE_OLD_WINDOWS_CODE)

@@ -9,6 +9,10 @@
   application initialization failures. Space and Return retain their green
   and magenta screen transitions.
 
+* Added a board image resource and two fade-transition destinations to
+  `nom_state_transition`. The `return` and `space` keys select black and white 
+  screens; resource lookup is relative to the executable.
+
 * Restored the existing numeric logging category IDs and appended the new
   categories after the legacy custom-category value. State-machine traces now
   use the dedicated state-tracing category for independent filtering.

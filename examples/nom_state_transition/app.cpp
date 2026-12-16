@@ -28,10 +28,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
 #include <algorithm>
+#include <cstdlib>
 #include <functional>
 #include <iostream>
+#include <limits.h>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <nomlib/core.hpp>
 #include <nomlib/graphics.hpp>
@@ -43,11 +46,71 @@ namespace {
 const std::string APP_NAME = "nomlib | State Transition";
 const nom::int32 WINDOW_WIDTH = 640;
 const nom::int32 WINDOW_HEIGHT = 360;
-const nom::real32 FADE_DURATION = 0.6f;
+const nom::real32 FADE_DURATION = 1.5f;
+std::string RESOURCE_STATIC_IMAGE;
 
 const nom::KeyboardAction ESCAPE_KEY( '\x1b' );
 const nom::KeyboardAction RETURN_KEY( '\r' );
 const nom::KeyboardAction SPACE_KEY( ' ' );
+
+/// \brief Return the parent directory of the executable, resolving symlinks
+/// and launcher-relative argv[0] values where possible.
+nom::filesystem::path exe_parent_dir( const char* argv0 )
+{
+#if defined( NOM_PLATFORM_POSIX )
+  char resolved[PATH_MAX];
+  if( ::realpath( argv0, resolved ) != nullptr ) {
+    return nom::filesystem::path( resolved ).parent_path();
+  }
+#endif
+
+  nom::filesystem::path argv_path( argv0 );
+  if( argv_path.is_absolute() ) {
+    return argv_path.parent_path();
+  }
+
+  return ( nom::filesystem::current_path() / argv_path ).parent_path();
+}
+
+/// Resolve the resource directory relative to the executable.
+///
+/// Candidate layouts include:
+///   - <exe>/Resources/examples/app
+///   - <exe>/../Resources/examples/app             (macOS bundle)
+///   - <exe>/../../Resources/examples/app            (development build/<cfg>)
+///   - <exe>/../../../Resources/examples/app          (CMake build/<cfg>/bin)
+///   - <exe>/../share/nomlib/Resources/examples/app   (installed prefix layout)
+nom::filesystem::path find_resource_dir( const char* argv0 )
+{
+  nom::filesystem::path exe_dir = exe_parent_dir( argv0 );
+
+  const std::vector<nom::filesystem::path> candidates = {
+    exe_dir / "Resources" / "examples" / "nom_state_transition",
+    exe_dir / ".." / "Resources" / "examples" / "nom_state_transition",
+    exe_dir / ".." / ".." / "Resources" / "examples" / "nom_state_transition",
+    exe_dir / ".." / ".." / ".." / "Resources" / "examples" / "nom_state_transition",
+    exe_dir / ".." / "share" / "nomlib" / "Resources" / "examples" / "nom_state_transition",
+  };
+
+  for( const auto& c : candidates ) {
+    if( nom::filesystem::is_directory( c ) ) {
+      return c;
+    }
+  }
+
+  // Preserve the preferred fallback even when nothing exists.
+  return candidates.at(0);
+}
+
+/// Initialize resource paths using the executable's filesystem location.
+void init_resource_paths( const char* argv0 )
+{
+  nom::filesystem::path base = find_resource_dir( argv0 );
+  //nom::filesystem::path tests = find_tests_resource_dir( argv0 );
+
+  //RESOURCE_ICON = ( base / "icon.png" ).native();
+  RESOURCE_STATIC_IMAGE = ( base / "board.png" ).native();
+}
 
 bool matches_key( const nom::Event& event,
                   const nom::KeyboardAction& action )
@@ -71,7 +134,9 @@ class ScreenState: public nom::IState
 
     void on_draw( nom::RenderWindow& target ) override
     {
-      target.fill( this->color_ );
+      if(this->color_ != nom::Color4i::null) {
+        target.fill( this->color_ );
+      }
     }
 
   protected:
@@ -84,7 +149,7 @@ class FirstScreen: public ScreenState
 {
   public:
     explicit FirstScreen( nom::StateMachine& machine ) :
-      ScreenState( machine, "First screen", nom::Color4i::Blue )
+      ScreenState( machine, "First screen", nom::Color4i::null )
     {
     }
 };
@@ -93,17 +158,16 @@ class SecondScreen: public ScreenState
 {
   public:
     explicit SecondScreen( nom::StateMachine& machine ) :
-      ScreenState( machine, "Second screen", nom::Color4i::Green )
+      ScreenState( machine, "Second screen", nom::Color4i::null )
     {
     }
 };
 
-/// A third screen reached by the Return key.
-class AnotherScreen: public ScreenState
+class ThirdScreen: public ScreenState
 {
   public:
-    explicit AnotherScreen( nom::StateMachine& machine ) :
-      ScreenState( machine, "Another screen", nom::Color4i::Magenta )
+    explicit ThirdScreen( nom::StateMachine& machine ) :
+      ScreenState( machine, "Third screen", nom::Color4i::Black )
     {
     }
 };
@@ -175,6 +239,7 @@ class App: public nom::SDLApp
   public:
     bool on_init() override
     {
+
       if( !this->window_.create(
             APP_NAME,
             nom::Point2i( 0, 0 ),
@@ -184,6 +249,16 @@ class App: public nom::SDLApp
       {
         return false;
       }
+
+      if( this->background.load(RESOURCE_STATIC_IMAGE) == false ) {
+        nom::DialogMessageBox(  APP_NAME,
+                                "Could not load image file: " +
+                                RESOURCE_STATIC_IMAGE );
+        return false;
+      }
+
+      this->background.set_position(nom::Point2i(0,0));
+      this->background.set_size(nom::Size2i(WINDOW_WIDTH, WINDOW_HEIGHT));
 
       this->machine_.push<FirstScreen>();
       this->machine_.update( 0.0f );
@@ -212,7 +287,7 @@ class App: public nom::SDLApp
         frame_timer.restart();
         this->machine_.update( delta );
 
-        this->window_.fill( nom::Color4i::Black );
+        this->background.draw( this->window_ );
         this->machine_.draw( this->window_ );
         this->window_.update();
       }
@@ -229,7 +304,7 @@ class App: public nom::SDLApp
 
       if( matches_key( event, RETURN_KEY ) ) {
         if( !event.key.repeat && this->machine_.count() == 1 ) {
-          this->start_transition<AnotherScreen>();
+          this->start_transition<ThirdScreen>();
         }
         return;
       }
@@ -245,6 +320,8 @@ class App: public nom::SDLApp
     }
 
   private:
+    /// Texture used as a static background image
+    nom::Texture background;
     template <typename NextScreen>
     void start_transition()
     {
@@ -254,7 +331,6 @@ class App: public nom::SDLApp
           machine.replace_underlying<NextScreen>();
         } );
     }
-
     nom::RenderWindow window_;
     nom::StateMachine machine_;
 };
@@ -263,6 +339,9 @@ class App: public nom::SDLApp
 
 int main( int argc, char* argv[] )
 {
+  // Locate resources before nom::init changes the working directory.
+  init_resource_paths( argv[0] );
+
   const auto init_result = nom::init( argc, argv, std::cout, std::cerr );
   if( init_result != nom::InitResult::Ready ) {
     return init_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;

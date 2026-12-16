@@ -892,10 +892,9 @@ nom::int32 main ( nom::int32 argc, char* argv[] )
 
   // nom::init sets the working directory to this executable's directory
   // path
-  if ( nom::init ( argc, argv ) == false )
-  {
-    nom::DialogMessageBox ( APP_NAME, "Could not initialize nomlib." );
-    exit ( NOM_EXIT_FAILURE );
+  const auto init_result = nom::init( argc, argv, std::cout, std::cerr );
+  if( init_result != nom::InitResult::Ready ) {
+    return init_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
 
   atexit(nom::quit);

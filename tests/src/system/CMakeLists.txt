@@ -5,6 +5,7 @@ set( NOM_BUILD_FONT_CACHE_TESTS ON )
 set( NOM_BUILD_COLOR_DB_TESTS ON )
 set( NOM_BUILD_TIMER_TESTS ON )
 set( NOM_BUILD_STATE_MACHINE_TESTS ON )
+set( NOM_BUILD_INIT_TESTS ON )
 
 if( NOM_BUILD_FONT_CACHE_TESTS )
 
@@ -198,3 +199,36 @@ if( NOM_BUILD_STATE_MACHINE_TESTS )
                     "StateMachineTest.cpp" )
 
 endif( NOM_BUILD_STATE_MACHINE_TESTS )
+
+if( NOM_BUILD_INIT_TESTS )
+
+  add_executable(InitTest
+    WIN32
+    InitTest.cpp
+  )
+
+  add_dependencies(InitTest gtest)
+
+  target_include_directories(InitTest
+    PUBLIC
+    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/tests/include
+    PRIVATE
+    ${GTEST_INCLUDE_DIR}
+    ${SDL2_INCLUDE_DIR}
+  )
+
+  target_link_libraries(InitTest
+    PUBLIC
+    nomlib-core
+    nomlib-system
+    PRIVATE
+    Threads::Threads
+    ${GTEST_LIBRARY}
+  )
+
+  GTEST_ADD_TESTS(  ${TESTS_INSTALL_DIR}/InitTest
+                    ""
+                    "InitTest.cpp" )
+
+endif( NOM_BUILD_INIT_TESTS )

@@ -42,21 +42,21 @@ namespace nom {
 void TransitionTable::add( StateSymbol active, EventSymbol event,
                              StateSymbol stack_top, const Transition& transition )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   this->transitions_[std::make_tuple( active, event, stack_top )] = transition;
 }
 
 void TransitionTable::add( StateSymbol active, EventSymbol event,
                              const Transition& transition )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   this->wildcards_[std::make_pair( active, event )] = transition;
 }
 
 Transition TransitionTable::query( StateSymbol active, EventSymbol event,
                                       StateSymbol stack_top ) const
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
 
   auto exact = this->transitions_.find( std::make_tuple( active, event, stack_top ) );
   if( exact != this->transitions_.end() ) {
@@ -73,14 +73,14 @@ Transition TransitionTable::query( StateSymbol active, EventSymbol event,
 
 void TransitionTable::set_fallback( Callback callback )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   this->fallback_ = std::move( callback );
 }
 
 Transition TransitionTable::resolve( const IState& active, EventSymbol event,
                                      StateSymbol stack_top ) const
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   Transition transition = this->query( active.symbol(), event, stack_top );
   if( transition.action == TransitionAction::None && this->fallback_ ) {
     transition = this->fallback_( active, event, stack_top );
@@ -92,12 +92,12 @@ Transition TransitionTable::resolve( const IState& active, EventSymbol event,
 
 StateMachine::StateMachine()
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 StateMachine::~StateMachine()
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 uint32 StateMachine::count() const
@@ -112,7 +112,7 @@ bool StateMachine::empty() const
 
 void StateMachine::set_input_mapper( InputStateMapper* mapper )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   this->input_mapper_ = mapper;
 }
 
@@ -123,7 +123,7 @@ InputStateMapper* StateMachine::input_mapper() const
 
 void StateMachine::activate_input_context( const IState& state )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   if( this->input_mapper_ == nullptr ) {
     return;
   }
@@ -138,7 +138,7 @@ void StateMachine::activate_input_context( const IState& state )
 
 void StateMachine::disable_input_context( const IState& state )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   if( this->input_mapper_ == nullptr ) {
     return;
   }
@@ -153,7 +153,7 @@ void StateMachine::disable_input_context( const IState& state )
 
 void StateMachine::erase_input_context( const IState& state )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   if( this->input_mapper_ == nullptr ) {
     return;
   }
@@ -209,14 +209,14 @@ bool StateMachine::can_push( StateSymbol child, StateSymbol parent ) const
 
 void StateMachine::register_state( const StateDescriptor& desc )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   NOM_ASSERT( desc.factory );
   this->registry_[desc.symbol] = desc;
 }
 
 void StateMachine::push( std::unique_ptr<IState> state, void_ptr data )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   NOM_ASSERT( state );
 
   PendingChange change;
@@ -229,7 +229,7 @@ void StateMachine::push( std::unique_ptr<IState> state, void_ptr data )
 
 void StateMachine::replace( std::unique_ptr<IState> state, void_ptr data )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   NOM_ASSERT( state );
 
   PendingChange change;
@@ -242,7 +242,7 @@ void StateMachine::replace( std::unique_ptr<IState> state, void_ptr data )
 
 void StateMachine::pop( void_ptr data )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   if( this->states_.size() <= 1 ) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not pop state: we are the only state in existence." );
     return;
@@ -253,7 +253,7 @@ void StateMachine::pop( void_ptr data )
 
 void StateMachine::pop( StateSymbol parent, void_ptr data )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   if( this->states_.size() <= 1 ) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "pop: not enough states to unwind." );
     return;
@@ -287,13 +287,13 @@ void StateMachine::clear( void_ptr data )
 
 void StateMachine::replace_underlying( StateSymbol symbol, void_ptr data )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   this->queue( Action::ReplaceUnderlying, symbol, data );
 }
 
 void StateMachine::push_state( StateSymbol symbol, void_ptr data )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   if( this->registry_.find( symbol ) == this->registry_.end() ) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "push: symbol", symbol, "is not registered." );
     return;
@@ -304,7 +304,7 @@ void StateMachine::push_state( StateSymbol symbol, void_ptr data )
 
 void StateMachine::push( StateSymbol child, void_ptr data )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   const StateSymbol parent = this->current_state_symbol();
   if( parent == NO_STATE ) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "push requires an active parent state." );
@@ -443,7 +443,7 @@ void StateMachine::queue( Action action,
                           std::function<IState::unique_ptr()> factory,
                           void_ptr data )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
   PendingChange change;
   change.action = action;
   change.factory = std::move( factory );
@@ -586,7 +586,7 @@ void StateMachine::update_state()
 
 IState::unique_ptr StateMachine::make_change_state( PendingChange& change )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_STATES, NOM_LOG_PRIORITY_VERBOSE);
 
   if( change.state ) {
     return std::move( change.state );

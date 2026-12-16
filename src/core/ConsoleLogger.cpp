@@ -43,7 +43,7 @@ namespace nom {
 
 namespace priv {
 
-static const int num_log_categories = NOM_LOG_CATEGORY_CUSTOM + 1;
+static const int num_log_categories = NOM_LOG_CATEGORY_COUNT;
 
 /// \brief The category priority table, initialized to SDL-like defaults.
 struct CategoryPriorities

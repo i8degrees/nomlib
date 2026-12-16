@@ -270,10 +270,9 @@ int main ( int argc, char* argv[] )
 
   // We need SDL2 video initialization so we can obtain the available rendering
   // caps
-  if( nom::init ( argc, argv ) == false )
-  {
-    NOM_LOG_CRIT( NOM_LOG_CATEGORY_APPLICATION, "Could not initialize nomlib." );
-    exit( NOM_EXIT_FAILURE );
+  const auto init_result = nom::init( argc, argv, std::cout, std::cerr );
+  if( init_result != nom::InitResult::Ready ) {
+    return init_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
 
   atexit(nom::quit);

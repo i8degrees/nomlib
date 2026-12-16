@@ -32,6 +32,7 @@
   OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
+#include <iostream>
 #include <climits>
 #include <cstdint>
 #include <cstdlib>
@@ -1075,10 +1076,9 @@ void App::test_simulated_events()
 
 int main(nom::int32 argc, char* argv[])
 {
-  if( nom::init(argc, argv) == false ) {
-    NOM_LOG_CRIT( NOM_LOG_CATEGORY_APPLICATION,
-                  "Could not initialize nomlib." );
-    return NOM_EXIT_FAILURE;
+  const auto init_result = nom::init( argc, argv, std::cout, std::cerr );
+  if( init_result != nom::InitResult::Ready ) {
+    return init_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
 
   atexit(nom::quit);

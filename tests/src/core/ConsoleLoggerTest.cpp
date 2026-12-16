@@ -34,6 +34,76 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 using namespace nom;
 
+static_assert( NOM == 19, "NOM category value is historical" );
+static_assert( NOM_LOG_CATEGORY_APPLICATION == 20, "APPLICATION category value is historical" );
+static_assert( NOM_LOG_CATEGORY_ERROR == 21, "ERROR category value is historical" );
+static_assert( NOM_LOG_CATEGORY_ASSERT == 22, "ASSERT category value is historical" );
+static_assert( NOM_LOG_CATEGORY_SYSTEM == 23, "SYSTEM category value is historical" );
+static_assert( NOM_LOG_CATEGORY_AUDIO == 24, "AUDIO category value is historical" );
+static_assert( NOM_LOG_CATEGORY_VIDEO == 25, "VIDEO category value is historical" );
+static_assert( NOM_LOG_CATEGORY_RENDER == 26, "RENDER category value is historical" );
+static_assert( NOM_LOG_CATEGORY_ACTION == 27, "ACTION category value is historical" );
+static_assert( NOM_LOG_CATEGORY_ACTION_PLAYER == 28, "ACTION_PLAYER category value is historical" );
+static_assert( NOM_LOG_CATEGORY_ACTION_QUEUE == 29, "ACTION_QUEUE category value is historical" );
+static_assert( NOM_LOG_CATEGORY_EVENT == 30, "EVENT category value is historical" );
+static_assert( NOM_LOG_CATEGORY_TEST == 31, "TEST category value is historical" );
+static_assert( NOM_LOG_CATEGORY_GUI == 32, "GUI category value is historical" );
+static_assert( NOM_LOG_CATEGORY_MEMORY == 33, "MEMORY category value is historical" );
+static_assert( NOM_LOG_CATEGORY_MEMORY_TOTALS == 34, "MEMORY_TOTALS category value is historical" );
+static_assert( NOM_LOG_CATEGORY_STATES == 35, "STATES category value is historical" );
+static_assert( NOM_LOG_CATEGORY_TRACE == 36, "TRACE category value is historical" );
+static_assert( NOM_LOG_CATEGORY_TRACE_AUDIO == 37, "TRACE_AUDIO category value is historical" );
+static_assert( NOM_LOG_CATEGORY_TRACE_FONTS == 38, "TRACE_FONTS category value is historical" );
+static_assert( NOM_LOG_CATEGORY_TRACE_VIDEO == 39, "TRACE_VIDEO category value is historical" );
+static_assert( NOM_LOG_CATEGORY_TRACE_RENDER == 40, "TRACE_RENDER category value is historical" );
+static_assert( NOM_LOG_CATEGORY_TRACE_GUI == 41, "TRACE_GUI category value is historical" );
+static_assert( NOM_LOG_CATEGORY_TRACE_EVENT == 42, "TRACE_EVENT category value is historical" );
+static_assert( NOM_LOG_CATEGORY_TRACE_STATES == 43, "TRACE_STATES category value is historical" );
+static_assert( NOM_LOG_CATEGORY_TRACE_SYSTEM == 44, "TRACE_SYSTEM category value is historical" );
+static_assert( NOM_LOG_CATEGORY_TRACE_UNIT_TEST == 45, "TRACE_UNIT_TEST category value is historical" );
+static_assert( NOM_LOG_CATEGORY_TRACE_ACTION == 46, "TRACE_ACTION category value is historical" );
+static_assert( NOM_LOG_CATEGORY_CUSTOM == 47, "CUSTOM category value is historical" );
+static_assert( NOM_LOG_CATEGORY_GAME == 48, "GAME category follows the historical categories" );
+static_assert( NOM_LOG_CATEGORY_TRACE_GRAPHICS == 49, "TRACE_GRAPHICS category follows GAME" );
+static_assert( NOM_LOG_CATEGORY_GRAPHICS == 50, "GRAPHICS is the final built-in category" );
+static_assert( NOM_LOG_CATEGORY_COUNT == 51, "category count bounds all built-in categories" );
+
+TEST( ConsoleLoggerTest, AppendedCategoriesHaveIndependentPrioritiesAndFiltering )
+{
+  const int categories[] = {
+    NOM_LOG_CATEGORY_GAME,
+    NOM_LOG_CATEGORY_TRACE_GRAPHICS,
+    NOM_LOG_CATEGORY_GRAPHICS
+  };
+
+  ConsoleLogger::reset_priorities();
+
+  for( const int category : categories )
+  {
+    ConsoleLogger::set_priority( category, NOM_LOG_PRIORITY_WARN );
+    EXPECT_EQ( ConsoleLogger::priority( category ), NOM_LOG_PRIORITY_WARN );
+
+    std::ostringstream filtered;
+    {
+      ConsoleLogger logger( filtered, category, NOM_LOG_PRIORITY_INFO );
+      logger.write( "suppressed" );
+    }
+    EXPECT_TRUE( filtered.str().empty() );
+
+    std::ostringstream accepted;
+    {
+      ConsoleLogger logger( accepted, category, NOM_LOG_PRIORITY_WARN );
+      logger.write( "visible" );
+    }
+    EXPECT_EQ( accepted.str(), "WARN: visible\n" );
+  }
+
+  ConsoleLogger::set_priority( NOM_LOG_CATEGORY_COUNT, NOM_LOG_PRIORITY_VERBOSE );
+  EXPECT_EQ( ConsoleLogger::priority( NOM_LOG_CATEGORY_COUNT ),
+             NOM_LOG_PRIORITY_CRITICAL );
+  ConsoleLogger::reset_priorities();
+}
+
 TEST( ConsoleLoggerTest, DefaultPriorities )
 {
   EXPECT_EQ( ConsoleLogger::priority( NOM_LOG_CATEGORY_APPLICATION ),

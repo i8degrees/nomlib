@@ -142,10 +142,9 @@ class App: public nom::SDLApp
 
       // Fatal error; if we are not able to complete this step, it means that
       // we probably cannot rely on our resource paths!
-      if( nom::init( argc, argv ) == false )
-      {
-        nom::DialogMessageBox( APP_NAME, "ERROR: Could not initialize nomlib." );
-        exit( NOM_EXIT_FAILURE );
+      const auto init_result = nom::init( argc, argv, std::cout, std::cerr );
+      if( init_result != nom::InitResult::Ready ) {
+        exit( init_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS );
       }
 
       atexit( nom::quit );

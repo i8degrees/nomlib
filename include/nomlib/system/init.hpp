@@ -96,22 +96,37 @@ enum InitHints
 /// \todo Rename method to init_engine?
 NOM_EXPORT bool init_third_party( uint32 flags );
 
-/// Initialize the engine.
+/// \brief An enumeration of initialization outcomes.
+enum class InitResult
+{
+  Ready,
+  Help,
+  Version,
+  Error
+};
+
+/// \brief Parse nomlib command-line options without initializing subsystems.
 ///
-/// \remarks The system fonts cache is initialized in this method call.
+/// Help, version, and parsing errors return before the working directory is
+/// changed or third-party libraries are initialized. Unknown arguments are
+/// ignored so the application can parse them itself.
+NOM_EXPORT InitResult parse_command_line( int argc, char* argv[],
+                                          std::ostream& out,
+                                          std::ostream& err );
+
+/// \brief Initialize the engine and report command-line status.
 ///
-/// \note The function call will attempt to change the working directory to
-/// the location of the binary being executed. This is not guaranteed to
-/// succeed.
+/// `--priority LEVEL` and `--priority=LEVEL` set every logging category to
+/// LEVEL. Accepted values are VERBOSE, DEBUG, INFO, WARN, ERROR, and
+/// CRITICAL, case-insensitively. Invalid or missing values return Error.
+NOM_EXPORT InitResult init( int argc, char* argv[], std::ostream& out,
+                            std::ostream& err );
+
+/// \brief Initialize the engine using standard output and error streams.
 ///
-/// \note This should be called before calling any other library methods.
-///
-/// \note `--priority LEVEL` and `--priority=LEVEL` set every logging category
-/// to LEVEL. Accepted values are VERBOSE, DEBUG, INFO, WARN, ERROR, and
-/// CRITICAL, case-insensitively. Invalid or missing values cause this method
-/// to return false.
-///
-/// \todo Rename to nom_init.
+/// Returns true only for `InitResult::Ready`; it never exits the process.
+/// Help, version, and error results therefore return false after writing
+/// status output.
 NOM_EXPORT bool init( int argc, char* argv[] );
 
 /// \brief Shutdown the engine.

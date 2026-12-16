@@ -27,12 +27,11 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
-#include <SDL.h>
-
 #include <algorithm>
 #include <functional>
-#include <memory>
+#include <iostream>
 #include <string>
+#include <utility>
 
 #include <nomlib/core.hpp>
 #include <nomlib/graphics.hpp>
@@ -41,41 +40,39 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 namespace {
 
-/// \brief Name of our application.
 const std::string APP_NAME = "nomlib | State Transition";
-
-/// \brief Width, in pixels, of our effective rendering surface.
 const nom::int32 WINDOW_WIDTH = 640;
-
-/// \brief Height, in pixels, of our effective rendering surface.
 const nom::int32 WINDOW_HEIGHT = 360;
+const nom::real32 FADE_DURATION = 0.6f;
 
-/// \brief Duration, in seconds, of a complete fade transition.
-const float FADE_DURATION = 0.6f;
+const nom::KeyboardAction ESCAPE_KEY( '\x1b' );
+const nom::KeyboardAction RETURN_KEY( '\r' );
+const nom::KeyboardAction SPACE_KEY( ' ' );
 
-/// \brief A screen of the example.
-///
-/// \remarks The screens do not know that a transition overlay exists; they
-/// simply draw themselves.
+bool matches_key( const nom::Event& event,
+                  const nom::KeyboardAction& action )
+{
+  return event.type == nom::Event::KEY_PRESS &&
+         event.key.sym == action.event().key.sym;
+}
+
+/// A screen that knows nothing about transition overlays.
 class ScreenState: public nom::IState
 {
   public:
-    ScreenState( nom::StateMachine& machine, std::string title,
-                 nom::Color4i color ) :
+    ScreenState( nom::StateMachine& machine, const std::string& title,
+                 const nom::Color4i& color ) :
       nom::IState( 0 ),
       machine_{ machine },
-      title_{ std::move( title ) },
+      title_{ title },
       color_{ color }
     {
     }
 
     void on_draw( nom::RenderWindow& target ) override
     {
-      target.set_color( this->color_ );
-      target.clear();
+      target.fill( this->color_ );
     }
-
-    std::string title() const { return this->title_; }
 
   protected:
     nom::StateMachine& machine_;
@@ -83,49 +80,41 @@ class ScreenState: public nom::IState
     nom::Color4i color_;
 };
 
-/// \brief The first screen of the example.
 class FirstScreen: public ScreenState
 {
   public:
-    FirstScreen( nom::StateMachine& machine ) :
+    explicit FirstScreen( nom::StateMachine& machine ) :
       ScreenState( machine, "First screen", nom::Color4i::Blue )
     {
     }
 };
 
-/// \brief The second screen of the example.
 class SecondScreen: public ScreenState
 {
   public:
-    SecondScreen( nom::StateMachine& machine ) :
+    explicit SecondScreen( nom::StateMachine& machine ) :
       ScreenState( machine, "Second screen", nom::Color4i::Green )
     {
     }
 };
 
+/// A third screen reached by the Return key.
 class AnotherScreen: public ScreenState
 {
   public:
-    AnotherScreen( nom::StateMachine& machine ) :
+    explicit AnotherScreen( nom::StateMachine& machine ) :
       ScreenState( machine, "Another screen", nom::Color4i::Magenta )
     {
-        //frame_timer.pause();
     }
 };
 
-/// \brief A fade transition overlay.
-///
-/// \remarks The overlay is pushed on top of the state stack. It swallows
-/// input, freezes the updates of the screens beneath it, replaces those
-/// screens at the midpoint of the animation, and pops itself once the fade
-/// has completed.
+/// Fade overlay that blocks input and underlying updates while it runs.
 class FadeTransitionState: public nom::IState
 {
   public:
-    /// \brief Action performed at the midpoint of the fade.
     using TransitionAction = std::function<void(nom::StateMachine&)>;
 
-    FadeTransitionState( nom::StateMachine& machine, float duration,
+    FadeTransitionState( nom::StateMachine& machine, nom::real32 duration,
                          TransitionAction midpoint_action ) :
       nom::IState( 0 ),
       machine_{ machine },
@@ -134,21 +123,17 @@ class FadeTransitionState: public nom::IState
     {
     }
 
-    /// \brief Swallow every event while the transition is running.
     bool on_event( const nom::Event& ) override
     {
       return true;
     }
 
-    /// \brief Drive the fade; freeze the screens beneath the overlay.
     bool on_update( float delta ) override
     {
       this->timer_ += delta;
 
-      if( ! this->midpoint_triggered_ && this->timer_ >= this->half_duration_ ) {
+      if( !this->midpoint_triggered_ && this->timer_ >= this->half_duration_ ) {
         this->midpoint_triggered_ = true;
-
-        // Swap the screens underneath while the overlay is fully opaque.
         if( this->midpoint_action_ ) {
           this->midpoint_action_( this->machine_ );
         }
@@ -163,165 +148,111 @@ class FadeTransitionState: public nom::IState
 
     void on_draw( nom::RenderWindow& target ) override
     {
-      const float progress = this->timer_ / this->half_duration_;
-      float alpha = ( progress <= 1.0f ) ? progress : ( 2.0f - progress );
-      alpha = std::max( 0.0f, std::min( 1.0f, alpha ) );
+      const nom::real32 progress = this->timer_ / this->half_duration_;
+      const nom::real32 alpha = std::max(
+        0.0f, std::min( 1.0f, progress <= 1.0f ? progress : 2.0f - progress ) );
+      const nom::int16 alpha_value = static_cast<nom::int16>( alpha * 255.0f );
+      const auto previous_blend_mode = target.blend_mode();
 
-      SDL_Renderer* renderer = target.renderer();
-      if( renderer == nullptr ) {
-        return;
-      }
-
-      SDL_SetRenderDrawBlendMode( renderer, SDL_BLENDMODE_BLEND );
-      SDL_SetRenderDrawColor(
-        renderer,
-        0, 0, 0,
-        static_cast<Uint8>( alpha * 255.0f )
-      );
-      SDL_RenderFillRect( renderer, nullptr );
+      target.set_blend_mode( nom::SDL_blend_mode( nom::BlendMode::BLEND_MODE_BLEND ) );
+      const nom::Rectangle overlay(
+        nom::IntRect( 0, 0, target.size().w, target.size().h ),
+        nom::Color4i( 0, 0, 0, alpha_value ) );
+      overlay.draw( target );
+      target.set_blend_mode( previous_blend_mode );
     }
 
   private:
     nom::StateMachine& machine_;
-    float half_duration_;
-    float timer_ = 0.0f;
+    nom::real32 half_duration_;
+    nom::real32 timer_ = 0.0f;
     bool midpoint_triggered_ = false;
     TransitionAction midpoint_action_;
 };
 
-/// \brief The example application.
 class App: public nom::SDLApp
 {
   public:
-    App() :
-      nom::SDLApp()
-    {
-    }
-
-    ~App()
-    {
-    }
-
     bool on_init() override
     {
-      if( this->window_.create( APP_NAME,
-                               nom::Point2i( 0, 0 ), 0,
-                               nom::Size2i( WINDOW_WIDTH, WINDOW_HEIGHT ),
-                               SDL_WINDOW_RESIZABLE ) == false )
+      if( !this->window_.create(
+            APP_NAME,
+            nom::Point2i( 0, 0 ),
+            0,
+            nom::Size2i( WINDOW_WIDTH, WINDOW_HEIGHT ),
+            nom::RenderWindow::DEFAULT_WINDOW_FLAGS ) )
       {
         return false;
       }
 
       this->machine_.push<FirstScreen>();
       this->machine_.update( 0.0f );
-
       return true;
     }
 
-    int Run() override
+    nom::sint Run() override
     {
-      nom::EventHandler evt_handler;
-      this->set_event_handler( evt_handler );
-
-      this->set_event_handler( evt_handler );
+      nom::EventHandler event_handler;
+      this->set_event_handler( event_handler );
 
       nom::HighResolutionTimer frame_timer;
       frame_timer.start();
 
-      while( this->running() == true )
-      {
-        nom::Event evt;
-        while( this->running() && evt_handler.poll_event( evt ) )
-        {
-          this->on_input_event( evt );
+      while( this->running() ) {
+        nom::Event event;
+        while( event_handler.poll_event( event ) ) {
         }
-
 
         if( !this->running() ) {
           break;
         }
 
-        const auto delta = static_cast<float>( frame_timer.to_seconds() );
+        const nom::real32 delta =
+          static_cast<nom::real32>( frame_timer.to_seconds() );
         frame_timer.restart();
-        this->on_update( delta );
+        this->machine_.update( delta );
 
         this->window_.fill( nom::Color4i::Black );
-        this->on_draw( this->window_ );
+        this->machine_.draw( this->window_ );
         this->window_.update();
       }
 
       return NOM_EXIT_SUCCESS;
     }
 
-    void on_update( float delta ) override
+    void on_input_event( const nom::Event& event ) override
     {
-      this->machine_.update( delta );
-    }
-
-    void on_draw( nom::RenderWindow& target ) override
-    {
-      this->machine_.draw( target );
-    }
-
-    void on_input_event( const nom::Event& ev ) override
-    {
-      if( ev.type == nom::Event::KEY_PRESS )
-      {
-        switch( ev.key.sym )
-        {
-          default: break;
-
-          case SDLK_ESCAPE:
-          {
-            this->quit();
-            return;
-          }
-
-          case SDLK_RETURN:
-          {
-            if( !ev.key.repeat && this->machine_.count() == 1 ) {
-              this->pause_transition();
-            }
-            return;
-          }
-
-          case SDLK_SPACE:
-          {
-            if( !ev.key.repeat && this->machine_.count() == 1 ) {
-              this->start_transition();
-            }
-            return;
-          }
-        }
+      if( matches_key( event, ESCAPE_KEY ) ) {
+        this->quit();
+        return;
       }
 
-      this->machine_.on_event( ev );
+      if( matches_key( event, RETURN_KEY ) ) {
+        if( !event.key.repeat && this->machine_.count() == 1 ) {
+          this->start_transition<AnotherScreen>();
+        }
+        return;
+      }
+
+      if( matches_key( event, SPACE_KEY ) ) {
+        if( !event.key.repeat && this->machine_.count() == 1 ) {
+          this->start_transition<SecondScreen>();
+        }
+        return;
+      }
+
+      this->machine_.on_event( event );
     }
 
   private:
-    /// \brief Start a fade transition to the other screen.
-    void pause_transition()
-    {
-      // The overlay is pushed on top of the stack; it replaces the screens
-      // underneath itself at the midpoint of the fade.
-      this->machine_.push<FadeTransitionState>(
-        FADE_DURATION,
-        [this]( nom::StateMachine& machine ) {
-          machine.replace_underlying<AnotherScreen>();
-        }
-      );
-    }
-    /// \brief Start a fade transition to the other screen.
+    template <typename NextScreen>
     void start_transition()
     {
-      // The overlay is pushed on top of the stack; it replaces the screens
-      // underneath itself at the midpoint of the fade.
       this->machine_.push<FadeTransitionState>(
         FADE_DURATION,
-        [this]( nom::StateMachine& machine ) {
-          machine.replace_underlying<SecondScreen>();
-        }
-      );
+        []( nom::StateMachine& machine ) {
+          machine.replace_underlying<NextScreen>();
+        } );
     }
 
     nom::RenderWindow window_;
@@ -332,11 +263,10 @@ class App: public nom::SDLApp
 
 int main( int argc, char* argv[] )
 {
-  if( nom::init( argc, argv ) == false )
-  {
-    return NOM_EXIT_FAILURE;
+  const auto init_result = nom::init( argc, argv, std::cout, std::cerr );
+  if( init_result != nom::InitResult::Ready ) {
+    return init_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
-
   atexit( nom::quit );
 
   App app;

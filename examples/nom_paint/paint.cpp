@@ -1250,8 +1250,9 @@ void App::draw_tooltip( RenderWindow& target )
 // ---------------------------------------------------------------------------
 nom::sint main( nom::int32 argc, char* argv[] )
 {
-  if( nom::init(argc, argv) == false ) {
-    return NOM_EXIT_FAILURE;
+  const auto init_result = nom::init( argc, argv, std::cout, std::cerr );
+  if( init_result != nom::InitResult::Ready ) {
+    return init_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
   atexit(nom::quit);
 

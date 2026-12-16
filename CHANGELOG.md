@@ -2,6 +2,23 @@
 
 ## Unreleased ##
 
+* Updated `nom_state_transition` to render its fade overlay with nomlib's
+  `Rectangle` and `Color4i` APIs and handle controls through nomlib events.
+  Removed the direct SDL header and API calls. The example measures elapsed
+  frame time, presents after drawing, dispatches events once, and reports
+  application initialization failures. Space and Return retain their green
+  and magenta screen transitions.
+
+* Restored the existing numeric logging category IDs and appended the new
+  categories after the legacy custom-category value. State-machine traces now
+  use the dedicated state-tracing category for independent filtering.
+
+* Added a status-returning engine initialization interface for help, version,
+  and errors. Command-line parsing completes before directory changes or
+  third-party initialization, and help/version requests return control to the
+  application. Application-specific arguments remain available to their own
+  parsers.
+
 * Refactored `nom::StateMachine` onto an explicit stack model. Stack
   operations are now queued and applied when the pending changes are flushed,
   so a state may request a transition from within its own event or update

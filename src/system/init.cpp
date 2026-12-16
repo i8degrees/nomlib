@@ -31,6 +31,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <string>
 
 // Private headers (third-party)
 #include <SDL.h>
@@ -168,86 +169,175 @@ bool init_third_party( uint32 flags )
 
 namespace {
 
-bool init_cmdline( int argc, char* argv[] )
+bool parse_priority( const char* value, LogPriority& priority )
 {
-  std::string build_type = "DYNAMIC";
-  std::string postfix = "RELEASE";
-#if !defined(NDEBUG)
-  postfix = "DEBUG";
-#endif
+  std::string level( value == nullptr ? "" : value );
+  std::transform( level.begin(), level.end(), level.begin(),
+                  []( unsigned char c ) {
+                    return static_cast<char>( std::toupper( c ) );
+                  } );
 
-// See `src/core/CMakeLists.txt` for origin of this definition
-#if defined(NOM_STATIC_DEFINE)
-  build_type = "STATIC";
-#endif
-
-  for( int idx = 1; idx < argc; ++idx ) {
-    const char* value = nullptr;
-
-    if( std::strcmp( argv[idx], "--help" ) == 0 ) {
-      // Preliminary
-      exit(0);
-    } else if( std::strcmp( argv[idx], "--priority" ) == 0 ) {
-      if( idx + 1 >= argc ) {
-        std::cerr << "--priority requires VERBOSE, DEBUG, INFO, WARN, ERROR, "
-                     "or CRITICAL\n";
-        return false;
-      }
-      value = argv[++idx];
-    } else if( std::strncmp( argv[idx], "--priority=", 11 ) == 0 ) {
-      value = argv[idx] + 11;
-    } else if( std::strcmp( argv[idx], "--version" ) == 0 ) {
-      std::string build_version = nom::NOM_VERSION.version_string();
-      std::string build_vcs = nom::revision();
-      std::string build_type_str = postfix + "|" + build_type;
-
-      std::cout << "nomlib " << "v" << build_version << " git #" << build_vcs
-        << " " << build_type_str << "\n";
-      exit(0);
-    }
-
-    if( value == nullptr ) {
-      continue;
-    }
-
-    std::string level( value );
-    std::transform( level.begin(), level.end(), level.begin(),
-                    []( unsigned char c ) {
-                      return static_cast<char>( std::toupper( c ) );
-                    } );
-
-    LogPriority priority;
-    if( level == "VERBOSE" ) {
-      priority = NOM_LOG_PRIORITY_VERBOSE;
-    } else if( level == "DEBUG" ) {
-      priority = NOM_LOG_PRIORITY_DEBUG;
-    } else if( level == "INFO" ) {
-      priority = NOM_LOG_PRIORITY_INFO;
-    } else if( level == "WARN" ) {
-      priority = NOM_LOG_PRIORITY_WARN;
-    } else if( level == "ERROR" ) {
-      priority = NOM_LOG_PRIORITY_ERROR;
-    } else if( level == "CRITICAL" ) {
-      priority = NOM_LOG_PRIORITY_CRITICAL;
-    } else {
-      std::cerr << "Invalid --priority value: " << value << '\n';
-      return false;
-    }
-
-    ConsoleLogger::set_all_priorities( priority );
-#if defined( NOM_USE_SDL2_LOGGER )
-    SDL2Logger::set_logging_priorities( priority );
-#endif
+  if( level == "VERBOSE" ) {
+    priority = NOM_LOG_PRIORITY_VERBOSE;
+  } else if( level == "DEBUG" ) {
+    priority = NOM_LOG_PRIORITY_DEBUG;
+  } else if( level == "INFO" ) {
+    priority = NOM_LOG_PRIORITY_INFO;
+  } else if( level == "WARN" ) {
+    priority = NOM_LOG_PRIORITY_WARN;
+  } else if( level == "ERROR" ) {
+    priority = NOM_LOG_PRIORITY_ERROR;
+  } else if( level == "CRITICAL" ) {
+    priority = NOM_LOG_PRIORITY_CRITICAL;
+  } else {
+    return false;
   }
 
   return true;
 }
 
+void print_help( std::ostream& out )
+{
+  out << "Usage: nomlib [options] [application arguments...]\n"
+         "Options:\n"
+         "  -h, --help                 Show this help and exit successfully.\n"
+         "      --version              Show version information and exit successfully.\n"
+         "      --priority LEVEL       Set all logging categories to LEVEL.\n"
+         "      --priority=LEVEL       Set all logging categories to LEVEL.\n"
+         "                             LEVEL: VERBOSE, DEBUG, INFO, WARN, ERROR, CRITICAL.\n"
+         "Unknown arguments are left to the application.\n";
+}
+
+struct ParsedCommandLine
+{
+  InitResult result;
+  bool has_priority;
+  LogPriority priority;
+};
+
+ParsedCommandLine parse_command_line_impl( int argc, char* argv[],
+                                            std::ostream& out,
+                                            std::ostream& err )
+{
+  if( argc < 0 || ( argc > 0 && argv == nullptr ) ) {
+    err << "Invalid command-line arguments.\n";
+    return { InitResult::Error, false, NOM_LOG_PRIORITY_INFO };
+  }
+
+  bool wants_help = false;
+  bool wants_version = false;
+  bool has_priority = false;
+  LogPriority priority = NOM_LOG_PRIORITY_INFO;
+
+  for( int idx = 1; idx < argc; ++idx ) {
+    const char* argument = argv[idx];
+    if( argument == nullptr ) {
+      continue;
+    }
+
+    if( std::strcmp( argument, "--" ) == 0 ) {
+      break;
+    }
+
+    const char* value = nullptr;
+    if( std::strcmp( argument, "-h" ) == 0 ||
+        std::strcmp( argument, "--help" ) == 0 ) {
+      wants_help = true;
+      continue;
+    }
+    if( std::strcmp( argument, "--version" ) == 0 ) {
+      wants_version = true;
+      continue;
+    }
+    if( std::strcmp( argument, "--priority" ) == 0 ) {
+      if( idx + 1 >= argc || argv[idx + 1] == nullptr ||
+          std::strcmp( argv[idx + 1], "--" ) == 0 ) {
+        err << "--priority requires VERBOSE, DEBUG, INFO, WARN, ERROR, or "
+               "CRITICAL\n";
+        return { InitResult::Error, false, priority };
+      }
+      value = argv[++idx];
+    } else if( std::strncmp( argument, "--priority=", 11 ) == 0 ) {
+      value = argument + 11;
+    } else {
+      continue;
+    }
+
+    if( parse_priority( value, priority ) == false ) {
+      err << "Invalid --priority value: " << value << '\n';
+      return { InitResult::Error, false, priority };
+    }
+    has_priority = true;
+  }
+
+  if( wants_help ) {
+    print_help( out );
+    return { InitResult::Help, false, priority };
+  }
+
+  if( wants_version ) {
+    std::string build_version = nom::NOM_VERSION.version_string();
+    std::string build_vcs = nom::revision();
+    std::string build_type = "DYNAMIC";
+    std::string postfix = "RELEASE";
+#if !defined(NDEBUG)
+    postfix = "DEBUG";
+#endif
+#if defined(NOM_STATIC_DEFINE)
+    build_type = "STATIC";
+#endif
+    out << "nomlib v" << build_version << " git #" << build_vcs << ' '
+        << postfix << '|' << build_type << "\n";
+    return { InitResult::Version, false, priority };
+  }
+
+  return { InitResult::Ready, has_priority, priority };
+}
+
+
 } // namespace
 
-bool init ( int argc, char* argv[] )
+InitResult parse_command_line( int argc, char* argv[], std::ostream& out,
+                               std::ostream& err )
+{
+  const ParsedCommandLine parsed =
+    parse_command_line_impl( argc, argv, out, err );
+  if( parsed.result == InitResult::Ready && parsed.has_priority ) {
+    ConsoleLogger::set_all_priorities( parsed.priority );
+#if defined( NOM_USE_SDL2_LOGGER )
+    SDL2Logger::set_logging_priorities( parsed.priority );
+#endif
+  }
+  return parsed.result;
+}
+
+InitResult init ( int argc, char* argv[], std::ostream& out,
+                  std::ostream& err )
 {
   NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
+
+  if( argc < 0 || argv == nullptr || ( argc > 0 && argv[0] == nullptr ) ) {
+    err << "Invalid command-line arguments.\n";
+    return InitResult::Error;
+  }
+
+  const ParsedCommandLine parsed =
+    parse_command_line_impl( argc, argv, out, err );
+  if( parsed.result != InitResult::Ready ) {
+    return parsed.result;
+  }
+
+  if( parsed.has_priority ) {
+    ConsoleLogger::set_all_priorities( parsed.priority );
+#if defined( NOM_USE_SDL2_LOGGER )
+    SDL2Logger::set_logging_priorities( parsed.priority );
+#endif
+  }
+
+  if( argc < 1 || argv == nullptr || argv[0] == nullptr ) {
+    err << "Could not get program's executable working path.\n";
+    return InitResult::Error;
+  }
 
   nom::File dir;
   std::string pwd = "\0";
@@ -259,29 +349,32 @@ bool init ( int argc, char* argv[] )
   if( pwd.length() < 1 )
   {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not get program's executable working path (pwd is NULL)." );
-    return false;
+    err << "Could not get program's executable working path.\n";
+    return InitResult::Error;
   }
 
   if( dir.set_path ( pwd ) == false )
   {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not set working directory path to: " + pwd );
-    return false;
-  }
-
-  if( init_cmdline( argc, argv ) == false )
-  {
-    return false;
+    err << "Could not set working directory path to: " << pwd << '\n';
+    return InitResult::Error;
   }
 
   if( init_third_party( 0 ) == false )
   {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not initialize third party libraries." );
-    return false;
+    err << "Could not initialize third party libraries.\n";
+    return InitResult::Error;
   }
 
-
-  return true;
+  return InitResult::Ready;
 }
+
+bool init ( int argc, char* argv[] )
+{
+  return init( argc, argv, std::cout, std::cerr ) == InitResult::Ready;
+}
+
 
 void quit( void )
 {

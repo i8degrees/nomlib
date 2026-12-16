@@ -26,6 +26,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
+#include <iostream>
 #include <nomlib/core.hpp>
 #include <nomlib/math.hpp>
 #include <nomlib/system.hpp>
@@ -550,10 +551,9 @@ int main(nom::int32 argc, char* argv[])
 {
   // Fatal error; if we are not able to complete this step, it means that
   // we probably cannot rely on our resource paths!
-  if( nom::init(argc, argv) == false ) {
-    NOM_LOG_CRIT( NOM_LOG_CATEGORY_APPLICATION,
-                  "Could not initialize nomlib." );
-    return NOM_EXIT_FAILURE;
+  const auto init_result = nom::init( argc, argv, std::cout, std::cerr );
+  if( init_result != nom::InitResult::Ready ) {
+    return init_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
 
   atexit(nom::quit);

@@ -33,9 +33,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 /// \brief SDL-independent logging categories and priorities.
 ///
-/// \remarks These enumerations mirror SDL2's logging enumeration values so
-/// that nomlib loggers can share the NOM_LOG_* macros without depending on
-/// SDL2. SDL2Logger verifies the parity at compile time.
+/// \remarks Legacy category values mirror SDL2's logging enumeration values.
+/// nomlib-specific categories are appended after SDL's custom category.
+/// SDL2Logger verifies the parity at compile time.
 ///
 /// \note The category enumeration is intentionally outside of the nom
 /// namespace, for the sake of preserving legacy code and convenience.
@@ -51,14 +51,12 @@ enum
   NOM_LOG_CATEGORY_ASSERT,
   NOM_LOG_CATEGORY_SYSTEM,
   NOM_LOG_CATEGORY_AUDIO,
-  NOM_LOG_CATEGORY_GRAPHICS,
-  NOM_LOG_CATEGORY_RENDER,
   NOM_LOG_CATEGORY_VIDEO,
+  NOM_LOG_CATEGORY_RENDER,
   NOM_LOG_CATEGORY_ACTION,
   NOM_LOG_CATEGORY_ACTION_PLAYER,
   NOM_LOG_CATEGORY_ACTION_QUEUE,
   NOM_LOG_CATEGORY_EVENT,
-  NOM_LOG_CATEGORY_GAME,
   NOM_LOG_CATEGORY_TEST,
   NOM_LOG_CATEGORY_GUI,
   NOM_LOG_CATEGORY_MEMORY,
@@ -68,7 +66,6 @@ enum
   NOM_LOG_CATEGORY_TRACE,
   NOM_LOG_CATEGORY_TRACE_AUDIO,
   NOM_LOG_CATEGORY_TRACE_FONTS,
-  NOM_LOG_CATEGORY_TRACE_GRAPHICS,
   NOM_LOG_CATEGORY_TRACE_VIDEO,
   NOM_LOG_CATEGORY_TRACE_RENDER,
   NOM_LOG_CATEGORY_TRACE_GUI,
@@ -77,12 +74,18 @@ enum
   NOM_LOG_CATEGORY_TRACE_SYSTEM,
   NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
   NOM_LOG_CATEGORY_TRACE_ACTION,
-
   /// \brief Custom logging category reserved for application-level use:
   /// \code
   /// enum { MYAPP_CATEGORY = NOM_LOG_CATEGORY_CUSTOM };
   /// \endcode
-  NOM_LOG_CATEGORY_CUSTOM
+  NOM_LOG_CATEGORY_CUSTOM,
+
+  // New categories stay after the legacy custom sentinel.
+  NOM_LOG_CATEGORY_GAME,
+  NOM_LOG_CATEGORY_TRACE_GRAPHICS,
+  NOM_LOG_CATEGORY_GRAPHICS,
+  /// \brief Number of category priority slots, one past the last category.
+  NOM_LOG_CATEGORY_COUNT
 };
 
 namespace nom {

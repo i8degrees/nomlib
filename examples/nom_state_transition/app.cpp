@@ -103,6 +103,16 @@ class SecondScreen: public ScreenState
     }
 };
 
+class AnotherScreen: public ScreenState
+{
+  public:
+    AnotherScreen( nom::StateMachine& machine ) :
+      ScreenState( machine, "Another screen", nom::Color4i::Magenta )
+    {
+        //frame_timer.pause();
+    }
+};
+
 /// \brief A fade transition overlay.
 ///
 /// \remarks The overlay is pushed on top of the state stack. It swallows
@@ -213,19 +223,31 @@ class App: public nom::SDLApp
       nom::EventHandler evt_handler;
       this->set_event_handler( evt_handler );
 
+      this->set_event_handler( evt_handler );
+
+      nom::HighResolutionTimer frame_timer;
+      frame_timer.start();
+
       while( this->running() == true )
       {
         nom::Event evt;
-        while( evt_handler.poll_event( evt ) == true )
+        while( this->running() && evt_handler.poll_event( evt ) )
         {
           this->on_input_event( evt );
         }
 
-        this->machine_.update( 1.0f / 60.0f );
 
-        this->window_.update();
+        if( !this->running() ) {
+          break;
+        }
+
+        const auto delta = static_cast<float>( frame_timer.to_seconds() );
+        frame_timer.restart();
+        this->on_update( delta );
+
         this->window_.fill( nom::Color4i::Black );
-        this->machine_.draw( this->window_ );
+        this->on_draw( this->window_ );
+        this->window_.update();
       }
 
       return NOM_EXIT_SUCCESS;
@@ -255,9 +277,19 @@ class App: public nom::SDLApp
             return;
           }
 
+          case SDLK_RETURN:
+          {
+            if( !ev.key.repeat && this->machine_.count() == 1 ) {
+              this->pause_transition();
+            }
+            return;
+          }
+
           case SDLK_SPACE:
           {
-            this->start_transition();
+            if( !ev.key.repeat && this->machine_.count() == 1 ) {
+              this->start_transition();
+            }
             return;
           }
         }
@@ -267,6 +299,18 @@ class App: public nom::SDLApp
     }
 
   private:
+    /// \brief Start a fade transition to the other screen.
+    void pause_transition()
+    {
+      // The overlay is pushed on top of the stack; it replaces the screens
+      // underneath itself at the midpoint of the fade.
+      this->machine_.push<FadeTransitionState>(
+        FADE_DURATION,
+        [this]( nom::StateMachine& machine ) {
+          machine.replace_underlying<AnotherScreen>();
+        }
+      );
+    }
     /// \brief Start a fade transition to the other screen.
     void start_transition()
     {
@@ -296,8 +340,9 @@ int main( int argc, char* argv[] )
   atexit( nom::quit );
 
   App app;
-  app.on_init();
-  app.Run();
+  if( !app.on_init() ) {
+    return NOM_EXIT_FAILURE;
+  }
 
-  return NOM_EXIT_SUCCESS;
+  return app.Run();
 }

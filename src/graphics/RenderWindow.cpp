@@ -52,12 +52,12 @@ RenderWindow::RenderWindow( void ) : window_
     window_id_ ( 0 ), window_display_id_ ( -1 ),
     enabled_ ( false ), fullscreen_ ( false )
 {
-  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_GRAPHICS, NOM_LOG_PRIORITY_DEBUG);
 }
 
 RenderWindow::~RenderWindow( void )
 {
-  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_GRAPHICS, NOM_LOG_PRIORITY_DEBUG);
 
   priv::FreeRenderTarget( context_ );
 }
@@ -205,7 +205,7 @@ const IntRect RenderWindow::display_bounds ( void ) const
 
   if ( SDL_GetDisplayBounds ( this->window_display_id(), &display_bounds ) != 0 )
   {
-    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return IntRect::null;
   }
 
@@ -275,7 +275,7 @@ bool RenderWindow::flip ( void ) const
 {
   if ( SDL_UpdateWindowSurface ( this->window() ) != 0 )
   {
-NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return false;
   }
   return true;
@@ -309,7 +309,7 @@ bool RenderWindow::toggle_fullscreen ( uint32 flags )
   {
     if ( SDL_SetWindowFullscreen ( this->window(), 0 ) != 0 )
     {
-      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
       return false;
     }
     this->set_fullscreen ( false );
@@ -320,7 +320,7 @@ bool RenderWindow::toggle_fullscreen ( uint32 flags )
   {
     if ( SDL_SetWindowFullscreen ( this->window(), flags ) != 0 )
     {
-      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
       return false;
     }
     this->set_fullscreen ( true );
@@ -350,7 +350,7 @@ bool RenderWindow::set_window_icon ( const std::string& filename )
 
   if ( icon.valid() == false )
   {
-NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not obtain a valid icon." );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, "Could not obtain a valid icon." );
     return false;
   }
 
@@ -482,14 +482,14 @@ bool RenderWindow::save_png_file(const std::string& filename) const
     SDL_PixelFormatEnumToMasks( caps.optimal_texture_format(), &bpp, &red_mask,
                                 &green_mask, &blue_mask, &alpha_mask );
   if( result != SDL_TRUE ) {
-    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return false;
   }
 
   pixels.reset( Renderer::pixels() );
 
   if( pixels == nullptr ) {
-    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not obtain pixel buffer for screen dump." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, "Could not obtain pixel buffer for screen dump." );
     return false;
   }
 
@@ -500,7 +500,7 @@ bool RenderWindow::save_png_file(const std::string& filename) const
   }
 
   // Success!
-  // NOM_LOG_INFO(NOM_LOG_CATEGORY_SYSTEM, "The screen-shot file is saved at: ", filename );
+  // NOM_LOG_INFO(NOM_LOG_CATEGORY_GRAPHICS, "The screen-shot file is saved at: ", filename );
 
   return true;
 }
@@ -529,14 +529,14 @@ bool RenderWindow::save_screenshot(const std::string& filename) const
     SDL_PixelFormatEnumToMasks( caps.optimal_texture_format(), &bpp, &red_mask,
                                 &green_mask, &blue_mask, &alpha_mask );
   if( result != SDL_TRUE ) {
-    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return false;
   }
 
   pixels.reset( Renderer::pixels() );
 
   if( pixels == nullptr ) {
-    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not obtain pixel buffer for screen dump." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, "Could not obtain pixel buffer for screen dump." );
     return false;
   }
 
@@ -555,7 +555,7 @@ bool RenderWindow::save_screenshot(const std::string& filename) const
   if ( screenshot.save_png( file_name ) == false ) return false;
 
   // Success!
-  // NOM_LOG_INFO(NOM_LOG_CATEGORY_SYSTEM, "The screenshot file is saved at: " + file_name );
+  // NOM_LOG_INFO(NOM_LOG_CATEGORY_GRAPHICS, "The screenshot file is saved at: " + file_name );
 
   return true;
 }

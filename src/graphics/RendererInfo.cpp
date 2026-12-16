@@ -38,12 +38,12 @@ RendererInfo::RendererInfo ( void ) :
   texture_width_( 0 ),
   texture_height_( 0 )
 {
-  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_GRAPHICS, NOM_LOG_PRIORITY_DEBUG);
 }
 
 RendererInfo::~RendererInfo ( void )
 {
-  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_GRAPHICS, NOM_LOG_PRIORITY_DEBUG);
 }
 
 const std::string& RendererInfo::name( void ) const

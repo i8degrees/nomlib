@@ -2,6 +2,11 @@
 
 ## Unreleased ##
 
+* Limited console logging, including traces through WARN, to three messages
+  per rolling minute across categories and console backends. ERROR and
+  CRITICAL bypass the cap. Configure it with `ConsoleLogger::set_rate_limit`
+  or `SDL2Logger::set_rate_limit`; zero disables limiting.
+
 * Updated `nom_state_transition` to render its fade overlay with nomlib's
   `Rectangle` and `Color4i` APIs and handle controls through nomlib events.
   Removed the direct SDL header and API calls. The example measures elapsed

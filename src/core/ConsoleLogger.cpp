@@ -27,8 +27,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
 #include "nomlib/core/ConsoleLogger.hpp"
+#include "LogRateLimiter.hpp"
 
 #include <iostream>
+#include <mutex>
 
 
 // The base class is used from within the logging path; tracing its
@@ -79,6 +81,28 @@ static CategoryPriorities& category_priorities()
   return priorities;
 }
 
+struct ConsoleRateLimit
+{
+  std::mutex mutex;
+  LogRateLimiter limiter;
+};
+
+static ConsoleRateLimit& console_rate_limit()
+{
+  static ConsoleRateLimit state;
+  return state;
+}
+
+bool allow_console_message( LogPriority priority )
+{
+  if( priority > NOM_LOG_PRIORITY_WARN ) {
+    return true;
+  }
+  auto& state = console_rate_limit();
+  std::lock_guard<std::mutex> lock( state.mutex );
+  return state.limiter.allow( LogRateLimiter::Clock::now() );
+}
+
 } // namespace priv
 
 // Static
@@ -114,6 +138,20 @@ void ConsoleLogger::set_all_priorities( LogPriority prio )
 void ConsoleLogger::reset_priorities()
 {
   priv::category_priorities().reset();
+}
+
+void ConsoleLogger::set_rate_limit( std::size_t messages_per_minute )
+{
+  auto& state = priv::console_rate_limit();
+  std::lock_guard<std::mutex> lock( state.mutex );
+  state.limiter.set_limit( messages_per_minute );
+}
+
+std::size_t ConsoleLogger::rate_limit()
+{
+  auto& state = priv::console_rate_limit();
+  std::lock_guard<std::mutex> lock( state.mutex );
+  return state.limiter.limit();
 }
 
 // Static
@@ -177,6 +215,11 @@ std::ostringstream& ConsoleLogger::output_stream()
 
 void ConsoleLogger::flush()
 {
+  if( this->priority_ < ConsoleLogger::priority( this->category_ ) )
+  {
+    return;
+  }
+
   const std::string msg = this->os_.str();
 
   if( msg.empty() == true )
@@ -184,7 +227,7 @@ void ConsoleLogger::flush()
     return;
   }
 
-  if( this->priority_ < ConsoleLogger::priority( this->category_ ) )
+  if( !priv::allow_console_message( this->priority_ ) )
   {
     return;
   }

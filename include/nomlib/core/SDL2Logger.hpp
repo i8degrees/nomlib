@@ -30,6 +30,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define NOMLIB_CORE_SDL2_LOGGER_HPP
 
 #include "export.hpp"
+#include <cstddef>
 #include <sstream>
 #include <string>
 
@@ -83,6 +84,14 @@ class NOM_EXPORT SDL2Logger
     ///
     /// \see NOM_LOG_CATEGORY enumeration.
     static void initialize();
+
+    /// \brief Configure the shared console cap per rolling minute (default 3).
+    /// \remarks Same setting as ConsoleLogger::set_rate_limit, including traces.
+    /// Zero disables limiting. Custom SDL output callbacks own their policy.
+    static void set_rate_limit( std::size_t messages_per_minute );
+
+    /// \brief Get the shared console cap per minute, or zero when disabled.
+    static std::size_t rate_limit();
 
     /// \brief Default constructor; initialize the log category to NOM and
     /// the log priority to LogPriority::NOM_LOG_PRIORITY_INFO.

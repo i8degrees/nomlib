@@ -144,6 +144,7 @@ target_compile_features(nomlib-core
 target_link_libraries(nomlib-core
   PRIVATE
     project_warnings
+    Threads::Threads
     $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
 )
 

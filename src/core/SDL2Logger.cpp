@@ -27,6 +27,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
 #include "nomlib/core/SDL2Logger.hpp"
+#include "nomlib/core/ConsoleLogger.hpp"
+#include "LogRateLimiter.hpp"
 
 // Private headers
 #include "nomlib/core/clock.hpp"
@@ -38,6 +40,11 @@ namespace priv {
 
 void log_message( void* ptr, int cat, SDL_LogPriority prio, const char* msg )
 {
+  if( msg[0] == '\0' ||
+      !allow_console_message( SDL2Logger::priority( prio ) ) ) {
+    return;
+  }
+
   nom::ConsoleOutput os( std::cout );
 
   if( prio < NOM_LOG_PRIORITIES && prio > 0 )
@@ -126,6 +133,16 @@ void SDL2Logger::initialize()
   }
 }
 
+void SDL2Logger::set_rate_limit( std::size_t messages_per_minute )
+{
+  ConsoleLogger::set_rate_limit( messages_per_minute );
+}
+
+std::size_t SDL2Logger::rate_limit()
+{
+  return ConsoleLogger::rate_limit();
+}
+
 SDL2Logger::SDL2Logger() :
   category_{ NOM },
   priority_{ LogPriority::NOM_LOG_PRIORITY_INFO }
@@ -145,9 +162,11 @@ SDL2Logger::SDL2Logger  (
 
 SDL2Logger::~SDL2Logger()
 {
-  this->write( "\n" );
-
   std::string out( this->output_stream().str() );
+  if( out.empty() ) {
+    return;
+  }
+  out += '\n';
 
   SDL_LogMessage( this->category(), SDL2Logger::SDL_priority( this->priority() ), "%s", out.c_str() );
 }

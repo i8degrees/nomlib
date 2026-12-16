@@ -29,6 +29,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "gtest/gtest.h"
 
 #include <sstream>
+#include <atomic>
+#include <thread>
+#include <vector>
+
+#include "../../../src/core/LogRateLimiter.hpp"
 
 #include "nomlib/core/ConsoleLogger.hpp"
 
@@ -68,7 +73,23 @@ static_assert( NOM_LOG_CATEGORY_TRACE_GRAPHICS == 49, "TRACE_GRAPHICS category f
 static_assert( NOM_LOG_CATEGORY_GRAPHICS == 50, "GRAPHICS is the final built-in category" );
 static_assert( NOM_LOG_CATEGORY_COUNT == 51, "category count bounds all built-in categories" );
 
-TEST( ConsoleLoggerTest, AppendedCategoriesHaveIndependentPrioritiesAndFiltering )
+class ConsoleLoggerTest: public ::testing::Test
+{
+  protected:
+    void SetUp() override
+    {
+      ConsoleLogger::reset_priorities();
+      ConsoleLogger::set_rate_limit( 3 );
+    }
+
+    void TearDown() override
+    {
+      ConsoleLogger::reset_priorities();
+      ConsoleLogger::set_rate_limit( 3 );
+    }
+};
+
+TEST_F( ConsoleLoggerTest, AppendedCategoriesHaveIndependentPrioritiesAndFiltering )
 {
   const int categories[] = {
     NOM_LOG_CATEGORY_GAME,
@@ -104,7 +125,7 @@ TEST( ConsoleLoggerTest, AppendedCategoriesHaveIndependentPrioritiesAndFiltering
   ConsoleLogger::reset_priorities();
 }
 
-TEST( ConsoleLoggerTest, DefaultPriorities )
+TEST_F( ConsoleLoggerTest, DefaultPriorities )
 {
   EXPECT_EQ( ConsoleLogger::priority( NOM_LOG_CATEGORY_APPLICATION ),
              NOM_LOG_PRIORITY_INFO );
@@ -117,7 +138,7 @@ TEST( ConsoleLoggerTest, DefaultPriorities )
              NOM_LOG_PRIORITY_CRITICAL );
 }
 
-TEST( ConsoleLoggerTest, SetPriorityAndReset )
+TEST_F( ConsoleLoggerTest, SetPriorityAndReset )
 {
   ConsoleLogger::set_priority( NOM_LOG_CATEGORY_SYSTEM,
                                   NOM_LOG_PRIORITY_DEBUG );
@@ -129,7 +150,7 @@ TEST( ConsoleLoggerTest, SetPriorityAndReset )
              NOM_LOG_PRIORITY_CRITICAL );
 }
 
-TEST( ConsoleLoggerTest, SetAllPriorities )
+TEST_F( ConsoleLoggerTest, SetAllPriorities )
 {
   ConsoleLogger::set_all_priorities( NOM_LOG_PRIORITY_VERBOSE );
   EXPECT_EQ( ConsoleLogger::priority( NOM_LOG_CATEGORY_SYSTEM ),
@@ -139,7 +160,7 @@ TEST( ConsoleLoggerTest, SetAllPriorities )
   ConsoleLogger::reset_priorities();
 }
 
-TEST( ConsoleLoggerTest, PrefixedMessage )
+TEST_F( ConsoleLoggerTest, PrefixedMessage )
 {
   std::ostringstream buffer;
 
@@ -152,7 +173,7 @@ TEST( ConsoleLoggerTest, PrefixedMessage )
   EXPECT_EQ( buffer.str(), "INFO: hello world\n" );
 }
 
-TEST( ConsoleLoggerTest, FilteredPriority )
+TEST_F( ConsoleLoggerTest, FilteredPriority )
 {
   std::ostringstream buffer;
 
@@ -170,7 +191,7 @@ TEST( ConsoleLoggerTest, FilteredPriority )
   ConsoleLogger::reset_priorities();
 }
 
-TEST( ConsoleLoggerTest, Uint8Write )
+TEST_F( ConsoleLoggerTest, Uint8Write )
 {
   std::ostringstream buffer;
 
@@ -181,6 +202,118 @@ TEST( ConsoleLoggerTest, Uint8Write )
   }
 
   EXPECT_EQ( buffer.str(), "INFO: 42\n" );
+}
+
+TEST_F( ConsoleLoggerTest, CapIsSharedAcrossCategoriesAndStreams )
+{
+  ConsoleLogger::set_all_priorities( NOM_LOG_PRIORITY_VERBOSE );
+  std::ostringstream first;
+  std::ostringstream second;
+  for( int idx = 0; idx < 6; ++idx ) {
+    ConsoleLogger logger( idx % 2 ? first : second,
+                          idx % 2 ? NOM_LOG_CATEGORY_SYSTEM : NOM,
+                          NOM_LOG_PRIORITY_WARN );
+    logger.write( idx );
+  }
+  EXPECT_EQ( first.str(), "WARN: 1\n" );
+  EXPECT_EQ( second.str(), "WARN: 0\nWARN: 2\n" );
+}
+
+TEST_F( ConsoleLoggerTest, ErrorsAndCriticalBypassWithoutConsumingAllowance )
+{
+  ConsoleLogger::set_all_priorities( NOM_LOG_PRIORITY_VERBOSE );
+  std::ostringstream buffer;
+  const LogPriority priorities[] = {
+    NOM_LOG_PRIORITY_ERROR, NOM_LOG_PRIORITY_CRITICAL,
+    NOM_LOG_PRIORITY_VERBOSE, NOM_LOG_PRIORITY_DEBUG, NOM_LOG_PRIORITY_INFO,
+    NOM_LOG_PRIORITY_WARN, NOM_LOG_PRIORITY_ERROR, NOM_LOG_PRIORITY_CRITICAL
+  };
+  for( auto priority : priorities ) {
+    ConsoleLogger logger( buffer, NOM, priority );
+    logger.write( "message" );
+  }
+  EXPECT_EQ( buffer.str(),
+             "ERROR: message\nCRITICAL: message\nVERBOSE: message\n"
+             "DEBUG: message\nINFO: message\nERROR: message\nCRITICAL: message\n" );
+}
+
+TEST_F( ConsoleLoggerTest, EmptyAndFilteredMessagesDoNotConsumeAllowance )
+{
+  std::ostringstream buffer;
+  for( int idx = 0; idx < 4; ++idx ) {
+    ConsoleLogger empty( buffer, NOM, NOM_LOG_PRIORITY_INFO );
+    ConsoleLogger filtered( buffer, NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_INFO );
+    filtered.write( "filtered" );
+  }
+  for( int idx = 0; idx < 4; ++idx ) {
+    ConsoleLogger logger( buffer, NOM, NOM_LOG_PRIORITY_INFO );
+    logger.write( idx );
+  }
+  EXPECT_EQ( buffer.str(), "INFO: 0\nINFO: 1\nINFO: 2\n" );
+}
+
+TEST_F( ConsoleLoggerTest, ConfigurableCapAndDisablingResetHistory )
+{
+  std::ostringstream buffer;
+  for( std::size_t cap : { 1u, 5u, 0u, 2u } ) {
+    ConsoleLogger::set_rate_limit( cap );
+    EXPECT_EQ( ConsoleLogger::rate_limit(), cap );
+    buffer.str( "" );
+    for( int idx = 0; idx < 7; ++idx ) {
+      ConsoleLogger logger( buffer, NOM, NOM_LOG_PRIORITY_INFO );
+      logger.write( "message" );
+    }
+    std::string expected;
+    for( std::size_t idx = 0; idx < ( cap ? cap : 7 ); ++idx ) {
+      expected += "INFO: message\n";
+    }
+    EXPECT_EQ( buffer.str(), expected );
+  }
+}
+
+
+TEST_F( ConsoleLoggerTest, ConcurrentMessagesShareOneCap )
+{
+  ConsoleLogger::set_rate_limit( 3 );
+  std::atomic<int> emitted{ 0 };
+  std::vector<std::thread> threads;
+  for( int idx = 0; idx < 12; ++idx ) {
+    threads.emplace_back( [&emitted] {
+      std::ostringstream buffer;
+      {
+        ConsoleLogger logger( buffer, NOM, NOM_LOG_PRIORITY_INFO );
+        logger.write( "message" );
+      }
+      if( !buffer.str().empty() ) {
+        ++emitted;
+      }
+    } );
+  }
+  for( auto& thread : threads ) {
+    thread.join();
+  }
+  EXPECT_EQ( emitted.load(), 3 );
+}
+
+TEST( LogRateLimiterTest, RollingMinuteExpiresMessagesIndividually )
+{
+  priv::LogRateLimiter limiter;
+  const priv::LogRateLimiter::Clock::time_point start{};
+  using namespace std::chrono;
+  EXPECT_TRUE( limiter.allow( start ) );
+  EXPECT_TRUE( limiter.allow( start + seconds( 10 ) ) );
+  EXPECT_TRUE( limiter.allow( start + seconds( 20 ) ) );
+  EXPECT_FALSE( limiter.allow( start + seconds( 59 ) + milliseconds( 999 ) ) );
+  EXPECT_TRUE( limiter.allow( start + seconds( 60 ) ) );
+  EXPECT_FALSE( limiter.allow( start + seconds( 60 ) ) );
+  EXPECT_FALSE( limiter.allow( start + seconds( 69 ) + milliseconds( 999 ) ) );
+  EXPECT_TRUE( limiter.allow( start + seconds( 70 ) ) );
+  EXPECT_TRUE( limiter.allow( start + seconds( 80 ) ) );
+  EXPECT_FALSE( limiter.allow( start + seconds( 80 ) ) );
+  EXPECT_TRUE( limiter.allow( start + minutes( 5 ) ) );
+  EXPECT_TRUE( limiter.allow( start + minutes( 5 ) ) );
+  EXPECT_TRUE( limiter.allow( start + minutes( 5 ) ) );
+  EXPECT_FALSE( limiter.allow( start + minutes( 5 ) ) );
 }
 
 int main( int argc, char** argv )

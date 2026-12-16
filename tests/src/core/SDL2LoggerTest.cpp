@@ -308,6 +308,102 @@ TEST( SDL2LoggerTest, CustomLogOutputFunction )
   NOM_LOG_CRIT(cat, out);
 }
 
+TEST( SDL2LoggerTest, ConsoleCallbackSharesCapWithConsoleLogger )
+{
+  SDL2Logger::initialize();
+  SDL_LogOutputFunction previous_callback;
+  void* previous_data = nullptr;
+  SDL_LogGetOutputFunction( &previous_callback, &previous_data );
+  SDL_LogSetOutputFunction( nom::priv::log_message, nullptr );
+  SDL2Logger::set_logging_priorities( NOM_LOG_PRIORITY_VERBOSE );
+  ConsoleLogger::set_all_priorities( NOM_LOG_PRIORITY_VERBOSE );
+  SDL2Logger::set_rate_limit( 2 );
+  EXPECT_EQ( ConsoleLogger::rate_limit(), 2u );
+
+  ::testing::internal::CaptureStdout();
+  {
+    SDL2Logger empty( NOM, NOM_LOG_PRIORITY_INFO );
+  }
+  SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_CRITICAL );
+  {
+    SDL2Logger filtered( NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_INFO );
+    filtered.write( "filtered" );
+  }
+  ConsoleLogger::message( NOM, NOM_LOG_PRIORITY_INFO, "console accepted" );
+  {
+    SDL2Logger logger( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_WARN );
+    logger.write( "SDL accepted" );
+  }
+  {
+    SDL2Logger logger( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG );
+    logger.write( "SDL suppressed" );
+  }
+  ConsoleLogger::message( NOM, NOM_LOG_PRIORITY_WARN, "console suppressed" );
+  {
+    SDL2Logger logger( NOM, NOM_LOG_PRIORITY_ERROR );
+    logger.write( "SDL error" );
+  }
+  {
+    SDL2Logger logger( NOM, NOM_LOG_PRIORITY_CRITICAL );
+    logger.write( "SDL critical" );
+  }
+  const auto output = ::testing::internal::GetCapturedStdout();
+  EXPECT_NE( output.find( "console accepted" ), std::string::npos );
+  EXPECT_NE( output.find( "SDL accepted" ), std::string::npos );
+  EXPECT_NE( output.find( "SDL error" ), std::string::npos );
+  EXPECT_NE( output.find( "SDL critical" ), std::string::npos );
+  EXPECT_EQ( output.find( "suppressed" ), std::string::npos );
+  EXPECT_EQ( output.find( "filtered" ), std::string::npos );
+
+  ConsoleLogger::set_rate_limit( 3 );
+  EXPECT_EQ( SDL2Logger::rate_limit(), 3u );
+  ConsoleLogger::reset_priorities();
+  SDL_LogSetOutputFunction( previous_callback, previous_data );
+}
+
+TEST( SDL2LoggerTest, CustomCallbackReceivesMessagesAfterConsoleCapIsExhausted )
+{
+  SDL2Logger::initialize();
+  SDL_LogOutputFunction previous_callback;
+  void* previous_data = nullptr;
+  SDL_LogGetOutputFunction( &previous_callback, &previous_data );
+  SDL_LogSetOutputFunction( log_message, nullptr );
+  SDL2Logger::set_logging_priorities( NOM_LOG_PRIORITY_VERBOSE );
+  ConsoleLogger::set_rate_limit( 1 );
+  ConsoleLogger::set_all_priorities( NOM_LOG_PRIORITY_VERBOSE );
+
+  ::testing::internal::CaptureStdout();
+  ConsoleLogger::message( NOM, NOM_LOG_PRIORITY_INFO, "allowance used" );
+  for( int idx = 0; idx < 3; ++idx ) {
+    SDL2Logger logger( NOM, NOM_LOG_PRIORITY_INFO );
+    logger.write( idx );
+  }
+  const auto output = ::testing::internal::GetCapturedStdout();
+  EXPECT_NE( output.find( "INFO: 0" ), std::string::npos );
+  EXPECT_NE( output.find( "INFO: 1" ), std::string::npos );
+  EXPECT_NE( output.find( "INFO: 2" ), std::string::npos );
+
+  ConsoleLogger::set_rate_limit( 3 );
+  ConsoleLogger::reset_priorities();
+  SDL_LogSetOutputFunction( previous_callback, previous_data );
+}
+
+TEST( SDL2LoggerTest, TraceMacrosAndStaticMessagesShareAllowance )
+{
+  ConsoleLogger::set_all_priorities( NOM_LOG_PRIORITY_VERBOSE );
+  ConsoleLogger::set_rate_limit( 1 );
+  ::testing::internal::CaptureStdout();
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG );
+  ConsoleLogger::message( NOM, NOM_LOG_PRIORITY_INFO, "suppressed" );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_ERROR );
+  const auto output = ::testing::internal::GetCapturedStdout();
+  EXPECT_NE( output.find( "DEBUG:" ), std::string::npos );
+  EXPECT_NE( output.find( "ERROR:" ), std::string::npos );
+  EXPECT_EQ( output.find( "suppressed" ), std::string::npos );
+  ConsoleLogger::reset_priorities();
+  ConsoleLogger::set_rate_limit( 3 );
+}
+
 int main( int argc, char** argv )
 {
   ::testing::InitGoogleTest( &argc, argv );

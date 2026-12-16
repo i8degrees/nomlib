@@ -2,6 +2,10 @@
 
 ## Unreleased ##
 
+* Fixed a shutdown crash with verbose logging, including in
+  `nom_state_transition`. Console rate limiting remains available to traces
+  emitted by global destructors.
+
 * Limited console logging, including traces through WARN, to three messages
   per rolling minute across categories and console backends. ERROR and
   CRITICAL bypass the cap. Configure it with `ConsoleLogger::set_rate_limit`

@@ -32,6 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <atomic>
 #include <thread>
 #include <vector>
+#include <cstdlib>
 
 #include "../../../src/core/LogRateLimiter.hpp"
 
@@ -72,6 +73,34 @@ static_assert( NOM_LOG_CATEGORY_GAME == 48, "GAME category follows the historica
 static_assert( NOM_LOG_CATEGORY_TRACE_GRAPHICS == 49, "TRACE_GRAPHICS category follows GAME" );
 static_assert( NOM_LOG_CATEGORY_GRAPHICS == 50, "GRAPHICS is the final built-in category" );
 static_assert( NOM_LOG_CATEGORY_COUNT == 51, "category count bounds all built-in categories" );
+
+struct ShutdownLogger
+{
+  ~ShutdownLogger()
+  {
+    ConsoleLogger::set_rate_limit( 1 );
+    std::ostringstream buffer;
+    {
+      ConsoleLogger logger( buffer, NOM, NOM_LOG_PRIORITY_INFO );
+      logger.write( "shutdown message" );
+    }
+    if( buffer.str() != "INFO: shutdown message\n" ) {
+      std::abort();
+    }
+  }
+};
+
+ShutdownLogger shutdown_logger;
+
+TEST( ConsoleLoggerShutdownDeathTest, LoggingOutlivesStaticDestruction )
+{
+  ::testing::FLAGS_gtest_death_test_style = "threadsafe";
+  EXPECT_EXIT( {
+    ConsoleLogger::set_rate_limit( 3 );
+    ConsoleLogger::set_priority( NOM, NOM_LOG_PRIORITY_INFO );
+    std::exit( 0 );
+  }, ::testing::ExitedWithCode( 0 ), "" );
+}
 
 class ConsoleLoggerTest: public ::testing::Test
 {

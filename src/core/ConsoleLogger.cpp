@@ -89,8 +89,10 @@ struct ConsoleRateLimit
 
 static ConsoleRateLimit& console_rate_limit()
 {
-  static ConsoleRateLimit state;
-  return state;
+  // Global destructors can log after function-local statics are destroyed.
+  // Keep the shared limiter alive until the process releases its memory.
+  static ConsoleRateLimit* const state = new ConsoleRateLimit;
+  return *state;
 }
 
 bool allow_console_message( LogPriority priority )

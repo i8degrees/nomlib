@@ -40,6 +40,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // Private headers
 #include "nomlib/core/IObject.hpp"
 #include "nomlib/system/File.hpp"
+#include "nomlib/version.hpp"
 
 // Private headers (SystemColors)
 #include "nomlib/core/unique_ptr.hpp"
@@ -169,10 +170,24 @@ namespace {
 
 bool init_cmdline( int argc, char* argv[] )
 {
+  std::string build_type = "DYNAMIC";
+  std::string postfix = "RELEASE";
+#if !defined(NDEBUG)
+  postfix = "DEBUG";
+#endif
+
+// See `src/core/CMakeLists.txt` for origin of this definition
+#if defined(NOM_STATIC_DEFINE)
+  build_type = "STATIC";
+#endif
+
   for( int idx = 1; idx < argc; ++idx ) {
     const char* value = nullptr;
 
-    if( std::strcmp( argv[idx], "--priority" ) == 0 ) {
+    if( std::strcmp( argv[idx], "--help" ) == 0 ) {
+      // Preliminary
+      exit(0);
+    } else if( std::strcmp( argv[idx], "--priority" ) == 0 ) {
       if( idx + 1 >= argc ) {
         std::cerr << "--priority requires VERBOSE, DEBUG, INFO, WARN, ERROR, "
                      "or CRITICAL\n";
@@ -181,6 +196,14 @@ bool init_cmdline( int argc, char* argv[] )
       value = argv[++idx];
     } else if( std::strncmp( argv[idx], "--priority=", 11 ) == 0 ) {
       value = argv[idx] + 11;
+    } else if( std::strcmp( argv[idx], "--version" ) == 0 ) {
+      std::string build_version = nom::NOM_VERSION.version_string();
+      std::string build_vcs = nom::revision();
+      std::string build_type_str = postfix + "|" + build_type;
+
+      std::cout << "nomlib " << "v" << build_version << " git #" << build_vcs
+        << " " << build_type_str << "\n";
+      exit(0);
     }
 
     if( value == nullptr ) {

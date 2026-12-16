@@ -296,6 +296,7 @@ int main( int argc, char* argv[] )
   atexit( nom::quit );
 
   App app;
+  app.on_init();
   app.Run();
 
   return NOM_EXIT_SUCCESS;

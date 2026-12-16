@@ -99,6 +99,10 @@ class App: public nom::SDLApp
       {
         return false;
       }
+      this->set_show_fps(false);
+
+      this->window.set_window_title( APP_NAME + " - " + 
+          "Use your arrow keys to change mouse cursor" );
 
       if( this->window.set_window_icon( RESOURCE_ICON ) == false )
       {
@@ -149,7 +153,7 @@ class App: public nom::SDLApp
           }
           else
           {
-            this->window.set_window_title( APP_NAME + " [" + std::to_string(this->window.window_id()) + "]" + " - " + "Display" + ' ' + std::to_string ( this->window.window_display_id() ) );
+            this->window.set_window_title( APP_NAME + " - " + "Use your arrow keys to change mouse cursor" );
           }
 
           this->update.restart();
@@ -195,6 +199,19 @@ class App: public nom::SDLApp
         // own event handler for this.
         case SDLK_ESCAPE:
         case SDLK_q: this->on_app_quit( ev ); break;
+
+        case SDLK_BACKSLASH:
+        {
+          if ( this->toggle_fps() )
+          {
+            // Stub for doing something cool here
+          }
+          else
+          {
+            // Stub for doing something cool here
+          }
+          break;
+        }
 
         // Toggle mouse state tracking
         case SDLK_s:

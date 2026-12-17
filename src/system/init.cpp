@@ -226,10 +226,12 @@ void print_help( std::ostream& out )
          "      --version              Show version information and exit successfully.\n"
          "      --priority LEVEL       Set all logging categories to LEVEL.\n"
          "      --priority=LEVEL       Set all logging categories to LEVEL.\n"
+         "                             LEVEL: VERBOSE, DEBUG, INFO, WARN, ERROR, CRITICAL.\n"
+         "\n"
          "      --ratelimit SECONDS    Set the logging window to 1-999 seconds.\n"
          "      --ratelimit=SECONDS    Set the logging window to 1-999 seconds.\n"
-         "                             LEVEL: VERBOSE, DEBUG, INFO, WARN, ERROR, CRITICAL.\n"
-         "Unknown arguments are left to the application.\n";
+         "\n"
+         "(Unknown arguments are left to the application.)\n";
 }
 
 struct ParsedCommandLine

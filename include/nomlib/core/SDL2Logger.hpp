@@ -31,6 +31,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "export.hpp"
 #include <cstddef>
+#include <chrono>
 #include <sstream>
 #include <string>
 
@@ -85,13 +86,20 @@ class NOM_EXPORT SDL2Logger
     /// \see NOM_LOG_CATEGORY enumeration.
     static void initialize();
 
-    /// \brief Configure the shared console cap per rolling minute (default 3).
+    /// \brief Configure the shared console cap per rolling window (default 3).
     /// \remarks Same setting as ConsoleLogger::set_rate_limit, including traces.
     /// Zero disables limiting. Custom SDL output callbacks own their policy.
-    static void set_rate_limit( std::size_t messages_per_minute );
+    static void set_rate_limit( std::size_t messages_per_window );
 
-    /// \brief Get the shared console cap per minute, or zero when disabled.
+    /// \brief Get the shared console cap per window, or zero when disabled.
     static std::size_t rate_limit();
+
+    /// \brief Configure the shared rolling rate-limit window.
+    /// The window must be positive. Changing it clears recent message history.
+    static void set_rate_limit_window( std::chrono::seconds window );
+
+    /// \brief Get the shared rolling rate-limit window.
+    static std::chrono::seconds rate_limit_window();
 
     /// \brief Default constructor; initialize the log category to NOM and
     /// the log priority to LogPriority::NOM_LOG_PRIORITY_INFO.

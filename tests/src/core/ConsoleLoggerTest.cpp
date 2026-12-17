@@ -345,6 +345,28 @@ TEST( LogRateLimiterTest, RollingMinuteExpiresMessagesIndividually )
   EXPECT_FALSE( limiter.allow( start + minutes( 5 ) ) );
 }
 
+TEST( LogRateLimiterTest, ConfigurableRollingWindow )
+{
+  using namespace std::chrono;
+  priv::LogRateLimiter limiter( 1, seconds( 10 ) );
+  const priv::LogRateLimiter::Clock::time_point start{};
+  EXPECT_EQ( seconds( 10 ), limiter.window() );
+  EXPECT_TRUE( limiter.allow( start ) );
+  EXPECT_FALSE( limiter.allow( start + seconds( 9 ) ) );
+  EXPECT_TRUE( limiter.allow( start + seconds( 10 ) ) );
+
+  limiter.set_window( seconds( 1 ) );
+  EXPECT_EQ( seconds( 1 ), limiter.window() );
+  EXPECT_TRUE( limiter.allow( start + seconds( 10 ) ) );
+  EXPECT_FALSE( limiter.allow( start + seconds( 10 ) + milliseconds( 999 ) ) );
+  EXPECT_TRUE( limiter.allow( start + seconds( 11 ) ) );
+
+  limiter.set_window( seconds( 999 ) );
+  EXPECT_TRUE( limiter.allow( start ) );
+  EXPECT_FALSE( limiter.allow( start + seconds( 998 ) + milliseconds( 999 ) ) );
+  EXPECT_TRUE( limiter.allow( start + seconds( 999 ) ) );
+}
+
 int main( int argc, char** argv )
 {
   ::testing::InitGoogleTest( &argc, argv );

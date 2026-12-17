@@ -197,14 +197,17 @@ const std::string UnixFile::resource_path(const std::string& identifier)
 const std::string UnixFile::user_documents_path()
 {
   Path p;
-  // missing
-  auto HOME = this->env("XDG_DOCUMENTS_HOME");
-  if(compare_string_insensitive(HOME, "") != 0) {
-    HOME = this->env("HOME");
-    return HOME + p.native() + "Documents";
+  const auto xdg_documents = this->env( "XDG_DOCUMENTS_DIR" );
+  if( !xdg_documents.empty() ) {
+    return xdg_documents;
   }
 
-  return HOME;
+  const auto home = this->env( "HOME" );
+  if( home.empty() ) {
+    return "";
+  }
+
+  return home + p.native() + "Documents";
 }
 
 const std::string UnixFile::user_app_support_path()

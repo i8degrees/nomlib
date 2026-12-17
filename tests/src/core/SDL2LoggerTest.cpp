@@ -319,6 +319,8 @@ TEST( SDL2LoggerTest, ConsoleCallbackSharesCapWithConsoleLogger )
   ConsoleLogger::set_all_priorities( NOM_LOG_PRIORITY_VERBOSE );
   SDL2Logger::set_rate_limit( 2 );
   EXPECT_EQ( ConsoleLogger::rate_limit(), 2u );
+  SDL2Logger::set_rate_limit_window( std::chrono::seconds( 999 ) );
+  EXPECT_EQ( std::chrono::seconds( 999 ), ConsoleLogger::rate_limit_window() );
 
   ::testing::internal::CaptureStdout();
   {
@@ -356,6 +358,8 @@ TEST( SDL2LoggerTest, ConsoleCallbackSharesCapWithConsoleLogger )
   EXPECT_EQ( output.find( "filtered" ), std::string::npos );
 
   ConsoleLogger::set_rate_limit( 3 );
+  ConsoleLogger::set_rate_limit_window( std::chrono::seconds( 60 ) );
+  EXPECT_EQ( std::chrono::seconds( 60 ), SDL2Logger::rate_limit_window() );
   EXPECT_EQ( SDL2Logger::rate_limit(), 3u );
   ConsoleLogger::reset_priorities();
   SDL_LogSetOutputFunction( previous_callback, previous_data );

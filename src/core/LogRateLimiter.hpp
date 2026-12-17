@@ -10,13 +10,18 @@
 namespace nom {
 namespace priv {
 
-// Stores only the most recent accepted messages, using a rolling minute.
+// Stores accepted message times for a configurable rolling window.
 class LogRateLimiter
 {
   public:
     using Clock = std::chrono::steady_clock;
 
-    explicit LogRateLimiter( std::size_t limit = 3 ) : timestamps_( limit ) {}
+    explicit LogRateLimiter( std::size_t limit = 3,
+                             std::chrono::seconds window = std::chrono::minutes( 1 ) ) :
+      timestamps_( limit ),
+      window_( window )
+    {
+    }
 
     void set_limit( std::size_t limit )
     {
@@ -27,13 +32,22 @@ class LogRateLimiter
 
     std::size_t limit() const { return this->timestamps_.size(); }
 
+    void set_window( std::chrono::seconds window )
+    {
+      this->window_ = window;
+      this->next_ = 0;
+      this->count_ = 0;
+    }
+
+    std::chrono::seconds window() const { return this->window_; }
+
     bool allow( Clock::time_point now )
     {
       if( this->timestamps_.empty() ) {
         return true;
       }
       if( this->count_ == this->limit() &&
-          now - this->timestamps_[this->next_] < std::chrono::minutes( 1 ) ) {
+          now - this->timestamps_[this->next_] < this->window_ ) {
         return false;
       }
       this->timestamps_[this->next_] = now;
@@ -46,6 +60,7 @@ class LogRateLimiter
 
   private:
     std::vector<Clock::time_point> timestamps_;
+    std::chrono::seconds window_;
     std::size_t next_ = 0;
     std::size_t count_ = 0;
 };

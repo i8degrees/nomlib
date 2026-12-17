@@ -118,7 +118,9 @@ NOM_EXPORT InitResult parse_command_line( int argc, char* argv[],
 ///
 /// `--priority LEVEL` and `--priority=LEVEL` set every logging category to
 /// LEVEL. Accepted values are VERBOSE, DEBUG, INFO, WARN, ERROR, and
-/// CRITICAL, case-insensitively. Invalid or missing values return Error.
+/// CRITICAL, case-insensitively. `--ratelimit SECONDS` and
+/// `--ratelimit=SECONDS` set the shared console rate-limit window to 1-999
+/// seconds. Invalid or missing values return Error.
 NOM_EXPORT InitResult init( int argc, char* argv[], std::ostream& out,
                             std::ostream& err );
 

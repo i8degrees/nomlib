@@ -34,6 +34,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "nomlib/core/ConsoleOutput.hpp"
 #include "nomlib/core/LogTypes.hpp"
 
+#include <chrono>
 #include <cstddef>
 #include <sstream>
 #include <string>
@@ -71,16 +72,23 @@ class NOM_EXPORT ConsoleLogger: public ConsoleOutput
     /// \brief Restore the default logging priorities of all categories.
     static void reset_priorities();
 
-    /// \brief Set the shared console cap per rolling minute (default 3).
+    /// \brief Set the shared console message cap per rolling window (default 3).
     ///
     /// \remarks Applies across categories, streams, and both console backends,
     /// including traces at WARN or lower. ERROR and CRITICAL bypass the cap.
     /// Zero disables limiting. Setting the cap clears the recent history.
     /// Configuration and message admission are thread-safe.
-    static void set_rate_limit( std::size_t messages_per_minute );
+    static void set_rate_limit( std::size_t messages_per_window );
 
-    /// \brief Get the shared console cap per minute, or zero when disabled.
+    /// \brief Get the shared console cap per window, or zero when disabled.
     static std::size_t rate_limit();
+
+    /// \brief Set the shared rolling rate-limit window (default 60 seconds).
+    /// The window must be positive. Changing it clears recent message history.
+    static void set_rate_limit_window( std::chrono::seconds window );
+
+    /// \brief Get the shared rolling rate-limit window.
+    static std::chrono::seconds rate_limit_window();
 
     /// \brief Log one message with a category and priority.
     static void message( int cat, LogPriority prio, const char* text );

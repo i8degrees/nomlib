@@ -142,11 +142,11 @@ void ConsoleLogger::reset_priorities()
   priv::category_priorities().reset();
 }
 
-void ConsoleLogger::set_rate_limit( std::size_t messages_per_minute )
+void ConsoleLogger::set_rate_limit( std::size_t messages_per_window )
 {
   auto& state = priv::console_rate_limit();
   std::lock_guard<std::mutex> lock( state.mutex );
-  state.limiter.set_limit( messages_per_minute );
+  state.limiter.set_limit( messages_per_window );
 }
 
 std::size_t ConsoleLogger::rate_limit()
@@ -154,6 +154,20 @@ std::size_t ConsoleLogger::rate_limit()
   auto& state = priv::console_rate_limit();
   std::lock_guard<std::mutex> lock( state.mutex );
   return state.limiter.limit();
+}
+
+void ConsoleLogger::set_rate_limit_window( std::chrono::seconds window )
+{
+  auto& state = priv::console_rate_limit();
+  std::lock_guard<std::mutex> lock( state.mutex );
+  state.limiter.set_window( window );
+}
+
+std::chrono::seconds ConsoleLogger::rate_limit_window()
+{
+  auto& state = priv::console_rate_limit();
+  std::lock_guard<std::mutex> lock( state.mutex );
+  return state.limiter.window();
 }
 
 // Static

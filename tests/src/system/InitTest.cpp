@@ -1,3 +1,4 @@
+#include <chrono>
 #include <nomlib/system/init.hpp>
 
 #include <gtest/gtest.h>
@@ -43,15 +44,24 @@ InitCall call_options( const std::vector<std::string>& arguments,
 class InitTest: public ::testing::Test
 {
   protected:
-    void SetUp() override { nom::ConsoleLogger::reset_priorities(); }
-    void TearDown() override { nom::ConsoleLogger::reset_priorities(); }
+    void SetUp() override
+    {
+      nom::ConsoleLogger::reset_priorities();
+      nom::ConsoleLogger::set_rate_limit_window( std::chrono::minutes( 1 ) );
+    }
+
+    void TearDown() override
+    {
+      nom::ConsoleLogger::reset_priorities();
+      nom::ConsoleLogger::set_rate_limit_window( std::chrono::minutes( 1 ) );
+    }
 };
 
 TEST_F(InitTest, HelpAndVersionReturnWithoutChangingDirectoryOrPriorities)
 {
   const auto working_directory = nom::filesystem::current_path();
   for( const auto& option : { "--help", "-h", "--version" } ) {
-    const auto call = call_options( { "--priority=DEBUG", option }, nom::init );
+    const auto call = call_options( { "--priority=DEBUG", "--ratelimit=12", option }, nom::init );
     const bool version = std::string( option ) == "--version";
     EXPECT_EQ( version ? nom::InitResult::Version : nom::InitResult::Help,
                call.result );
@@ -61,6 +71,7 @@ TEST_F(InitTest, HelpAndVersionReturnWithoutChangingDirectoryOrPriorities)
     EXPECT_EQ( working_directory.native(), nom::filesystem::current_path().native() );
     EXPECT_EQ( nom::NOM_LOG_PRIORITY_CRITICAL,
                nom::ConsoleLogger::priority( NOM_LOG_CATEGORY_SYSTEM ) );
+    EXPECT_EQ( std::chrono::seconds( 60 ), nom::ConsoleLogger::rate_limit_window() );
   }
 }
 
@@ -118,7 +129,7 @@ TEST_F(InitTest, UnknownArgumentsAndEndOfOptionsRemainForApplication)
   EXPECT_EQ( nom::InitResult::Help,
              call_options( { "--application-option", "--help" } ).result );
   EXPECT_EQ( nom::InitResult::Ready,
-             call_options( { "--", "--help", "--priority=bad" } ).result );
+             call_options( { "--", "--help", "--priority=bad", "--ratelimit=bad" } ).result );
 }
 
 TEST_F(InitTest, RepeatedPriorityOptionsUseTheLastValue)
@@ -129,6 +140,74 @@ TEST_F(InitTest, RepeatedPriorityOptionsUseTheLastValue)
   EXPECT_EQ( nom::NOM_LOG_PRIORITY_ERROR,
              nom::ConsoleLogger::priority( NOM_LOG_CATEGORY_SYSTEM ) );
 }
+
+TEST_F(InitTest, RateLimitAcceptsOneTo999SecondsInBothForms)
+{
+  for( const auto& value : { std::string( "1" ), std::string( "999" ) } ) {
+    for( const auto& arguments : std::vector<std::vector<std::string>>{
+           { "--ratelimit", value }, { "--ratelimit=" + value } } ) {
+      const auto call = call_options( arguments );
+      EXPECT_EQ( nom::InitResult::Ready, call.result ) << value;
+      EXPECT_TRUE( call.err.empty() );
+      EXPECT_EQ( std::chrono::seconds( std::stoi( value ) ),
+                 nom::ConsoleLogger::rate_limit_window() );
+    }
+  }
+}
+
+TEST_F(InitTest, RateLimitRejectsMissingNonIntegerAndOutOfRangeValues)
+{
+  for( const auto& arguments : std::vector<std::vector<std::string>>{
+         { "--ratelimit" }, { "--ratelimit", "" }, { "--ratelimit=" },
+         { "--ratelimit", "0" }, { "--ratelimit=1000" },
+         { "--ratelimit", "-1" }, { "--ratelimit=1.5" },
+         { "--ratelimit=5s" }, { "--ratelimit=+5" }, { "--ratelimit= 5" },
+         { "--ratelimit=5 " }, { "--ratelimit=no" },
+         { "--ratelimit=999999999999999999999999999" },
+         { "--ratelimit", "--" } } ) {
+    const auto call = call_options( arguments );
+    EXPECT_EQ( nom::InitResult::Error, call.result );
+    EXPECT_FALSE( call.err.empty() );
+    EXPECT_EQ( std::chrono::minutes( 1 ),
+               nom::ConsoleLogger::rate_limit_window() );
+  }
+}
+
+TEST_F(InitTest, RepeatedRateLimitUsesLastValue)
+{
+  const auto call = call_options( { "--ratelimit=12", "--ratelimit", "45" } );
+  EXPECT_EQ( nom::InitResult::Ready, call.result );
+  EXPECT_EQ( std::chrono::seconds( 45 ),
+             nom::ConsoleLogger::rate_limit_window() );
+}
+
+TEST_F(InitTest, InvalidOptionsPreserveEarlierRateLimitAndPriority)
+{
+  nom::ConsoleLogger::set_rate_limit_window( std::chrono::seconds( 20 ) );
+  for( const auto& arguments : std::vector<std::vector<std::string>>{
+         { "--ratelimit=12", "--priority=DEBUG", "--ratelimit=1000" },
+         { "--ratelimit=12", "--priority=invalid" } } ) {
+    const auto call = call_options( arguments, nom::init );
+    EXPECT_EQ( nom::InitResult::Error, call.result );
+    EXPECT_EQ( std::chrono::seconds( 20 ), nom::ConsoleLogger::rate_limit_window() );
+    EXPECT_EQ( nom::NOM_LOG_PRIORITY_CRITICAL,
+               nom::ConsoleLogger::priority( NOM_LOG_CATEGORY_SYSTEM ) );
+  }
+}
+
+TEST_F(InitTest, InitAppliesRateLimitBeforeSubsystemInitialization)
+{
+  // A regular source file cannot serve as an executable's parent directory.
+  std::string executable = std::string( __FILE__ ) + "/init-test";
+  char option[] = "--ratelimit=37";
+  char* argv[] = { &executable[0], option };
+  std::ostringstream out;
+  std::ostringstream err;
+  EXPECT_EQ( nom::InitResult::Error, nom::init( 2, argv, out, err ) );
+  EXPECT_EQ( std::chrono::seconds( 37 ), nom::ConsoleLogger::rate_limit_window() );
+}
+
+
 
 } // namespace
 

@@ -241,7 +241,7 @@ void init_test(int argc, char** argv, const std::vector<TCLAP::Arg*>& add_args)
   {
     Path user_docs_path = fp.user_documents_path();
 
-    if( fp.exists( user_docs_path.path() ) == false )
+    if( user_docs_path.path().empty() )
     {
       NOM_LOG_ERR( NOM, "Could not determine the user's documents directory path." );
       NOM_LOG_ERR( NOM, "Please fix this issue before running these tests." );

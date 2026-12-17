@@ -133,14 +133,24 @@ void SDL2Logger::initialize()
   }
 }
 
-void SDL2Logger::set_rate_limit( std::size_t messages_per_minute )
+void SDL2Logger::set_rate_limit( std::size_t messages_per_window )
 {
-  ConsoleLogger::set_rate_limit( messages_per_minute );
+  ConsoleLogger::set_rate_limit( messages_per_window );
 }
 
 std::size_t SDL2Logger::rate_limit()
 {
   return ConsoleLogger::rate_limit();
+}
+
+void SDL2Logger::set_rate_limit_window( std::chrono::seconds window )
+{
+  ConsoleLogger::set_rate_limit_window( window );
+}
+
+std::chrono::seconds SDL2Logger::rate_limit_window()
+{
+  return ConsoleLogger::rate_limit_window();
 }
 
 SDL2Logger::SDL2Logger() :

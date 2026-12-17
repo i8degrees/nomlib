@@ -2,6 +2,15 @@
 
 ## Unreleased ##
 
+* Added `--ratelimit SECONDS` and `--ratelimit=SECONDS` to configure the
+  shared console-log rolling window from 1 to 999 seconds. The default is 60
+  seconds; the existing message cap is unchanged. Invalid values are rejected
+  before initialization.
+
+* Fixed visual-test output directory initialization on Unix. The Documents
+  path now honors `XDG_DOCUMENTS_DIR` and falls back to `$HOME/Documents`;
+  missing output directories are created by the test framework.
+
 * Fixed a shutdown crash with verbose logging, including in
   `nom_state_transition`. Console rate limiting remains available to traces
   emitted by global destructors.

@@ -192,6 +192,58 @@ TEST_F( JsonCppDeserializerTest, DeserializeObjectValues_EmptyObject )
 
   EXPECT_TRUE( o.object_type() );
   EXPECT_EQ( 0, o.size() );
+TEST_F( JsonCppDeserializerTest, DeserializePreservesObjectMemberOrder )
+{
+  const Value value = expected_in(
+    "{\"z\":0,\"a\":1,\"items\":[{\"y\":2,\"b\":3}]}" );
+
+  ASSERT_TRUE( value.object_type() );
+  EXPECT_EQ( (Value::Members{ "z", "a", "items" }),
+             value.ordered_member_names() );
+  EXPECT_EQ( (Value::Members{ "a", "items", "z" }), value.member_names() );
+  ASSERT_TRUE( value["items"][0].object_type() );
+  EXPECT_EQ( (Value::Members{ "y", "b" }),
+             value["items"][0].ordered_member_names() );
+  EXPECT_EQ( (Value::Members{ "b", "y" }),
+             value["items"][0].member_names() );
+}
+
+TEST_F( JsonCppDeserializerTest, DeserializeEmptyArray )
+{
+  const Value value = expected_in( "[]" );
+
+  EXPECT_TRUE( value.array_type() );
+  EXPECT_TRUE( value.empty() );
+}
+
+TEST_F( JsonCppDeserializerTest, MixedArrayPreservesPositionsAndEmptyTypes )
+{
+  const Value items = expected_in( R"([42,{},null,[],[false]])" );
+  ASSERT_TRUE( items.array_type() );
+  ASSERT_EQ( 5u, items.size() );
+  EXPECT_EQ( 42, items[0].get_int() );
+  EXPECT_TRUE( items[1].object_type() );
+  EXPECT_TRUE( items[1].empty() );
+  EXPECT_TRUE( items[2].null_type() );
+  EXPECT_TRUE( items[3].array_type() );
+  EXPECT_TRUE( items[3].empty() );
+  ASSERT_TRUE( items[4].array_type() );
+  EXPECT_TRUE( items[4][0].bool_type() );
+}
+
+TEST_F( JsonCppDeserializerTest, MutatingACopyPreservesOriginalOrder )
+{
+  const Value original = expected_in( R"({"z":1,"a":2,"m":3})" );
+  ASSERT_TRUE( original.object_type() );
+  Value edited;
+  edited = original;
+  edited["m"] = 4;
+  edited.erase( "a" );
+  edited["a"] = 5;
+  EXPECT_EQ( (Value::Members{ "z", "m", "a" }), edited.ordered_member_names() );
+  EXPECT_EQ( (Value::Members{ "z", "a", "m" }), original.ordered_member_names() );
+  edited.clear();
+  EXPECT_TRUE( edited.ordered_member_names().empty() );
 }
 
 TEST_F( JsonCppDeserializerTest, DeserializeObjectValues_NullValue )

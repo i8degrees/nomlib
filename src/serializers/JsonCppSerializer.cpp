@@ -33,7 +33,53 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Private headers (third-party)
 #include "json/json.h"
+
 namespace nom {
+
+bool JsonCppSerializer::write_human_inline_value( std::ostream& output,
+                                                  const Value& value,
+                                                  const std::string& indent ) const
+{
+  const bool object = value.object_type();
+  if( !object && !value.array_type() )
+  {
+    Json::Value scalar;
+    if( !this->write_value( value, scalar ) ) return false;
+    Json::FastWriter writer;
+    writer.omitEndingLineFeed();
+    output << writer.write( scalar );
+    return true;
+  }
+
+  output << ( object ? '{' : '[' );
+  if( !value.empty() )
+  {
+    const std::string child_indent = indent + JSONCPP_INDENTION_LEVEL;
+    const char* separator = "\n";
+    if( object )
+    {
+      for( const std::string& key : value.ordered_member_names() )
+      {
+        output << separator << child_indent
+               << Json::valueToQuotedString( key.c_str() ) << ": ";
+        if( !this->write_human_inline_value( output, value[key], child_indent ) ) return false;
+        separator = ",\n";
+      }
+    }
+    else
+    {
+      for( const Value& element : value )
+      {
+        output << separator << child_indent;
+        if( !this->write_human_inline_value( output, element, child_indent ) ) return false;
+        separator = ",\n";
+      }
+    }
+    output << '\n' << indent;
+  }
+  output << ( object ? '}' : ']' );
+  return true;
+}
 
 JsonCppSerializer::JsonCppSerializer( void ) :
   options_{ SerializerOptions::HumanFriendly }
@@ -55,8 +101,19 @@ JsonCppSerializer::JsonCppSerializer( enum SerializerOptions options ) :
 std::string JsonCppSerializer::serialize  ( const Value& source )
 {
   std::stringstream os;
-  Json::Value buffer;
 
+  if( this->options_ == SerializerOptions::HumanInline )
+  {
+    if( !this->write_human_inline_value( os, source, "" ) )
+    {
+      NOM_LOG_ERR( NOM_LOG_CATEGORY_SYSTEM, "Could not serialize the source object." );
+      return "";
+    }
+    os << "\n";
+    return os.str();
+  }
+
+  Json::Value buffer;
   if( this->write( source, buffer ) == false )
   {
     NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not serialize the source object." );
@@ -81,7 +138,9 @@ bool JsonCppSerializer::save  ( const Value& source, const std::string& filename
 {
   std::ofstream fp;
 
-  fp.open( filename );
+  // HumanInline promises LF bytes even on platforms with text-mode translation.
+  fp.open( filename, this->options_ == SerializerOptions::HumanInline
+                     ? std::ios::out | std::ios::binary : std::ios::out );
 
   if ( ! fp.is_open() || ! fp.good() )
   {

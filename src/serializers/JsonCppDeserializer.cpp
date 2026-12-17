@@ -28,11 +28,15 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ******************************************************************************/
 #include "nomlib/serializers/JsonCppDeserializer.hpp"
 
+#include <algorithm>
+#include <vector>
+
 #include "nomlib/core/unique_ptr.hpp"
 #include "nomlib/core/strings.hpp"
 
 // Private headers (third-party)
 #include "json/json.h"
+
 namespace nom {
 
 JsonCppDeserializer::JsonCppDeserializer( void ) :
@@ -84,7 +88,7 @@ Value JsonCppDeserializer::deserialize  ( const std::string& source )
     return Value::null;
   }
 
-  // Transform Json::Value to nom::Value
+  // Transform Json::Value to nom::Value.
   if( this->read( buffer, output ) == false )
   {
     NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize the input source object." );
@@ -185,24 +189,7 @@ bool JsonCppDeserializer::read( const Json::Value& source, Value& dest ) const
     }
 
   }
-
-  // Copy our built nom::Value object tree to the specified destination object;
-  // we must always derive our top-level (parent) nom::Value object from either
-  // an array or object node type.
-  //
-  // Note that we use this top-level parent object to decide the type of hier-
-  // archy we need to start out with, either: a) JSON array(s) containing
-  // objects; b) JSON object(s) containing objects.
-  if( array.size() > 0 )
-  {
-    dest = objects;
-  }
-  else
-  {
-    dest = objects;
-  }
-
-  return true;
+  return this->read_value( source, dest );
 }
 
 bool JsonCppDeserializer::read_value( const Json::Value& object, Value& dest ) const
@@ -237,14 +224,6 @@ bool JsonCppDeserializer::read_value( const Json::Value& object, Value& dest ) c
     // NOM_DUMP( object.asBool() );
     dest = object.asBool();
   }
-  else if( object.isArray() )
-  {
-    // Special case -- must be handled by JsonCppDeserializer::read_array.
-  }
-  else if( object.isObject() )
-  {
-    // Special case -- must be handled by JsonCppDeserializer::read_object.
-  }
   else // Unknown type -- not handled
   {
     #if defined( NOM_DEBUG_JSONCPP_DESERIALIZER_VALUES )
@@ -263,218 +242,39 @@ bool JsonCppDeserializer::read_value( const Json::Value& object, Value& dest ) c
 
 bool JsonCppDeserializer::read_array( const Json::Value& object, Value& dest ) const
 {
-  // Array arr;
-  Value arr;
-
-  // NOM_DUMP( object.size() );
-  for( auto i = 0; i != object.size(); ++i )
+  Value( Value::ArrayValues ).swap( dest );
+  for( Json::ArrayIndex index = 0; index < object.size(); ++index )
   {
-    switch( object[i].type() )
+    if( !this->read( object[index], dest[static_cast<ArrayIndex>( index )] ) )
     {
-      default: // Unknown type???
-      {
-        #if defined( NOM_DEBUG_JSONCPP_DESERIALIZER_VALUES )
-          NOM_DUMP( object[i].type() );
-          // NOM_DUMP( member.key() );
-          NOM_DUMP( object[i] );
-        #endif
-
-        // TODO: Err handling
-        NOM_STUBBED( NOM );
-        return false;
-
-        break;
-      }
-
-      case Value::ValueType::Null:
-      case Value::ValueType::SignedInteger:
-      case Value::ValueType::UnsignedInteger:
-      case Value::ValueType::RealNumber:
-      case Value::ValueType::String:
-      case Value::ValueType::Boolean:
-      {
-        Value val;
-
-        if( this->read_value( object[i], val ) == false )
-        {
-          // TODO: Err handling
-          NOM_STUBBED( NOM );
-          return false;
-        }
-
-        arr.push_back( val );
-        break;
-      }
-
-      // TODO: verify that this works; (Resources/examples/json/inventory.json)
-      case Value::ValueType::ArrayValues:
-      {
-        // NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize values; an array cannot exist within another array." );
-        // return false;
-
-        Value val;
-
-        if( this->read_array( object[i], val ) == false )
-        {
-          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize values; invalid array???" );
-          return false;
-        }
-
-        arr.push_back( val );
-
-        break;
-      }
-
-      case Value::ValueType::ObjectValues: // [ { "key": [ { ... } ] } ]
-      {
-        Value val;
-        if( this->read_object( object[i], val ) == false )
-        {
-          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize values; invalid object???" );
-          return false;
-        }
-
-        arr.push_back( val );
-
-        break;
-      }
+      return false;
     }
   }
-
-  dest = arr;
-  // dest.push_back( arr );
-
   return true;
 }
 
 bool JsonCppDeserializer::read_object( const Json::Value& object, Value& dest ) const
 {
-  switch( object.type() )
+  Value( Value::ObjectValues ).swap( dest );
+  // JsonCpp iterates objects by key. Sort child iterators by source offset
+  // so conversion needs neither repeated key lookups nor a second tree walk.
+  std::vector<Json::ValueConstIterator> children;
+  children.reserve( object.size() );
+  for( auto it = object.begin(); it != object.end(); ++it )
   {
-    default: // Unknown type???
+    children.push_back( it );
+  }
+  std::sort( children.begin(), children.end(),
+    []( const Json::ValueConstIterator& lhs, const Json::ValueConstIterator& rhs ) {
+      return lhs->getOffsetStart() < rhs->getOffsetStart();
+    } );
+  for( const auto& child : children )
+  {
+    if( !this->read( *child, dest[child.memberName()] ) )
     {
-      #if defined( NOM_DEBUG_JSONCPP_DESERIALIZER_VALUES )
-        NOM_DUMP( object.type() );
-        // NOM_DUMP( member.key() );
-        NOM_DUMP( object );
-      #endif
-
-      // TODO: Err handling
-      NOM_STUBBED( NOM );
       return false;
-
-      break;
     }
-
-    case Value::ValueType::Null:
-    case Value::ValueType::SignedInteger:
-    case Value::ValueType::UnsignedInteger:
-    case Value::ValueType::RealNumber:
-    case Value::ValueType::String:
-    case Value::ValueType::Boolean:
-    {
-      if( this->read_value( object, dest ) == false )
-      {
-        // TODO: Err handling
-        NOM_STUBBED( NOM );
-        return false;
-      }
-
-      break;
-    }
-
-    case Value::ValueType::ArrayValues:
-    {
-      if( this->read_array( object, dest ) == false )
-      {
-        NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not un-serialize values; invalid array???" );
-        return false;
-      }
-
-      break;
-    }
-
-    case Value::ValueType::ObjectValues:
-    {
-      Value obj;
-
-      for( auto itr = object.begin(); itr != object.end(); ++itr )
-      {
-        std::vector<std::string> members = object.getMemberNames();
-
-        for( auto it = members.begin(); it != members.end(); ++it )
-        {
-          std::string key = *it;
-
-          // NOM_DUMP( key );
-
-          switch( object[key].type() )
-          {
-            default:
-            {
-              #if defined( NOM_DEBUG_JSONCPP_DESERIALIZER_VALUES )
-                NOM_DUMP( object[key].type() );
-                // NOM_DUMP( member.key() );
-                NOM_DUMP( object );
-              #endif
-
-              break;
-            }
-
-            case Json::nullValue:
-            case Json::intValue:
-            case Json::uintValue:
-            case Json::realValue:
-            case Json::stringValue:
-            case Json::booleanValue:
-            {
-              if( this->read_value( object[key], obj[key] ) == false )
-              {
-                // TODO: Err handling
-                NOM_STUBBED( NOM );
-                return false;
-              }
-
-              break;
-            }
-
-            case Json::arrayValue:
-            {
-              Value val;
-
-              if( this->read_array( object[key], val ) == false )
-              {
-                // TODO: Error message
-                NOM_STUBBED( NOM );
-                return false;
-              }
-
-              obj[key] = val;
-              break;
-            }
-
-            case Json::objectValue:
-            {
-              Value val;
-
-              if( this->read_object( object[key], val ) == false )
-              {
-                // TODO: Error message
-                NOM_STUBBED( NOM );
-                return false;
-              }
-
-              obj[key] = val;
-              break;
-            }
-          } // end switch object[key] type
-        } // end for object members loop
-
-        dest = obj;
-      } // end for objects loop
-    } // end Json::objectValue type
-  } // end switch object type
-
+  }
   return true;
 }
 

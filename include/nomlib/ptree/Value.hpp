@@ -30,6 +30,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define NOMLIB_SYSTEM_PTREE_VALUE_HPP
 
 #include <string>
+#include <memory>
 #include <vector>
 
 #include "export.hpp"
@@ -447,17 +448,14 @@ class NOM_EXPORT Value
     /// \todo Verify working state of method.
     // Value erase( int index );
 
-    /// \brief Obtain the member names (keys) of each pair in this container.
-    ///
-    /// \returns A vector of strings upon success, or an empty vector upon
-    /// failure.
-    ///
-    /// \note This method will fail with an assert if the container type is
-    /// *not* either a null or object node type.
+    /// \brief Obtain member names in the container's sorted key order.
     Members member_names() const;
 
-    Value::ConstIterator begin() const;
+    /// \brief Obtain member names in insertion order. An Object supplied
+    /// to the constructor contributes its keys in map order.
+    Members ordered_member_names() const;
 
+    Value::ConstIterator begin() const;
     Value::ConstIterator end() const;
 
     /// \brief Iterator access to the beginning of the object's tree.
@@ -522,11 +520,14 @@ class NOM_EXPORT Value
       Object* object_;      // Type 6 and 7
     };
 
+
     /// \brief The type of stored value in this instance.
     enum ValueType type_;
 
     /// \brief The stored value in this instance.
-    ValueHolder value_;
+    ValueHolder value_{};
+    /// \brief Optional insertion-order metadata for object members.
+    std::unique_ptr<Members> member_order_;
 };
 
 /// \brief Pretty print the object

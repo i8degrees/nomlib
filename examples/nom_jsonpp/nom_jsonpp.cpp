@@ -25,9 +25,7 @@ struct ProgramOpts {
   bool input_diag_print = true;
   // FIXME(JEFF):...
   bool output_overwrite_filename = true;
-  nom::SerializerOptions output_options =
-    nom::SerializerOptions::HumanFriendly;
-    //nom::SerializerOptions::Compact;
+  nom::SerializerOptions output_options = nom::SerializerOptions::HumanInline;
 };
 
 // NOM_EXPORT
@@ -88,13 +86,13 @@ int main(int argc, char** argv) {
     std::cout << opts.output_filename << endl;
   }
 
-  fp = new JsonCppDeserializer(opts.output_options);
+  fp = new JsonCppDeserializer();
   if(!fp) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_APPLICATION, "Failed to initialize deserializer. Out of memory?");
     return(ENOMEM);
   }
 
-  fpout = new JsonCppSerializer(nom::SerializerOptions::HumanFriendly);
+  fpout = new JsonCppSerializer( opts.output_options );
   if(!fpout) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_APPLICATION, "Failed to initialize serializer. Out of memory?");
     return(ENOMEM);

@@ -40,7 +40,8 @@ enum SerializerOptions
 {
   HumanFriendly = 0,
   Compact,            // No formatting applied (inverse of HumanFriendly)
-  WriteComments       // Enable outputting comments; implies HumanFriendly.
+  WriteComments,      // Enable outputting comments; implies HumanFriendly.
+  HumanInline         // Ordered members, multiline containers with inline openings.
 };
 
 /// \brief Restore features.

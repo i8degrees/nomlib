@@ -110,6 +110,36 @@ TEST_F( JsonCppSerializerTest, SerializeTopLevelObjectValues )
   expected_out( o, "{\"id\":5,\"name\":\"Diablos\",\"owner\":false}\n" );
 }
 
+TEST_F( JsonCppSerializerTest, HumanInlinePreservesOrderAndEmptyContainers )
+{
+  Value o;
+  o["zeta"][0]["second"]["id"] = 2;
+  o["zeta"][0]["first"] = 1;
+  o["zeta"][1]["empty-array"] = Value( Value::ValueType::ArrayValues );
+  o["zeta"][1]["empty-object"] = Value( Value::ValueType::ObjectValues );
+  o["alpha"][0] = true;
+
+  JsonCppSerializer serializer( SerializerOptions::HumanInline );
+  EXPECT_EQ( "{\n"
+             "  \"zeta\": [\n"
+             "    {\n"
+             "      \"second\": {\n"
+             "        \"id\": 2\n"
+             "      },\n"
+             "      \"first\": 1\n"
+             "    },\n"
+             "    {\n"
+             "      \"empty-array\": [],\n"
+             "      \"empty-object\": {}\n"
+             "    }\n"
+             "  ],\n"
+             "  \"alpha\": [\n"
+             "    true\n"
+             "  ]\n"
+             "}\n",
+             serializer.serialize( o ) );
+}
+
 TEST_F( JsonCppSerializerTest, SerializeArrayValues_NullValue )
 {
   Value o;

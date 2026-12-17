@@ -192,6 +192,8 @@ TEST_F( JsonCppDeserializerTest, DeserializeObjectValues_EmptyObject )
 
   EXPECT_TRUE( o.object_type() );
   EXPECT_EQ( 0, o.size() );
+}
+
 TEST_F( JsonCppDeserializerTest, DeserializePreservesObjectMemberOrder )
 {
   const Value value = expected_in(

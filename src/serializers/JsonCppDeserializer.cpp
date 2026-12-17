@@ -123,71 +123,13 @@ bool JsonCppDeserializer::load  ( const std::string& filename, Value& output )
 
 bool JsonCppDeserializer::read( const Json::Value& source, Value& dest ) const
 {
-  Json::Value::Members members; // Member keys of each object iteration
-
-  // Temporary buffering objects we use to collect input in form of JSON objects;
-  // we append individual objects to the overall container as we iterate through
-  // the entire underlying container.
-  Value object, objects;
-  Value array;
-
   if( source.isObject() )
   {
-    objects = Value( Value::ValueType::ObjectValues );
-    const std::vector<std::string> object_members = source.getMemberNames();
-
-    for( auto pos = 0; pos != object_members.size(); ++pos )
-    {
-      const std::string& key = object_members[pos];
-      if( this->read_object( source[key], objects[key] ) == false )
-      {
-        NOM_LOG_ERR( NOM_LOG_CATEGORY_SYSTEM,
-                     "Could not deserialize a top-level object member." );
-        return false;
-      }
-    }
-
-    dest = objects;
-    return true;
+    return this->read_object( source, dest );
   }
-
-  // Begin iterating through the container's objects to begin transferring to
-  // our nom::Value object.
-  for( auto idx = 0; idx != source.size(); ++idx )
+  if( source.isArray() )
   {
-    // top-level array, i.e.: `[]`
-    if( source.isArray() )
-    {
-      object.clear();
-
-      // [ { ... } ]
-      if( source[idx].isObject() )
-      {
-        // NOM_DUMP( object_members.size() );
-
-        std::vector<std::string> object_members = source[idx].getMemberNames();
-
-        for( auto pos = 0; pos != object_members.size(); ++pos )
-        {
-          std::string key = object_members[pos];
-
-          // NOM_DUMP( key );
-          // NOM_DUMP( value[idx][key] );
-
-          if( this->read_array( source[idx][key], objects[idx][key] ) == false )
-          {
-            NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not un-serialize values; invalid array???" );
-            return false;
-          }
-          else if( this->read_object( source[idx][key], objects[idx][key] ) == false )
-          {
-            NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not un-serialize values; invalid object???" );
-            return false;
-          }
-        } // end for object member pairs loop
-      }
-    }
-
+    return this->read_array( source, dest );
   }
   return this->read_value( source, dest );
 }

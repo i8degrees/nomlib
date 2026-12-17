@@ -7,6 +7,9 @@
   seconds; the existing message cap is unchanged. Invalid values are rejected
   before initialization.
 
+* Fixed JSON serialization of top-level object members, including scalar and
+  null values.
+
 * Moved `nom_cursors` cursor and mouse state diagnostics to INFO level.
 
 * Fixed visual-test output directory initialization on Unix. The Documents

@@ -158,7 +158,7 @@ TEST_F( JsonCppDeserializerTest, DeserializeArrayValues_ArrayValues )
   EXPECT_EQ( false, o[0]["arr"][4].get_bool() );
 }
 
-TEST_F( JsonCppDeserializerTest, DeserializeArrayValues_SimpleObjectValues )
+TEST_F( JsonCppDeserializerTest, DeserializeArrayValues_SimpleArrayObjectValues )
 {
   Value o = expected_in( "[{\"id\":5,\"level\":4,\"name\":\"Diablos\",\"owner\":false}]\n" );
 
@@ -168,6 +168,30 @@ TEST_F( JsonCppDeserializerTest, DeserializeArrayValues_SimpleObjectValues )
   EXPECT_EQ( "Diablos", o[0]["name"].get_string() );
   EXPECT_EQ( 4, o[0]["level"].get_int() );
   EXPECT_EQ( false, o[0]["owner"].get_bool() );
+}
+
+// Anonymous object test
+TEST_F( JsonCppDeserializerTest, DeserializeObjectValues_SimpleObjectValues )
+{
+  Value o = expected_in( "{\"id\":5,\"name\":\"Diablos\",\"owner\":false,\"empty\":null,\"tags\":[\"fire\",\"ice\"],\"details\":{\"rank\":2}}\n" );
+
+  EXPECT_EQ( false, o.array_type() );
+  EXPECT_EQ( true, o.object_type() );
+  EXPECT_EQ( 5, o["id"].get_int() );
+  EXPECT_EQ( "Diablos", o["name"].get_string() );
+  EXPECT_EQ( false, o["owner"].get_bool() );
+  EXPECT_TRUE( o["empty"].null_type() );
+  ASSERT_TRUE( o["tags"].array_type() );
+  EXPECT_EQ( "ice", o["tags"][1].get_string() );
+  EXPECT_EQ( 2, o["details"]["rank"].get_int() );
+}
+
+TEST_F( JsonCppDeserializerTest, DeserializeObjectValues_EmptyObject )
+{
+  const Value o = expected_in( "{}\n" );
+
+  EXPECT_TRUE( o.object_type() );
+  EXPECT_EQ( 0, o.size() );
 }
 
 TEST_F( JsonCppDeserializerTest, DeserializeObjectValues_NullValue )

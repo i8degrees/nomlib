@@ -99,13 +99,15 @@ TEST_F( JsonCppSerializerTest, SerializeNullValue )
   expected_out( o, "null\n" );
 }
 
-TEST_F( JsonCppSerializerTest, SerializeInvalidIntegerValue )
+TEST_F( JsonCppSerializerTest, SerializeTopLevelObjectValues )
 {
   Value o;
 
-  o["key"] = -1;
+  o["id"] = 5;
+  o["name"] = "Diablos";
+  o["owner"] = false;
 
-  not_expected_out( o, "" );
+  expected_out( o, "{\"id\":5,\"name\":\"Diablos\",\"owner\":false}\n" );
 }
 
 TEST_F( JsonCppSerializerTest, SerializeArrayValues_NullValue )
@@ -440,7 +442,7 @@ TEST_F( JsonCppSerializerTest, SerializeObjectValues_MultipleSimpleObjectValues 
 
   o["obj4"] = Value();
 
-  expected_out( o, "{\"obj1\":{\"id\":5,\"level\":4,\"name\":\"Diablos\",\"owner\":false},\"obj2\":{\"id\":99,\"level\":4,\"name\":\"Squall\",\"owner\":null},\"obj3\":{\"id\":55,\"level\":2,\"name\":\"Zell\",\"owner\":true}}\n" );
+  expected_out( o, "{\"obj1\":{\"id\":5,\"level\":4,\"name\":\"Diablos\",\"owner\":false},\"obj2\":{\"id\":99,\"level\":4,\"name\":\"Squall\",\"owner\":null},\"obj3\":{\"id\":55,\"level\":2,\"name\":\"Zell\",\"owner\":true},\"obj4\":null}\n" );
 }
 
 TEST_F( JsonCppSerializerTest, SerializeObjectValues_ArrayValuesInObjectValues )

@@ -127,10 +127,31 @@ bool JsonCppDeserializer::read( const Json::Value& source, Value& dest ) const
   Value object, objects;
   Value array;
 
+  if( source.isObject() )
+  {
+    objects = Value( Value::ValueType::ObjectValues );
+    const std::vector<std::string> object_members = source.getMemberNames();
+
+    for( auto pos = 0; pos != object_members.size(); ++pos )
+    {
+      const std::string& key = object_members[pos];
+      if( this->read_object( source[key], objects[key] ) == false )
+      {
+        NOM_LOG_ERR( NOM_LOG_CATEGORY_SYSTEM,
+                     "Could not deserialize a top-level object member." );
+        return false;
+      }
+    }
+
+    dest = objects;
+    return true;
+  }
+
   // Begin iterating through the container's objects to begin transferring to
   // our nom::Value object.
   for( auto idx = 0; idx != source.size(); ++idx )
   {
+    // top-level array, i.e.: `[]`
     if( source.isArray() )
     {
       object.clear();
@@ -163,67 +184,6 @@ bool JsonCppDeserializer::read( const Json::Value& source, Value& dest ) const
       }
     }
 
-    // { "key": { ... } }
-    else if( source.isObject() )
-    {
-      object.clear();
-
-      std::vector<std::string> root_members = source.getMemberNames();
-
-      // Top-level array or object member key
-      std::string root_key = root_members[idx];
-
-      // { "key": [ ... ] }
-      if( source[root_key].isArray() )
-      {
-        Value val;
-
-        // NOM_DUMP(root_key);
-        // NOM_DUMP(value[root_key]);
-        // NOM_DUMP( value[root_key].size() );
-
-        this->read_array( source[root_key], val );
-
-        objects[root_key] = val;
-        // objects[root_key].push_back( val );
-      }
-
-      // { "key": { ... } }
-      if( source[root_key].isObject() )
-      {
-        // NOM_DUMP( root_key );
-        // NOM_DUMP( object_members.size() );
-
-        std::vector<std::string> object_members = source[root_key].getMemberNames();
-
-        for( auto pos = 0; pos != object_members.size(); ++pos )
-        {
-          std::string key = object_members[pos];
-
-          // NOM_DUMP( key );
-
-          if( source[root_key][key].isArray() )
-          {
-            if( this->read_array( source[root_key][key], objects[root_key][key] ) == false )
-            {
-              NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not un-serialize values; invalid array???" );
-              return false;
-            }
-          }
-          // else if( source[root_key][key].isObject() )
-          // {
-            if( this->read_object( source[root_key][key], objects[root_key][key] ) == false )
-            {
-              NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not un-serialize values; invalid object???" );
-              return false;
-            }
-          // }
-        } // end for object member pairs loop
-
-        // objects[root_key] = object;
-
-      } // end if container node is an object
-    }
   }
 
   // Copy our built nom::Value object tree to the specified destination object;

@@ -210,16 +210,14 @@ bool JsonCppSerializer::write( const Value& source, Json::Value& dest ) const
         return false;
       }
     }
-    else // Non-array, non-object nom::Value type
+    else // Scalar value in a top-level object.
     {
-      #if defined( NOM_DEBUG_JSONCPP_SERIALIZER_VALUES )
-        NOM_DUMP( itr->type_name() );
-        NOM_DUMP( member.key() );
-        NOM_DUMP( itr->stringify() );
-      #endif
-
-      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; not an array or an object?" );
-      // return false;
+      if( this->write_object( itr->ref(), dest[root_key] ) == false )
+      {
+        NOM_LOG_ERR( NOM_LOG_CATEGORY_SYSTEM,
+                     "Could not serialize a top-level object value." );
+        return false;
+      }
     }
 
     // EOF source node iteration

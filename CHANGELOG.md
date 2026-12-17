@@ -7,6 +7,8 @@
   seconds; the existing message cap is unchanged. Invalid values are rejected
   before initialization.
 
+* Moved `nom_cursors` cursor and mouse state diagnostics to INFO level.
+
 * Fixed visual-test output directory initialization on Unix. The Documents
   path now honors `XDG_DOCUMENTS_DIR` and falls back to `$HOME/Documents`;
   missing output directories are created by the test framework.

@@ -77,8 +77,10 @@ class App: public nom::SDLApp
 
       atexit(nom::quit);
 
+
       // Enable logging of variable states app execution
-      nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_VIDEO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG );
+      nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_VIDEO,
+          nom::LogPriority::NOM_LOG_PRIORITY_INFO );
     }
 
     ~App( void )
@@ -101,7 +103,7 @@ class App: public nom::SDLApp
       }
       this->set_show_fps(false);
 
-      this->window.set_window_title( APP_NAME + " - " + 
+      this->window.set_window_title( APP_NAME + " - " +
           "Use your arrow keys to change mouse cursor" );
 
       if( this->window.set_window_icon( RESOURCE_ICON ) == false )
@@ -149,13 +151,14 @@ class App: public nom::SDLApp
         {
           if( this->show_fps() == true )
           {
-            this->window.set_window_title( APP_NAME + " - " + this->fps.asString() + ' ' + "fps" );
+            this->window.set_window_title( APP_NAME + " - " +
+                this->fps.asString() + ' ' + "fps" );
           }
           else
           {
-            this->window.set_window_title( APP_NAME + " - " + "Use your arrow keys to change mouse cursor" );
+            this->window.set_window_title( APP_NAME + " - " +
+                "Use your arrow keys to change mouse cursor" );
           }
-
           this->update.restart();
         } // end refresh cycle
 
@@ -165,8 +168,8 @@ class App: public nom::SDLApp
         {
           this->cursor.set_system_cursor( NOM_SCAST( nom::Cursor::Type, this->system_cursor_ ) );
 
-          NOM_DUMP_VAR( NOM_LOG_CATEGORY_VIDEO, "system_cursor_id: ", this->cursor.system_cursor() );
-
+          NOM_LOG_INFO( NOM_LOG_CATEGORY_VIDEO,
+              "system_cursor_id: ", this->cursor.system_cursor() );
           this->update_system_cursor_ = false;
         }
 
@@ -174,8 +177,8 @@ class App: public nom::SDLApp
         {
           mouse = this->cursor.mouse_state();
 
-          NOM_DUMP_VAR( NOM_LOG_CATEGORY_VIDEO, "pos.x: ", mouse.pos.x );
-          NOM_DUMP_VAR( NOM_LOG_CATEGORY_VIDEO, "pos.y: ", mouse.pos.y );
+          NOM_LOG_INFO( NOM_LOG_CATEGORY_VIDEO, "pos.x: ", mouse.pos.x );
+          NOM_LOG_INFO( NOM_LOG_CATEGORY_VIDEO, "pos.y: ", mouse.pos.y );
         }
 
       } // while app_state is true (running)

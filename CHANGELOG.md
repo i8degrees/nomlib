@@ -2,7 +2,8 @@
 
 ## Unreleased ##
 
-* `nom_astream` now exits cleanly on Ctrl+C during playback.
+* `nom_aplay` and `nom_astream` open windows titled with their example names.
+  Close the window or press Ctrl+C in the terminal to end playback.
 
 * Added `--ratelimit SECONDS` and `--ratelimit=SECONDS` to configure the
   shared console-log rolling window from 1 to 999 seconds. The default is 60

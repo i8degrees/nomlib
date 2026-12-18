@@ -45,10 +45,10 @@ if(NOM_BUILD_APP_EXAMPLE) # nom_app_ex
   add_subdirectory(nom_app_ex)
 endif(NOM_BUILD_APP_EXAMPLE)
 
-if(NOM_BUILD_AUDIO_EXAMPLE AND NOM_BUILD_AUDIO_UNIT)
+if(NOM_BUILD_AUDIO_EXAMPLE AND NOM_BUILD_AUDIO_UNIT AND NOM_BUILD_GRAPHICS_UNIT)
   add_subdirectory(nom_aplay) # audio playback
   add_subdirectory(nom_astream) # streaming audio playback
-endif(NOM_BUILD_AUDIO_EXAMPLE AND NOM_BUILD_AUDIO_UNIT)
+endif()
 
 if(NOM_BUILD_EVENTS_EXAMPLE) # nom_ev
   add_subdirectory(nom_ev)

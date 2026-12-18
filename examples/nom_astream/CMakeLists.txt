@@ -50,6 +50,7 @@ target_link_libraries(nom_astream
     nomlib-serializers
     nomlib-system
   PRIVATE
+    nomlib-graphics
     Threads::Threads
     $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
     $<IF:$<TARGET_EXISTS:SDL2_image::SDL2_image>,SDL2_image::SDL2_image,SDL2_image::SDL2_image-static>

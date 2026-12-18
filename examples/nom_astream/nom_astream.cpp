@@ -4,6 +4,7 @@
 #include <thread>
 
 #include "nomlib/audio/audio.hpp"
+#include "nomlib/graphics/RenderWindow.hpp"
 #include "nomlib/system/EventHandler.hpp"
 #include "nomlib/system/SDLApp.hpp"
 #include "nomlib/system/filesystem.hpp"
@@ -23,6 +24,10 @@ public:
 
   bool on_init() override
   {
+    if(!window_.create("nom_astream", nom::Size2i(480, 270), SDL_WINDOW_SHOWN)) {
+      return false;
+    }
+    window_.update();
     const auto file = nom::filesystem::path("Resources/tests/audio/ALAudioTest") /
                       "laura_ff1-s16-mono.ogg";
     SoundManager::add_sound(file.native(), true);
@@ -75,6 +80,7 @@ public:
 
 private:
   nom::EventHandler& events_;
+  nom::RenderWindow window_;
   IAudioDevice* device_ = nullptr;
 };
 

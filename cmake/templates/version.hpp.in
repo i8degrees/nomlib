@@ -85,6 +85,10 @@ struct NOM_EXPORT VersionInfo
     static bool convert_version_string( const std::string& ver_string,
                                         VersionInfo& info);
 
+    /// \brief Return the Git revision recorded at configure time.
+    /// \param flags Zero returns the full revision; nonzero returns seven characters.
+    static std::string git_revision( uint32 flags = 0 );
+
   private:
     int major_;
     int minor_;
@@ -131,10 +135,16 @@ NOM_EXPORT const VersionInfo NOM_VERSION(@PROJECT_VERSION_MAJOR@, @PROJECT_VERSI
 /// \brief Get the current revision number build of nomlib.
 ///
 /// \returns A std::string containing the top git commit ID (SHA).
+///
+/// \deprecated Use VersionInfo::git_revision() in new code.
 NOM_EXPORT std::string revision();
 
 /// \brief Track version info from project's CMake build script
 static const std::string GIT_REVISION = "@GIT_REVISION@";
+
+namespace priv {
+constexpr char full_git_revision[] = "@GIT_REVISION_FULL@";
+}
 
 } // namespace nom
 

@@ -132,6 +132,7 @@ bool init_third_party( uint32 flags )
 {
   NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
+  flags &= ~InitHints::NO_CHDIR;
   if( flags == InitHints::DefaultInit )
   {
     flags = InitHints::SDL2_IMAGE | InitHints::SDL2 | InitHints::SDL2_TTF;
@@ -375,6 +376,12 @@ InitResult parse_command_line( int argc, char* argv[], std::ostream& out,
 InitResult init ( int argc, char* argv[], std::ostream& out,
                   std::ostream& err )
 {
+  return init( argc, argv, out, err, InitHints::DefaultInit );
+}
+
+InitResult init( int argc, char* argv[], std::ostream& out,
+                 std::ostream& err, uint32 flags )
+{
   NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( argc < 0 || argv == nullptr || ( argc > 0 && argv[0] == nullptr ) ) {
@@ -403,28 +410,29 @@ InitResult init ( int argc, char* argv[], std::ostream& out,
     return InitResult::Error;
   }
 
-  nom::File dir;
-  std::string pwd = "\0";
+  if( ( flags & InitHints::NO_CHDIR ) == 0 ) {
+    nom::File dir;
 
-  // Note that this will always be a POSIX path -- Unix path delimiters -- even
-  // on Windows
-  pwd = dir.path( argv[0] );
+    // Note that this will always be a POSIX path -- Unix path delimiters -- even
+    // on Windows
+    const std::string pwd = dir.path( argv[0] );
 
-  if( pwd.length() < 1 )
-  {
-    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not get program's executable working path (pwd is NULL)." );
-    err << "Could not get program's executable working path.\n";
-    return InitResult::Error;
+    if( pwd.length() < 1 )
+    {
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not get program's executable working path (pwd is NULL)." );
+      err << "Could not get program's executable working path.\n";
+      return InitResult::Error;
+    }
+
+    if( dir.set_path ( pwd ) == false )
+    {
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not set working directory path to: " + pwd );
+      err << "Could not set working directory path to: " << pwd << '\n';
+      return InitResult::Error;
+    }
   }
 
-  if( dir.set_path ( pwd ) == false )
-  {
-    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not set working directory path to: " + pwd );
-    err << "Could not set working directory path to: " << pwd << '\n';
-    return InitResult::Error;
-  }
-
-  if( init_third_party( 0 ) == false )
+  if( init_third_party( flags ) == false )
   {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not initialize third party libraries." );
     err << "Could not initialize third party libraries.\n";
@@ -434,9 +442,14 @@ InitResult init ( int argc, char* argv[], std::ostream& out,
   return InitResult::Ready;
 }
 
-bool init ( int argc, char* argv[] )
+bool init( int argc, char* argv[] )
 {
-  return init( argc, argv, std::cout, std::cerr ) == InitResult::Ready;
+  return init( argc, argv, InitHints::DefaultInit );
+}
+
+bool init( int argc, char* argv[], uint32 flags )
+{
+  return init( argc, argv, std::cout, std::cerr, flags ) == InitResult::Ready;
 }
 
 

@@ -74,14 +74,16 @@ class NOM_EXPORT SystemColors
 /// \brief An enumeration of initialization options for explicitly specifying
 /// which subsystems to start upon a call to nom::init or
 /// nom::init_third_party(flags).
-enum InitHints
+enum InitHints: nom::uint32
 {
   SDL2 = 0x1,
   SDL2_IMAGE = 0x2,
   SDL2_TTF = 0x4,
 
   /// \brief Initialize all third-party libraries: SDL2_IMAGE, SDL2, SDL2_TTF
-  DefaultInit = 0
+  DefaultInit = 0,
+  /// Keep the caller's working directory rather than switching to the executable's directory.
+  NO_CHDIR = 0x8
 };
 
 /// \brief Initialize third party libraries.
@@ -124,12 +126,17 @@ NOM_EXPORT InitResult parse_command_line( int argc, char* argv[],
 NOM_EXPORT InitResult init( int argc, char* argv[], std::ostream& out,
                             std::ostream& err );
 
+/// \brief Initialize selected subsystems with optional NO_CHDIR behavior.
+NOM_EXPORT InitResult init( int argc, char* argv[], std::ostream& out,
+                            std::ostream& err, uint32 flags );
+
 /// \brief Initialize the engine using standard output and error streams.
 ///
 /// Returns true only for `InitResult::Ready`; it never exits the process.
 /// Help, version, and error results therefore return false after writing
 /// status output.
 NOM_EXPORT bool init( int argc, char* argv[] );
+NOM_EXPORT bool init( int argc, char* argv[], uint32 flags );
 
 /// \brief Shutdown the engine.
 ///

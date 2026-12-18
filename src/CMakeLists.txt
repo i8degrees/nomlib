@@ -134,7 +134,7 @@ endif()
 
 # Used in revision.hpp.in
 git_rev_number(GIT_REVISION "--short")
-set(GIT_REVISION "${GIT_REVISION}")
+git_rev_number(GIT_REVISION_FULL)
 
 # config.hpp.in -> include/nomlib/config.hpp
 configure_file("${PROJECT_SOURCE_DIR}/cmake/templates/config.hpp.in"

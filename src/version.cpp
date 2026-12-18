@@ -226,6 +226,12 @@ bool VersionInfo::convert_version_string( const std::string& ver_string,
   return true;
 }
 
+std::string VersionInfo::git_revision( uint32 flags )
+{
+  const std::string revision = priv::full_git_revision;
+  return flags ? revision.substr( 0, 7 ) : revision;
+}
+
 std::string revision()
 {
   return GIT_REVISION;

@@ -51,6 +51,19 @@ public:
     return true;
   }
 
+  void on_key_down(const nom::Event& ev)
+  {
+    switch(ev.key.sym)
+    {
+      default: break;
+
+      // Use inherited SDLApp::on_app_quit() method -- you may also provide
+      // your own event handler for this.
+      case SDLK_ESCAPE:
+      case SDLK_q: this->on_app_quit( ev ); break;
+    }
+  }
+
   nom::sint Run() override
   {
     using Clock = std::chrono::steady_clock;
@@ -58,8 +71,9 @@ public:
     auto next_tick = start + std::chrono::seconds(1);
     int seconds = 0;
     while(running() && seconds < 120) {
-      nom::Event event;
-      while(events_.poll_event(event)) {
+      nom::Event ev;
+      while(events_.poll_event(ev)) {
+        this->on_key_down(ev);
         // Polling dispatches SDL_QUIT to SDLApp::on_app_quit().
         if(!running()) return NOM_EXIT_SUCCESS;
       }

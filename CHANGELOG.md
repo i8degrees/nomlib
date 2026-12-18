@@ -2,6 +2,8 @@
 
 ## Unreleased ##
 
+* `nom_astream` now exits cleanly on Ctrl+C during playback.
+
 * Added `--ratelimit SECONDS` and `--ratelimit=SECONDS` to configure the
   shared console-log rolling window from 1 to 999 seconds. The default is 60
   seconds; the existing message cap is unchanged. Invalid values are rejected

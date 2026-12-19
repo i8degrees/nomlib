@@ -2,6 +2,11 @@
 
 ## Unreleased ##
 
+* Added virtual `position()` and `seek()` methods to `nom::audio::Sound`,
+  implemented for `OggSound` and `StreamSound`. Updated `nom_astream` with
+  playback seek controls (`LEFT`/`a` rewinds 4 seconds, `RIGHT`/`s` seeks
+  forward 4 seconds) and `j`/`k` volume shortcuts.
+
 * Fixed OpenAL teardown errors on `Sound` destruction at exit in `nom_aplay`,
   `nom_astream`, and `Audio2Test`. `nom::audio::shutdown_audio()` now releases
   audio sources first, frees cached `Sound` buffers while the OpenAL context

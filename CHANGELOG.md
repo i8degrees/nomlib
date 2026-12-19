@@ -2,6 +2,15 @@
 
 ## Unreleased ##
 
+* Add getter to master gain level on audio device so we can implement basic
+volume control actions in the `nom_astream` example. The `UP` and `DOWN` arrow
+keys will let you adjust the gain level by its normal, `0.0f` to `1.0f`.
+
+* Fix resource path use in `JsonConfigFileTest` by updating its file API use
+to nom::filesystem era. This test can now be ran to completion. This grants
+me being able to remove copy of resources to the test dir on every cmake 
+build.
+
 * `nom_aplay` and `nom_astream` open windows titled with their example names.
   Close the window or press Ctrl+C in the terminal to end playback.
 

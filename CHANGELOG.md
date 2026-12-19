@@ -2,6 +2,15 @@
 
 ## Unreleased ##
 
+* Added source-aware seeking (`playback_position()` and `seek()` on
+  `ISoundSource`/`ALSoundSource`, `playback_position()` and `seek_sound()` on
+  `IAudioDevice`/`ALAudioRenderer`) that flushes queued OpenAL stream buffers,
+  refills from the new offset, and keeps `stream_pos_`/`time_left_` in sync.
+  Updated `nom_astream` to filter `KEY_PRESS` events, use true frame-delta
+  audio updates, refresh on window expose/resize, print clamped master volume,
+  and bind `UP`/`k`, `DOWN`/`j`, `LEFT`/`a`, and `RIGHT`/`d`. Added seek
+  regression coverage to `Audio2Test`.
+
 * Added virtual `position()` and `seek()` methods to `nom::audio::Sound`,
   implemented for `OggSound` and `StreamSound`. Updated `nom_astream` with
   playback seek controls (`LEFT`/`a` rewinds 4 seconds, `RIGHT`/`s` seeks

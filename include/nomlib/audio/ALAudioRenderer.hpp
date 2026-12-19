@@ -68,6 +68,8 @@ class NOM_EXPORT ALAudioRenderer: public IAudioDevice
 
     virtual nom::real32 master_volume() const override;
     virtual void set_master_volume(nom::real32 gain) override;
+    virtual nom::real64 playback_position(Sound* s) const override;
+    virtual void seek_sound(Sound* s, nom::real64 pos) override;
   private:
     //void init_audio(int32 channels);
     void initialize(nom::uint32 channels);

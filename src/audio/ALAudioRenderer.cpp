@@ -121,6 +121,62 @@ void ALAudioRenderer::set_master_volume(real32 gain)
   }
 }
 
+real64 ALAudioRenderer::playback_position(Sound* s) const
+{
+  if(s == nullptr) {
+    return 0.0;
+  }
+
+  for(std::vector<ISoundSource*>::const_iterator i =
+    this->temporary_emitters_.begin(); i != this->temporary_emitters_.end();
+    ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      return (*i)->playback_position();
+    }
+  }
+
+  for(std::vector<ISoundSource*>::const_iterator i = this->emitters_.begin();
+    i != this->emitters_.end(); ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      return (*i)->playback_position();
+    }
+  }
+
+  return s->position();
+}
+
+void ALAudioRenderer::seek_sound(Sound* s, real64 pos)
+{
+  if(s == nullptr) {
+    return;
+  }
+
+  bool found = false;
+  for(SoundSourceIterator i = this->temporary_emitters_.begin();
+    i != this->temporary_emitters_.end(); ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      (*i)->seek(pos);
+      found = true;
+    }
+  }
+
+  for(SoundSourceIterator i = this->emitters_.begin();
+    i != this->emitters_.end(); ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      (*i)->seek(pos);
+      found = true;
+    }
+  }
+
+  if(!found) {
+    s->seek(pos);
+  }
+}
+
 // Public scope -- member methods
 
 OALSource* ALAudioRenderer::source()

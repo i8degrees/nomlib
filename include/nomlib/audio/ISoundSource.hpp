@@ -64,6 +64,8 @@ class NOM_EXPORT ISoundSource
     virtual void detach_source() = 0;
     virtual OALSource* source() = 0;
     virtual void set_sound(Sound *s) = 0;
+    virtual nom::real64 playback_position() const { return 0.0; }
+    virtual void seek(nom::real64 pos) { (void)pos; }
   protected:
     ISoundSource();
 

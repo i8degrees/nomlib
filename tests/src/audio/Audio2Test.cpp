@@ -221,6 +221,42 @@ TEST_F(Audio2Test, ShutdownMidPlaybackIsCleanAndIdempotent)
   EXPECT_FALSE(audio::AudioDeviceLocator::initialized());
 }
 
+TEST_F(Audio2Test, StreamingOggSeekUpdatesPlaybackPosition)
+{
+  this->init_v2(32);
+
+  const std::string path = wav_resource_path("laura_ff1-s16-mono.ogg");
+  audio::SoundManager::add_sound(path, /*streaming=*/true);
+
+  audio::Sound* media = audio::SoundManager::find_sound(path);
+  ASSERT_NE(nullptr, media);
+  ASSERT_GT(media->duration(), 10.0);
+
+  audio::IAudioDevice* dev = audio::AudioDeviceLocator::instance();
+  ASSERT_NE(nullptr, dev);
+
+  dev->play_sound(media, 0.0f);
+  dev->update(0.016f);
+
+  // Seek forward and verify playback position reflects the seek immediately.
+  nom::clear_error();
+  dev->seek_sound(media, 8.0);
+  EXPECT_FALSE(nom::error_state()) << nom::error();
+  EXPECT_NEAR(8.0, dev->playback_position(media), 0.25);
+
+  // Seek back to start and verify playback position resets cleanly.
+  dev->seek_sound(media, 0.0);
+  EXPECT_FALSE(nom::error_state()) << nom::error();
+  EXPECT_NEAR(0.0, dev->playback_position(media), 0.25);
+
+  // Tick once more to verify the refilled OpenAL queue plays without error.
+  nom::sleep(50);
+  dev->update(0.05f);
+  EXPECT_FALSE(nom::error_state()) << nom::error();
+
+  this->shutdown_v2();
+}
+
 int main(int argc, char** argv)
 {
   ::testing::InitGoogleTest(&argc, argv);

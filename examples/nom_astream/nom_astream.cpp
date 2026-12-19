@@ -32,28 +32,31 @@ public:
                       "laura_ff1-s16-mono.ogg";
     SoundManager::add_sound(file.native(), true);
     this->sfx_ = SoundManager::find_sound(file.native());
-    Sound* media = this->sfx_;
     this->device_ = AudioDeviceLocator::instance();
-    if(!media || !device_) {
+    if(!this->sfx_ || !this->device_) {
       NOM_LOG_CRIT(NOM_LOG_CATEGORY_AUDIO, "Could not start stream:", file.native());
       return false;
     }
 
-    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "total_bytes():", media->total_bytes());
-    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "channels():", media->channels());
-    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "frequency():", media->frequency());
-    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "sample_count():", media->sample_count());
-    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "duration():", media->duration());
-    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "format():", media->format());
-    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "buffer():", media->buffer());
-    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "bitrate():", media->bitrate());
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "total_bytes():", this->sfx_->total_bytes());
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "channels():", this->sfx_->channels());
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "frequency():", this->sfx_->frequency());
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "sample_count():", this->sfx_->sample_count());
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "duration():", this->sfx_->duration());
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "format():", this->sfx_->format());
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "buffer():", this->sfx_->buffer());
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "bitrate():", this->sfx_->bitrate());
     this->device_->set_master_volume(0.5f);
-    this->device_->play_sound(media, 1.0f);
+    this->device_->play_sound(this->sfx_, 1.0f);
     return true;
   }
 
   void on_key_down(const nom::Event& ev)
   {
+    if(ev.type != nom::Event::KEY_PRESS) {
+      return;
+    }
+
     switch(ev.key.sym)
     {
       default: break;
@@ -61,51 +64,41 @@ public:
       // Use inherited SDLApp::on_app_quit() method -- you may also provide
       // your own event handler for this.
       case SDLK_ESCAPE:
-      case SDLK_q: this->on_app_quit( ev ); break;
+      case SDLK_q: this->on_app_quit(ev); break;
 
       case SDLK_UP:
-      case SDLK_j: {
-        auto gain = this->device_->master_volume();
-        gain = gain + 0.10f;
+      case SDLK_k: {
+        const auto gain = this->device_->master_volume() + 0.10f;
         this->device_->set_master_volume(gain);
-        std::cout << "Master volume: " << gain << std::endl;
-#if 0
-        NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Master volume:", gain);
-#endif
+        std::cout << "Master volume: " << this->device_->master_volume() << '\n';
       } break;
 
       case SDLK_DOWN:
-      case SDLK_k: {
-        auto gain = this->device_->master_volume();
-        gain -= 0.10f;
+      case SDLK_j: {
+        const auto gain = this->device_->master_volume() - 0.10f;
         this->device_->set_master_volume(gain);
-        std::cout << "Master volume: " << gain << std::endl;
-#if 0
-        NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Master volume:", gain);
-#endif
+        std::cout << "Master volume: " << this->device_->master_volume() << '\n';
       } break;
 
       case SDLK_LEFT:
       case SDLK_a: {
-        auto media = this->sfx_;
-        if(media) {
-          auto pos = media->position() - 4.0;
+        if(this->sfx_) {
+          auto pos = this->device_->playback_position(this->sfx_) - 4.0;
           if(pos < 0.0) {
             pos = 0.0;
           }
-          media->seek(pos);
-          NOM_LOG_DEBUG(NOM, "pos:", pos);
+          this->device_->seek_sound(this->sfx_, pos);
+          std::cout << "pos: " << pos << '\n';
         }
       } break;
 
       case SDLK_RIGHT:
-      case SDLK_s: {
-        auto media = this->sfx_;
-        if(media) {
-          auto pos = media->position() + 4.0;
-          if(pos < media->duration()) {
-            media->seek(pos);
-            NOM_LOG_DEBUG(NOM, "pos:", pos);
+      case SDLK_d: {
+        if(this->sfx_) {
+          const auto pos = this->device_->playback_position(this->sfx_) + 4.0;
+          if(pos < this->sfx_->duration()) {
+            this->device_->seek_sound(this->sfx_, pos);
+            std::cout << "pos: " << pos << '\n';
           }
         }
       } break;
@@ -116,25 +109,41 @@ public:
   {
     using Clock = std::chrono::steady_clock;
     const auto start = Clock::now();
+    auto last_update = start;
     auto next_tick = start + std::chrono::seconds(1);
     int seconds = 0;
-    while(running() && seconds < 120) {
+
+    while(this->running()) {
       nom::Event ev;
-      while(events_.poll_event(ev)) {
-        this->on_key_down(ev);
+      while(this->events_.poll_event(ev)) {
+        if(ev.type == nom::Event::KEY_PRESS) {
+          this->on_key_down(ev);
+        } else if(ev.type == nom::Event::WINDOW_EVENT) {
+          if(ev.window.event == nom::WindowEvent::EXPOSED ||
+             ev.window.event == nom::WindowEvent::RESIZED ||
+             ev.window.event == nom::WindowEvent::RESTORED) {
+            this->window_.update();
+          }
+        }
         // Polling dispatches SDL_QUIT to SDLApp::on_app_quit().
-        if(!running()) return NOM_EXIT_SUCCESS;
+        if(!this->running()) return NOM_EXIT_SUCCESS;
       }
 
       const auto now = Clock::now();
+      const auto delta = std::chrono::duration<nom::real32>(now - last_update).count();
+      if(delta >= 0.05f) {
+        last_update = now;
+        this->device_->update(delta);
+      }
+
       if(now >= next_tick) {
         ++seconds;
         next_tick += std::chrono::seconds(1);
         const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - start);
-        NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "T", seconds, "\n");
-        NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "E", elapsed.count(), "\n");
-        device_->update(seconds);
+        NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "T", seconds);
+        NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "E", elapsed.count());
       }
+
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
     return NOM_EXIT_SUCCESS;

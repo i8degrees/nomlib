@@ -103,9 +103,7 @@ void ALSoundSource::attach_source(OALSource* s)
 #endif
   //if(this->time_left_ > 0) {
   if(this->sound_->streaming()) { // Part 2
-    // this->stream_pos_ = this->time_left_;
-    this->stream_pos_ = this->sound_->duration();
-    this->time_left_ = this->sound_->duration();
+    this->stream_pos_ = this->time_left_;
     int numBuffered = 0;
     while(numBuffered < NUM_STREAM_BUFFERS) {
       // stream in more data
@@ -381,6 +379,130 @@ void ALSoundSource::set_volume(real32 gain)
     AL_CLEAR_ERR();
     AL_CHECK_ERR(alSourcef(this->oalSource_->source, AL_GAIN,
       this->volume()));
+  }
+}
+
+real64 ALSoundSource::playback_position() const
+{
+  if(this->sound_ == nullptr) {
+    return 0.0;
+  }
+
+  const real64 duration = this->sound_->duration();
+  real64 pos = 0.0;
+
+  if(this->sound_->streaming()) {
+    real64 elapsed = duration - this->stream_pos_;
+    ALfloat sec_offset = 0.0f;
+    if(this->oalSource_ != nullptr) {
+      AL_CLEAR_ERR();
+      AL_CHECK_ERR(alGetSourcef(this->oalSource_->source, AL_SEC_OFFSET,
+        &sec_offset));
+    }
+    pos = elapsed + static_cast<real64>(sec_offset);
+  } else if(this->oalSource_ != nullptr) {
+    ALfloat sec_offset = 0.0f;
+    AL_CLEAR_ERR();
+    AL_CHECK_ERR(alGetSourcef(this->oalSource_->source, AL_SEC_OFFSET,
+      &sec_offset));
+    pos = static_cast<real64>(sec_offset);
+  } else {
+    pos = duration - this->time_left_;
+  }
+
+  if(pos < 0.0) {
+    pos = 0.0;
+  } else if(duration > 0.0 && pos > duration) {
+    pos = duration;
+  }
+
+  return pos;
+}
+
+void ALSoundSource::seek(real64 pos)
+{
+  if(this->sound_ == nullptr) {
+    return;
+  }
+
+  const real64 duration = this->sound_->duration();
+  if(pos < 0.0) {
+    pos = 0.0;
+  } else if(duration > 0.0 && pos > duration) {
+    pos = duration;
+  }
+
+  if(this->sound_->streaming()) {
+    this->sound_->seek(pos);
+    const real64 actual_pos = this->sound_->position();
+    this->stream_pos_ = duration - actual_pos;
+    if(this->stream_pos_ < 0.0) {
+      this->stream_pos_ = 0.0;
+    }
+    this->time_left_ = this->stream_pos_;
+
+    if(this->oalSource_ != nullptr) {
+      ALint state = AL_STOPPED;
+      AL_CLEAR_ERR();
+      AL_CHECK_ERR(alGetSourcei(this->oalSource_->source, AL_SOURCE_STATE,
+        &state));
+
+      AL_CLEAR_ERR();
+      AL_CHECK_ERR(alSourceStop(this->oalSource_->source));
+
+      // Flush every queued buffer from the OpenAL source before refilling
+      // stream_buffers_ with PCM data from the new seek offset.
+      ALint numProcessed = 0;
+      AL_CLEAR_ERR();
+      AL_CHECK_ERR(alGetSourcei(this->oalSource_->source, AL_BUFFERS_PROCESSED,
+        &numProcessed));
+      while(numProcessed-- > 0) {
+        ALuint unqueued = 0;
+        AL_CLEAR_ERR();
+        AL_CHECK_ERR(alSourceUnqueueBuffers(this->oalSource_->source, 1,
+          &unqueued));
+      }
+
+      // Reset AL_BUFFER to 0 so the source queue is guaranteed empty on all
+      // OpenAL implementations before queuing freshly decoded buffers.
+      AL_CLEAR_ERR();
+      AL_CHECK_ERR(alSourcei(this->oalSource_->source, AL_BUFFER, 0));
+
+      for(uint32 i = 0; i < NUM_STREAM_BUFFERS; ++i) {
+        this->stream_buffer_durations_[i] = 0.0;
+      }
+
+      int numBuffered = 0;
+      while(numBuffered < NUM_STREAM_BUFFERS) {
+        real64 streamed =
+          this->sound_->stream(this->stream_buffers_[numBuffered],
+            this->stream_pos_);
+        if(streamed > 0.0) {
+          this->stream_buffer_durations_[numBuffered] = streamed;
+          ++numBuffered;
+        } else {
+          break;
+        }
+      }
+
+      if(numBuffered > 0) {
+        AL_CLEAR_ERR();
+        AL_CHECK_ERR(alSourceQueueBuffers(this->oalSource_->source,
+          numBuffered, &this->stream_buffers_[0]));
+
+        if(state == AL_PLAYING || (state == AL_STOPPED && this->stream_pos_ > 0.0)) {
+          AL_CLEAR_ERR();
+          AL_CHECK_ERR(alSourcePlay(this->oalSource_->source));
+        }
+      }
+    }
+  } else {
+    this->time_left_ = duration - pos;
+    if(this->oalSource_ != nullptr) {
+      AL_CLEAR_ERR();
+      AL_CHECK_ERR(alSourcef(this->oalSource_->source, AL_SEC_OFFSET,
+        static_cast<ALfloat>(pos)));
+    }
   }
 }
 

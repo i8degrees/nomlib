@@ -166,8 +166,33 @@ void OggSound::init(int16* samples, uint32 format, int channels)
   super::init(samples, format, channels);
 }
 
-bool OggSound::stream__(uint32 buffer, real64 pos) 
+bool OggSound::stream__(uint32 buffer, real64 pos)
 {
+}
+
+real64 OggSound::position()
+{
+  if(ov_seekable(&this->sfp_) == 0) {
+    return 0.0;
+  }
+
+  double pos = ov_time_tell(&this->sfp_);
+  return pos >= 0.0 ? pos : 0.0;
+}
+
+void OggSound::seek(real64 pos)
+{
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "OggSound::seek(", pos, ")");
+
+  if(ov_seekable(&this->sfp_) == 0) {
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "OGG stream at ", this->filename_,
+                  " is not seekable!");
+    return;
+  }
+
+  if(pos >= 0.0 && pos < this->duration()) {
+    ov_time_seek(&this->sfp_, pos);
+  }
 }
 
 // Private scope - member methods

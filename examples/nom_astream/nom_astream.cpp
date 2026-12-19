@@ -19,20 +19,21 @@ class StreamApp : public nom::SDLApp
 public:
   explicit StreamApp(nom::EventHandler& events) : events_(events)
   {
-    set_event_handler(events_);
+    set_event_handler(this->events_);
   }
 
   bool on_init() override
   {
-    if(!window_.create("nom_astream", nom::Size2i(480, 270), SDL_WINDOW_SHOWN)) {
+    if(!this->window_.create("nom_astream", nom::Size2i(480, 270), SDL_WINDOW_SHOWN)) {
       return false;
     }
-    window_.update();
+    this->window_.update();
     const auto file = nom::filesystem::path("Resources/tests/audio/ALAudioTest") /
                       "laura_ff1-s16-mono.ogg";
     SoundManager::add_sound(file.native(), true);
-    Sound* media = SoundManager::find_sound(file.native());
-    device_ = AudioDeviceLocator::instance();
+    this->sfx_ = SoundManager::find_sound(file.native());
+    Sound* media = this->sfx_;
+    this->device_ = AudioDeviceLocator::instance();
     if(!media || !device_) {
       NOM_LOG_CRIT(NOM_LOG_CATEGORY_AUDIO, "Could not start stream:", file.native());
       return false;
@@ -46,8 +47,8 @@ public:
     NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "format():", media->format());
     NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "buffer():", media->buffer());
     NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "bitrate():", media->bitrate());
-    device_->set_master_volume(0.5f);
-    device_->play_sound(media, 1.0f);
+    this->device_->set_master_volume(0.5f);
+    this->device_->play_sound(media, 1.0f);
     return true;
   }
 
@@ -62,8 +63,9 @@ public:
       case SDLK_ESCAPE:
       case SDLK_q: this->on_app_quit( ev ); break;
 
-      case SDLK_UP: {
-        auto gain = device_->master_volume();
+      case SDLK_UP:
+      case SDLK_j: {
+        auto gain = this->device_->master_volume();
         gain = gain + 0.10f;
         this->device_->set_master_volume(gain);
         std::cout << "Master volume: " << gain << std::endl;
@@ -72,14 +74,40 @@ public:
 #endif
       } break;
 
-      case SDLK_DOWN: {
-        auto gain = device_->master_volume();
-        gain = gain -= 0.10f;
+      case SDLK_DOWN:
+      case SDLK_k: {
+        auto gain = this->device_->master_volume();
+        gain -= 0.10f;
         this->device_->set_master_volume(gain);
         std::cout << "Master volume: " << gain << std::endl;
 #if 0
         NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Master volume:", gain);
 #endif
+      } break;
+
+      case SDLK_LEFT:
+      case SDLK_a: {
+        auto media = this->sfx_;
+        if(media) {
+          auto pos = media->position() - 4.0;
+          if(pos < 0.0) {
+            pos = 0.0;
+          }
+          media->seek(pos);
+          NOM_LOG_DEBUG(NOM, "pos:", pos);
+        }
+      } break;
+
+      case SDLK_RIGHT:
+      case SDLK_s: {
+        auto media = this->sfx_;
+        if(media) {
+          auto pos = media->position() + 4.0;
+          if(pos < media->duration()) {
+            media->seek(pos);
+            NOM_LOG_DEBUG(NOM, "pos:", pos);
+          }
+        }
       } break;
     }
   }
@@ -113,6 +141,7 @@ public:
   }
 
 private:
+  nom::audio::Sound* sfx_ = nullptr;
   nom::EventHandler& events_;
   nom::RenderWindow window_;
   IAudioDevice* device_ = nullptr;

@@ -236,6 +236,16 @@ real64 Sound::stream(uint32 buffer, real64 pos)
   return 0.0f;
 }
 
+real64 Sound::position()
+{
+  return 0.0;
+}
+
+void Sound::seek(real64 pos)
+{
+  (void)pos;
+}
+
 // Private scope
 
 int16* Sound::allocate_samples(size_type bytes, int channels)

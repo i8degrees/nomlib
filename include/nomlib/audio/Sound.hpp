@@ -67,6 +67,8 @@ class NOM_EXPORT Sound
     // Not implemented
     virtual double stream(nom::uint32 buffer, nom::real64 pos);
     virtual bool stream__(nom::uint32 buffer, nom::real64 pos);
+    virtual nom::real64 position();
+    virtual void seek(nom::real64 pos);
 
     // Retained for diagnostic logging; filtering is done at runtime via the
     // NOM_LOG_DEBUG / NOM_LOG_VERBOSE macros.

@@ -130,6 +130,28 @@ real64 StreamSound::stream(uint32 buffer, real64 pos)
   return static_cast<real64>(frames_buffered) / this->frequency();
 }
 
+real64 StreamSound::position()
+{
+  if(this->fp_ == nullptr || this->frequency() <= 0.0f) {
+    return 0.0;
+  }
+
+  int64 frame = this->fp_->seek(0, SEEK_CUR);
+  return frame >= 0 ? static_cast<real64>(frame) / this->frequency() : 0.0;
+}
+
+void StreamSound::seek(real64 pos)
+{
+  if(this->fp_ == nullptr || this->frequency() <= 0.0f) {
+    return;
+  }
+
+  if(pos >= 0.0 && pos < this->duration()) {
+    int64 frame = static_cast<int64>(pos * this->frequency());
+    this->fp_->seek(frame, SEEK_SET);
+  }
+}
+
 // Private scope - member methods
 
 void StreamSound::init(const std::string& filename)

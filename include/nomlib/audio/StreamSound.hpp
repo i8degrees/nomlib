@@ -31,6 +31,8 @@ class NOM_EXPORT StreamSound: public Sound
     virtual bool open(const std::string& filename);
 
     virtual nom::real64 stream(nom::uint32 buffer, nom::real64 pos);
+    virtual nom::real64 position() override;
+    virtual void seek(nom::real64 pos) override;
 };
 
 } // namespace audio

@@ -52,6 +52,8 @@ class NOM_EXPORT OggSound: public Sound
     virtual nom::real64 stream(nom::uint32 buffer, nom::real64 pos);
     virtual bool stream__(nom::uint32 buffer, nom::real64 pos);
     static std::string vorbis_version_string();
+    virtual nom::real64 position() override;
+    virtual void seek(nom::real64 pos) override;
 };
 
 } // namespace audio

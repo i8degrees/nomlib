@@ -17,6 +17,7 @@
 #include <nomlib/system/init.hpp>
 #include <nomlib/system/Timer.hpp>
 #include <nomlib/core/clock.hpp>
+#include <nomlib/core/err.hpp>
 #include <nomlib/audio/audio.hpp>
 
 #ifndef NOM_PROJECT_SOURCE_DIR
@@ -54,7 +55,10 @@ class Audio2Test: public ::testing::Test
 
     void shutdown_v2()
     {
+      nom::clear_error();
       audio::shutdown_audio();
+      EXPECT_FALSE(nom::error_state())
+        << "audio::shutdown_audio() recorded an error: " << nom::error();
     }
 };
 
@@ -185,6 +189,36 @@ TEST_F(Audio2Test, StreamingOggPlaysForTwoSeconds)
 
   // shutdown_audio detaches renderer sources before freeing cached sounds.
   this->shutdown_v2();
+}
+
+TEST_F(Audio2Test, ShutdownMidPlaybackIsCleanAndIdempotent)
+{
+  this->init_v2(32);
+
+  const std::string wav_path = wav_resource_path("4s.wav");
+  const std::string ogg_path = wav_resource_path("laura_ff1-s16-mono.ogg");
+  audio::SoundManager::add_sound(wav_path, /*streaming=*/false);
+  audio::SoundManager::add_sound(ogg_path, /*streaming=*/true);
+
+  audio::Sound* wav = audio::SoundManager::find_sound(wav_path);
+  audio::Sound* ogg = audio::SoundManager::find_sound(ogg_path);
+  ASSERT_NE(nullptr, wav);
+  ASSERT_NE(nullptr, ogg);
+
+  audio::IAudioDevice* dev = audio::AudioDeviceLocator::instance();
+  ASSERT_NE(nullptr, dev);
+
+  dev->play_sound(wav, 0.0f);
+  dev->play_sound(ogg, 0.0f);
+  dev->update(0.016f);
+
+  // Shut down while both static and streaming sources are actively playing.
+  this->shutdown_v2();
+  EXPECT_FALSE(audio::AudioDeviceLocator::initialized());
+
+  // Second shutdown must be a clean no-op and must not re-initialize audio.
+  this->shutdown_v2();
+  EXPECT_FALSE(audio::AudioDeviceLocator::initialized());
 }
 
 int main(int argc, char** argv)

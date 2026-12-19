@@ -25,6 +25,12 @@ AudioDeviceLocator::~AudioDeviceLocator()
 }
 
 // static
+bool AudioDeviceLocator::initialized()
+{
+  return AudioDeviceLocator::audio_ != nullptr;
+}
+
+// static
 void AudioDeviceLocator::release()
 {
   NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);

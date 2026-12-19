@@ -18,7 +18,7 @@ OggSound::OggSound()
 
   // NOTE(JEFF): This pointer to ISoundFileReader is not used in this
   // implementation and thus must not be initialized.
-  this->fp_ = nullptr;
+  NOM_DELETE_PTR(this->fp_);
 }
 
 OggSound::~OggSound()

@@ -23,6 +23,7 @@ class IAudioContext;
 class NOM_EXPORT AudioDeviceLocator
 {
   public:
+    static bool initialized();
     static void release();
     static ptr_renderer instance();
     // static ptr_ctx context();

@@ -15,7 +15,6 @@ StreamSound::StreamSound()
   NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   this->streaming_ = true;
-  this->fp_ = new SoundFileReader();
 }
 
 StreamSound::~StreamSound()
@@ -43,6 +42,10 @@ StreamSound::StreamSound(const std::string& filename)
 bool StreamSound::open(const std::string& filename)
 {
   NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "StreamSound::open(", filename, ")");
+  if(this->fp_ != nullptr) {
+    this->fp_->close();
+    NOM_DELETE_PTR(this->fp_);
+  }
   this->fp_ = new SoundFileReader();
 
   NOM_ASSERT(this->fp_ != nullptr);
@@ -60,7 +63,6 @@ bool StreamSound::open(const std::string& filename)
 // not impl
 StreamSound::StreamSound(int16* samples, uint32 format, int channels)
 {
-  this->fp_ = new SoundFileReader();
   this->streaming_ = true;
   this->init(samples, format, channels);
 }
@@ -134,6 +136,7 @@ void StreamSound::init(const std::string& filename)
 {
   super::init(filename);
 
+  delete[] this->samples_;
   this->samples_ = new int16[BUFFERLENGTH * this->channels() * sizeof(int16)];
   // this->fp_->read(this->samples_, AUDIO_FORMAT_S16, (BUFFERLENGTH*2));
 }

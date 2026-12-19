@@ -188,9 +188,11 @@ void ALSoundSource::detach_source()
     return;
   }
 
-  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO,
-                "ALSoundSource::detach_source(", this->sound_->buffer(),
-                ") - ", this->sound_->filename_, ")");
+  if(this->sound_) {
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO,
+                  "ALSoundSource::detach_source(", this->sound_->buffer(),
+                  ") - ", this->sound_->filename_, ")");
+  }
   this->oalSource_->used = false;
 
   AL_CLEAR_ERR();
@@ -218,6 +220,9 @@ void ALSoundSource::detach_source()
     // Ensure that we free the buffers that were allocated for streaming...
     AL_CLEAR_ERR();
     AL_CHECK_ERR(alDeleteBuffers(NUM_STREAM_BUFFERS, this->stream_buffers_));
+    for(uint32 i = 0; i < NUM_STREAM_BUFFERS; ++i) {
+      this->stream_buffers_[i] = 0;
+    }
   }
 
   this->oalSource_ = nullptr;

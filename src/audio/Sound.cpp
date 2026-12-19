@@ -35,11 +35,15 @@ Sound::Sound()
 Sound::~Sound()
 {
   NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
-  delete this->samples_;
+  delete[] this->samples_;
+  this->samples_ = nullptr;
   NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Sound::~Sound(", this->filename_,
                 ", buffer=", this->buffer(), ")");
-  AL_CLEAR_ERR();
-  AL_CHECK_ERR(alDeleteBuffers(1, &this->buffer()));
+  if(this->buffer_id_ != 0) {
+    AL_CLEAR_ERR();
+    AL_CHECK_ERR(alDeleteBuffers(1, &this->buffer()));
+    this->buffer_id_ = 0;
+  }
 
   if(this->fp_ != nullptr) {
     this->fp_->close();
@@ -50,6 +54,15 @@ Sound::~Sound()
 bool Sound::open(const std::string& filename)
 {
   NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Sound::open(", filename, ")");
+  if(this->samples_ != nullptr) {
+    delete[] this->samples_;
+    this->samples_ = nullptr;
+  }
+  if(this->fp_ != nullptr) {
+    this->fp_->close();
+    NOM_DELETE_PTR(this->fp_);
+  }
+
   this->filename_ = filename;
   this->bitrate_ = 0;
   this->frequency_ = 0;
@@ -68,6 +81,7 @@ bool Sound::open(const std::string& filename)
 }
 
 Sound::Sound(const std::string& filename)
+  : Sound()
 {
   this->open(filename);
 }
@@ -103,14 +117,15 @@ void Sound::init(const std::string& filename)
 
 void Sound::init(int16* samples, uint32 format, int num_channels) {
   NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "Sound::init(samples)");
-  // Heap allocation for holding the audio samples -- this is the base
-  // implentation (non-streaming instance).
-  // int16* pointer
-  samples = this->allocate_samples(this->total_bytes(), num_channels);
-  this->samples_ = samples;
 
   this->fp_->seek(0, SEEK_SET);
   if(this->streaming() == false) {
+    // Heap allocation for holding the audio samples -- this is the base
+    // implementation (non-streaming instance).
+    delete[] this->samples_;
+    samples = this->allocate_samples(this->total_bytes(), num_channels);
+    this->samples_ = samples;
+
     // read returns frames; sample_count_ stores samples (frames * channels).
     nom::int64 expected_frames = this->sample_count_ / std::max(1, this->num_channels_);
     auto frames_read = this->fp_->read(samples, format, expected_frames);

@@ -27,8 +27,6 @@ ALAudioContext::~ALAudioContext()
   NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
   this->release();
-  NOM_DELETE_VOID_PTR(this->ctx_);
-  this->ctx_ = nullptr;
 }
 
 void ALAudioContext::resume() // unwind (begin)
@@ -67,6 +65,7 @@ void ALAudioContext::release()
   if(result == ALC_TRUE) {
     ALC_CLEAR_ERR(dev);
     ALC_CHECK_ERR(alcDestroyContext(this->ctx_), dev);
+    this->ctx_ = nullptr;
   } else {
     std::cerr << "Failed to destroy our audio context handle!" << std::endl;
   }

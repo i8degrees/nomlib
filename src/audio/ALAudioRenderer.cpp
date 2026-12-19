@@ -19,6 +19,7 @@ ALAudioRenderer::ALAudioRenderer()
 {
   NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
+  this->impl_ = nullptr;
   this->ctx_ = nullptr;
   // this->listener_ =
 
@@ -29,6 +30,8 @@ ALAudioRenderer::ALAudioRenderer()
 
 ALAudioRenderer::ALAudioRenderer(uint32 channels)
 {
+  this->impl_ = nullptr;
+  this->ctx_ = nullptr;
   this->initialize(channels);
 }
 
@@ -41,29 +44,43 @@ ALAudioRenderer::~ALAudioRenderer()
 
   if(this->ctx_) {
     this->ctx_->release();
+    delete this->ctx_;
+    this->ctx_ = nullptr;
   }
 
-  AL_CLEAR_ERR();
-  ALboolean result = alcCloseDevice(this->impl_);
-  if(result == AL_FALSE) {
-    std::cerr << "Failed to close audio device. " <<
-      "Either a context is still open, or buffers are still in use." <<
-    std::endl;
-  } else {
-    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Successfully closed audio device.");
-  }
+  if(this->impl_ != nullptr) {
+    ALC_CLEAR_ERR(this->impl_);
+    ALboolean result = alcCloseDevice(this->impl_);
+    if(result == AL_FALSE) {
+      std::cerr << "Failed to close audio device. " <<
+        "Either a context is still open, or buffers are still in use." <<
+      std::endl;
+    } else {
+      NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Successfully closed audio device.");
+    }
 
-  this->impl_ = nullptr;
+    this->impl_ = nullptr;
+  }
 }
 
 void ALAudioRenderer::release()
 {
+  for(SoundSourceIterator i = this->emitters_.begin();
+    i != this->emitters_.end(); ++i)
+  {
+    if(*i != nullptr) {
+      (*i)->detach_source();
+    }
+  }
+  this->emitters_.clear();
+
   for(SoundSourceIterator i =
     this->temporary_emitters_.begin(); i != this->temporary_emitters_.end();
     ++i)
   {
     delete (*i);
   }
+  this->temporary_emitters_.clear();
 
   for(std::vector<OALSource*>::iterator i = this->sources_.begin();
     i != this->sources_.end(); ++i)
@@ -72,6 +89,7 @@ void ALAudioRenderer::release()
     AL_CHECK_ERR(alDeleteSources(1, &(*i)->source));
     delete (*i);
   }
+  this->sources_.clear();
 }
 
 real32 ALAudioRenderer::master_volume() const

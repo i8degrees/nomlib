@@ -1,7 +1,6 @@
 
 {
-  //"comment": "Default configuration values for TTcards"
-  "root" :
+  "root" : 
   {
     "APP_ICON" : "icon.png",
     "BOARD_BACKGROUND" : "images/board.png",
@@ -29,6 +28,8 @@
     "SFX_SAVE_GAME" : "audio/save_game.wav",
     "USER_BOARD_FILENAME" : "board.json",
     "USER_PLAYER1_FILENAME" : "player1.json",
-    "USER_PLAYER2_FILENAME" : "player2.json"
+    "USER_PLAYER2_FILENAME" : "player2.json",
+    "WINDOW_HEIGHT" : 224,
+    "WINDOW_WIDTH" : 384
   }
 }

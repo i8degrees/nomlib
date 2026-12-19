@@ -66,6 +66,7 @@ class NOM_EXPORT ALAudioRenderer: public IAudioDevice
     // Return a free source (from the number of channels specified at init)
     OALSource* source();
 
+    virtual nom::real32 master_volume() const override;
     virtual void set_master_volume(nom::real32 gain) override;
   private:
     //void init_audio(int32 channels);

@@ -74,12 +74,27 @@ void ALAudioRenderer::release()
   }
 }
 
+real32 ALAudioRenderer::master_volume() const
+{
+  auto result = 0.0f;
+  NOM_ASSERT(this->ctx_ != nullptr);
+  if(this->ctx_ == nullptr) {
+    std::cerr << "ERROR: Audio context is NULL (not initialized).\n";
+    return result;
+  }
+
+  if(this->ctx_) {
+    result = this->ctx_->master_volume();
+  }
+
+  return result;
+}
+
 void ALAudioRenderer::set_master_volume(real32 gain)
 {
   NOM_ASSERT(this->ctx_ != nullptr);
   if(this->ctx_ == nullptr) {
-    std::cerr << "ERROR: Audio context is NULL (not initialized)." <<
-      std::endl;
+    std::cerr << "ERROR: Audio context is NULL (not initialized).\n";
     return;
   }
 

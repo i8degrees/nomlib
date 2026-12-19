@@ -49,6 +49,16 @@ ptr_renderer AudioDeviceLocator::instance() {
   return AudioDeviceLocator::audio_;
 }
 
+#if 0
+ptr_ctx AudioDeviceLocator::context() {
+  if(AudioDeviceLocator::audio_ == nullptr) {
+    AudioDeviceLocator::initialize();
+  }
+
+  return AudioDeviceLocator::audio_->context();
+}
+#endif
+
 // static
 void AudioDeviceLocator::setup_provider(ptr_renderer service)
 {

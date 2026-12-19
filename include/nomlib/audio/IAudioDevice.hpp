@@ -30,6 +30,7 @@ class NOM_EXPORT IAudioDevice
 
     virtual Matrix4& listener() { return this->listener_; }
     virtual void set_listener(const Matrix4& node) { this->listener_ = node; }
+    virtual nom::real32 master_volume() const = 0;
     virtual void set_master_volume(nom::real32 gain) = 0;
 
   protected:

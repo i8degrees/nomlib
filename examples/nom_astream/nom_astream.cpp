@@ -46,8 +46,8 @@ public:
     NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "format():", media->format());
     NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "buffer():", media->buffer());
     NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "bitrate():", media->bitrate());
-    device_->set_master_volume(1.0f);
-    device_->play_sound(media, 0.15f);
+    device_->set_master_volume(0.5f);
+    device_->play_sound(media, 1.0f);
     return true;
   }
 
@@ -61,6 +61,26 @@ public:
       // your own event handler for this.
       case SDLK_ESCAPE:
       case SDLK_q: this->on_app_quit( ev ); break;
+
+      case SDLK_UP: {
+        auto gain = device_->master_volume();
+        gain = gain + 0.10f;
+        this->device_->set_master_volume(gain);
+        std::cout << "Master volume: " << gain << std::endl;
+#if 0
+        NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Master volume:", gain);
+#endif
+      } break;
+
+      case SDLK_DOWN: {
+        auto gain = device_->master_volume();
+        gain = gain -= 0.10f;
+        this->device_->set_master_volume(gain);
+        std::cout << "Master volume: " << gain << std::endl;
+#if 0
+        NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Master volume:", gain);
+#endif
+      } break;
     }
   }
 

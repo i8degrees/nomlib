@@ -5,7 +5,7 @@
 #include "nomlib/audio/IAudioDevice.hpp"
 
 typedef nom::audio::IAudioDevice* ptr_renderer;
-// typedef IAudioContext* ptr_ctx;
+// typedef nom::audio::IAudioContext* ptr_ctx;
 
 /* Experimental typedefs - unused but reserved */
 typedef std::unique_ptr<ptr_renderer> unique_ptr;
@@ -25,6 +25,7 @@ class NOM_EXPORT AudioDeviceLocator
   public:
     static void release();
     static ptr_renderer instance();
+    // static ptr_ctx context();
 
     static void setup_provider(ptr_renderer dev);
   protected:

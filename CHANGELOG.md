@@ -2,6 +2,15 @@
 
 ## Unreleased ##
 
+* Fixed OpenAL teardown errors on `Sound` destruction at exit in `nom_aplay`,
+  `nom_astream`, and `Audio2Test`. `nom::audio::shutdown_audio()` now releases
+  audio sources first, frees cached `Sound` buffers while the OpenAL context
+  is still active, and destroys the context and device last. Also fixed
+  `ALAudioRenderer::release()` / `ALAudioContext::release()` idempotency,
+  removed the null-context `AL_CLEAR_ERR()` before `alcCloseDevice()`, fixed
+  mismatched `delete` vs `delete[]` for `Sound::samples_`, and added
+  `AudioDeviceLocator::initialized()` plus shutdown regression tests.
+
 * Add getter to master gain level on audio device so we can implement basic
 volume control actions in the `nom_astream` example. The `UP` and `DOWN` arrow
 keys will let you adjust the gain level by its normal, `0.0f` to `1.0f`.

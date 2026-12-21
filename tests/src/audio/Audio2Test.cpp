@@ -257,6 +257,71 @@ TEST_F(Audio2Test, StreamingOggSeekUpdatesPlaybackPosition)
   this->shutdown_v2();
 }
 
+TEST_F(Audio2Test, MasterMutePreservesAndUpdatesVolume)
+{
+  this->init_v2();
+
+  audio::IAudioDevice* dev = audio::AudioDeviceLocator::instance();
+  ASSERT_NE(nullptr, dev);
+
+  dev->set_master_volume(0.6f);
+  EXPECT_FALSE(dev->muted());
+  EXPECT_FLOAT_EQ(0.6f, dev->master_volume());
+
+  dev->mute();
+  EXPECT_TRUE(dev->muted());
+  EXPECT_FLOAT_EQ(0.6f, dev->master_volume());
+
+  // Changing master volume while muted clamps and is retained on unmute.
+  dev->set_master_volume(1.5f);
+  EXPECT_TRUE(dev->muted());
+  EXPECT_FLOAT_EQ(1.0f, dev->master_volume());
+
+  dev->set_master_volume(0.35f);
+  dev->unmute();
+  EXPECT_FALSE(dev->muted());
+  EXPECT_FLOAT_EQ(0.35f, dev->master_volume());
+
+  this->shutdown_v2();
+}
+
+TEST_F(Audio2Test, StreamingOggPauseAndResume)
+{
+  this->init_v2(32);
+
+  const std::string path = wav_resource_path("laura_ff1-s16-mono.ogg");
+  audio::SoundManager::add_sound(path, /*streaming=*/true);
+
+  audio::Sound* media = audio::SoundManager::find_sound(path);
+  ASSERT_NE(nullptr, media);
+
+  audio::IAudioDevice* dev = audio::AudioDeviceLocator::instance();
+  ASSERT_NE(nullptr, dev);
+
+  dev->play_sound(media, 0.0f);
+  dev->update(0.016f);
+
+  EXPECT_EQ(audio::SOURCE_STATE_PLAYING, dev->playback_state(media));
+  EXPECT_FALSE(dev->paused(media));
+
+  dev->pause(media);
+  EXPECT_EQ(audio::SOURCE_STATE_PAUSED, dev->playback_state(media));
+  EXPECT_TRUE(dev->paused(media));
+
+  // Updating while paused must not auto-resume playback.
+  nom::sleep(50);
+  dev->update(0.05f);
+  EXPECT_EQ(audio::SOURCE_STATE_PAUSED, dev->playback_state(media));
+  EXPECT_TRUE(dev->paused(media));
+
+  // Resuming transitions cleanly back to PLAYING.
+  dev->set_playback_state(media, audio::SOURCE_STATE_PLAYING);
+  EXPECT_EQ(audio::SOURCE_STATE_PLAYING, dev->playback_state(media));
+  EXPECT_FALSE(dev->paused(media));
+
+  this->shutdown_v2();
+}
+
 int main(int argc, char** argv)
 {
   ::testing::InitGoogleTest(&argc, argv);

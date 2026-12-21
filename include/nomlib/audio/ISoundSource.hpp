@@ -29,6 +29,13 @@ enum SoundPriority: nom::uint32 {
   SOUND_PRIORITY_ALWAYS = 0x6,
 };
 
+enum SoundSourceState: nom::uint32 {
+  SOURCE_STATE_INITIAL = 0, /* AL_INITIAL */
+  SOURCE_STATE_PLAYING,     /* AL_PLAYING */
+  SOURCE_STATE_STOPPED,     /* AL_STOPPED */
+  SOURCE_STATE_PAUSED,      /* AL_PAUSED */
+};
+
 // SoundNode
 class NOM_EXPORT ISoundSource
 {
@@ -39,7 +46,7 @@ class NOM_EXPORT ISoundSource
     Sound* sound();
     SoundPriority priority();
 
-    nom::uint32 state();
+    virtual nom::uint32 state();
     nom::real32 volume();
     nom::real32 pitch();
     nom::real32 radius();
@@ -66,6 +73,8 @@ class NOM_EXPORT ISoundSource
     virtual void set_sound(Sound *s) = 0;
     virtual nom::real64 playback_position() const { return 0.0; }
     virtual void seek(nom::real64 pos) { (void)pos; }
+    virtual void set_state(nom::uint32 state);
+
   protected:
     ISoundSource();
 

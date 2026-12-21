@@ -13,12 +13,16 @@ ALAudioContext::ALAudioContext()
 {
   NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
   this->ctx_ = nullptr;
+  this->master_gain_ = 1.0f;
+  this->muted_ = false;
   this->initialize(nullptr);
 }
 
 ALAudioContext::ALAudioContext(ALCdevice* dev)
 {
   NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
+  this->master_gain_ = 1.0f;
+  this->muted_ = false;
   this->initialize(dev);
 }
 
@@ -108,7 +112,7 @@ void ALAudioContext::set_context(ALCdevice* dev)
   this->initialize(dev);
 }
 
-real32 ALAudioContext::master_volume()
+real32 ALAudioContext::master_volume() const
 {
   return this->master_gain_;
 }
@@ -119,12 +123,41 @@ void ALAudioContext::set_master_volume(real32 gain)
   gain = nom::clamp_min<real32>(1.0f, gain);
   this->master_gain_ = gain;
 
+  if(!this->muted_) {
+    AL_CLEAR_ERR();
+    AL_CHECK_ERR(alListenerf(AL_GAIN, this->master_gain_));
+  }
+
   NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO,
                   "ALAudioContext::set_master_volume(", this->master_gain_,
                   ")");
+}
 
+bool ALAudioContext::muted() const
+{
+  return this->muted_;
+}
+
+void ALAudioContext::unmute()
+{
+  if(!this->muted_) {
+    return;
+  }
+
+  this->muted_ = false;
   AL_CLEAR_ERR();
   AL_CHECK_ERR(alListenerf(AL_GAIN, this->master_gain_));
+}
+
+void ALAudioContext::mute()
+{
+  if(this->muted_) {
+    return;
+  }
+
+  this->muted_ = true;
+  AL_CLEAR_ERR();
+  AL_CHECK_ERR(alListenerf(AL_GAIN, 0.0f));
 }
 
 // Private scope

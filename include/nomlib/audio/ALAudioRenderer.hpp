@@ -68,8 +68,17 @@ class NOM_EXPORT ALAudioRenderer: public IAudioDevice
 
     virtual nom::real32 master_volume() const override;
     virtual void set_master_volume(nom::real32 gain) override;
-    virtual nom::real64 playback_position(Sound* s) const override;
-    virtual void seek_sound(Sound* s, nom::real64 pos) override;
+    virtual bool muted() const override;
+    virtual void mute() override;
+    virtual void unmute() override;
+    virtual nom::real64 playback_position(nom::audio::Sound* s) const override;
+    virtual void seek_sound(nom::audio::Sound* s, nom::real64 pos) override;
+    virtual nom::uint32 playback_state(nom::audio::Sound* s) const override;
+    virtual void set_playback_state(nom::audio::Sound* s, nom::uint32 state) override;
+    virtual bool paused(nom::audio::Sound* s) const override;
+    virtual void pause(nom::audio::Sound* s) override;
+
+
   private:
     //void init_audio(int32 channels);
     void initialize(nom::uint32 channels);
@@ -91,6 +100,8 @@ class NOM_EXPORT ALAudioRenderer: public IAudioDevice
     // container for audio source emitters that are not expected to be around
     // but for a brief time.
     std::vector<ISoundSource*> temporary_emitters_;
+
+    // nom::real32 saved_gain_;
 
     ALCdevice* impl_;
     ALAudioContext* ctx_;

@@ -121,6 +121,48 @@ void ALAudioRenderer::set_master_volume(real32 gain)
   }
 }
 
+bool ALAudioRenderer::muted() const
+{
+  auto result = false;
+  NOM_ASSERT(this->ctx_ != nullptr);
+  if(this->ctx_ == nullptr) {
+    std::cerr << "ERROR: Audio context is NULL (not initialized).\n";
+    return result;
+  }
+
+  if(this->ctx_) {
+    result = this->ctx_->muted();
+  }
+
+  return result;
+}
+
+void ALAudioRenderer::unmute()
+{
+  NOM_ASSERT(this->ctx_ != nullptr);
+  if(this->ctx_ == nullptr) {
+    std::cerr << "ERROR: Audio context is NULL (not initialized).\n";
+    return;
+  }
+
+  if(this->ctx_) {
+    this->ctx_->unmute();
+  }
+}
+
+void ALAudioRenderer::mute()
+{
+  NOM_ASSERT(this->ctx_ != nullptr);
+  if(this->ctx_ == nullptr) {
+    std::cerr << "ERROR: Audio context is NULL (not initialized).\n";
+    return;
+  }
+
+  if(this->ctx_) {
+    this->ctx_->mute();
+  }
+}
+
 real64 ALAudioRenderer::playback_position(Sound* s) const
 {
   if(s == nullptr) {
@@ -145,6 +187,82 @@ real64 ALAudioRenderer::playback_position(Sound* s) const
   }
 
   return s->position();
+}
+
+uint32 ALAudioRenderer::playback_state(Sound* s) const
+{
+  // No playback state was found or the sound has been freed (nullptr)
+  uint32 result = SOURCE_STATE_INITIAL;
+
+  if(s == nullptr) {
+    return result;
+  }
+
+  for(std::vector<ISoundSource*>::const_iterator i =
+    this->temporary_emitters_.begin(); i != this->temporary_emitters_.end();
+    ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      return (*i)->state();
+    }
+  }
+
+  for(std::vector<ISoundSource*>::const_iterator i = this->emitters_.begin();
+    i != this->emitters_.end(); ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      return (*i)->state();
+    }
+  }
+
+  return result;
+}
+
+void ALAudioRenderer::set_playback_state(Sound* s, uint32 state)
+{
+  if(s == nullptr) {
+    return;
+  }
+  if(state != SOURCE_STATE_INITIAL && state != SOURCE_STATE_PLAYING &&
+    state != SOURCE_STATE_STOPPED && state != SOURCE_STATE_PAUSED)
+  {
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "The given playback state", state,
+      "is invalid.");
+    return;
+  }
+
+  for(SoundSourceIterator i = this->temporary_emitters_.begin();
+    i != this->temporary_emitters_.end(); ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      (*i)->set_state(state);
+    }
+  }
+
+  for(SoundSourceIterator i = this->emitters_.begin();
+    i != this->emitters_.end(); ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      (*i)->set_state(state);
+    }
+  }
+}
+
+bool ALAudioRenderer::paused(Sound* s) const
+{
+  if(s == nullptr) {
+    return false;
+  }
+
+  return this->playback_state(s) == SOURCE_STATE_PAUSED;
+}
+
+void ALAudioRenderer::pause(Sound* s)
+{
+  if(s == nullptr) {
+    return;
+  }
+  this->set_playback_state(s, SOURCE_STATE_PAUSED);
 }
 
 void ALAudioRenderer::seek_sound(Sound* s, real64 pos)
@@ -308,12 +426,14 @@ void ALAudioRenderer::update(real32 delta)
       ALSoundSource::compare);
 
     // Detach sources from nodes that won't be covered this frame
-    this->detach_sources(this->emitters_.begin() + (this->sources_.size()+1),
+    const auto active_count =
+      static_cast<std::ptrdiff_t>(this->sources_.size());
+    this->detach_sources(this->emitters_.begin() + active_count,
       this->emitters_.end());
 
     // And attach sources to nodes that WILL be covered this frame
-    this->attach_sources(this->emitters_.begin(), this->emitters_.begin() +
-      (this->sources_.size()));
+    this->attach_sources(this->emitters_.begin(),
+      this->emitters_.begin() + active_count);
   } else {
     // And attach sources to nodes that WILL be covered this frame
     this->attach_sources(this->emitters_.begin(), this->emitters_.end());
@@ -467,7 +587,7 @@ ALenum channel_format(uint32 num_channels, AudioFormat channel_format) {
 
     case AUDIO_FORMAT_S16: {
       if(channel_count == 1) {
-        format = enum_available("AL_FORMAT_NONO16");
+        format = enum_available("AL_FORMAT_MONO16");
       } else if(channel_count == 2) {
         format = enum_available("AL_FORMAT_STEREO16");
       }
@@ -562,10 +682,9 @@ void ALAudioRenderer::initialize(uint32 channels)
 
   for(uint32 i = 0; i < channels; ++i) {
     uint32 source;
-    ALint error;
 
-    error = AL_CLEAR_ERR();
-    AL_CHECK_ERR(alGenSources(1, &source));
+    AL_CLEAR_ERR();
+    ALenum error = AL_CHECK_ERR(alGenSources(1, &source));
 
     if(error == AL_NO_ERROR) {
       this->sources_.push_back(new OALSource(source));

@@ -37,6 +37,8 @@ class NOM_EXPORT ALSoundSource: public virtual ISoundSource
     // Update(real32);
     virtual void update(nom::real32 delta) override;
     void set_volume(nom::real32 gain) override;
+    nom::uint32 state() override;
+    void set_state(nom::uint32 state) override;
     nom::real64 playback_position() const override;
     void seek(nom::real64 pos) override;
   private:

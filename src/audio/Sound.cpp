@@ -250,7 +250,9 @@ void Sound::seek(real64 pos)
 
 int16* Sound::allocate_samples(size_type bytes, int channels)
 {
-  int16* samples = new int16[bytes * channels * sizeof(int16)];
+  (void)channels;
+  const size_type count = (bytes + sizeof(int16) - 1) / sizeof(int16);
+  int16* samples = new int16[count];
   return samples;
 }
 

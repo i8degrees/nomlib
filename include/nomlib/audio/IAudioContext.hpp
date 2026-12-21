@@ -27,8 +27,12 @@ class NOM_EXPORT IAudioContext
     virtual bool connected() = 0;
     virtual bool valid() = 0;
 
-    virtual nom::real32 master_volume() = 0;
+    virtual nom::real32 master_volume() const = 0;
     virtual void set_master_volume(nom::real32 gain) = 0;
+
+    virtual bool muted() const = 0;
+    virtual void mute() = 0;
+    virtual void unmute() = 0;
 
     virtual void update(nom::real32 delta) = 0;
     //virtual void render(nom::real32 delta) = 0;
@@ -44,9 +48,10 @@ class NOM_EXPORT IAudioContext
     }
 
     nom::real32 master_gain_;
-    int refresh_hz_ = 0;
-    int sync_ = 0;
-    int sample_rate_ = 0;
+    bool muted_;
+    int refresh_hz_;
+    int sync_;
+    int sample_rate_;
 };
 
 } // namespace audio

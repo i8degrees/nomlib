@@ -22,8 +22,9 @@ namespace audio {
 class NOM_EXPORT OggSound: public Sound
 {
   protected:
-    file_handle* file_handle_;
-    OggFile sfp_;
+    file_handle* file_handle_ = nullptr;
+    OggFile sfp_ = {};
+    bool opened_ = false;
   private:
     // See also
     // https://xiph.org/vorbis/doc/libvorbis/return.html
@@ -31,7 +32,6 @@ class NOM_EXPORT OggSound: public Sound
 
     void init(const std::string& filename);
     void init(nom::int16* samples, nom::uint32 format, int num_channels);
-    //bool seek_stream(nom::real64 pos);
     void close();
 
   public:
@@ -47,10 +47,9 @@ class NOM_EXPORT OggSound: public Sound
     OggSound(nom::int16* samples, nom::uint32 format, int channels);
 
     // TODO(JEFF): Change return type of bool to void?
-    virtual bool open(const std::string& filename);
+    virtual bool open(const std::string& filename) override;
 
-    virtual nom::real64 stream(nom::uint32 buffer, nom::real64 pos);
-    virtual bool stream__(nom::uint32 buffer, nom::real64 pos);
+    virtual nom::real64 stream(nom::uint32 buffer, nom::real64 pos) override;
     static std::string vorbis_version_string();
     virtual nom::real64 position() override;
     virtual void seek(nom::real64 pos) override;

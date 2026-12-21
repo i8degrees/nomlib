@@ -43,6 +43,7 @@ void ISoundSource::set_volume(real32 gain)
   NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "ISoundSource::set_volume(", this->volume_, ")");
 }
 
+/* protected */
 nom::uint32 ISoundSource::state()
 {
   return this->state_;
@@ -113,9 +114,15 @@ void ISoundSource::set_position(real32 x, real32 y, real32 z)
   this->position_ = Point3f(x, y, z);
 }
 
+// AL_INITIAL || AL_PLAYING || AL_STOPPED || AL_PAUSED
+void ISoundSource::set_state(uint32 state)
+{
+  this->state_ = state;
+}
+
 void ISoundSource::reset()
 {
-  this->state_ = 0; /*AL_STOPPED*/;
+  this->set_state(SOURCE_STATE_INITIAL);
   this->priority_ = SOUND_PRIORITY_LOW;
   this->pitch_ = 1.0f;
   this->volume_ = 0.25f; // FIXME

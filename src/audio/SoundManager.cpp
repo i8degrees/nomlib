@@ -78,7 +78,9 @@ void SoundManager::remove_sound(const std::string& name) {
   if(s != sounds.end()) {
     NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "Removing sound ", name,
                     " from the cache...");
+    Sound* sound = s->second;
     sounds.erase(s);
+    delete sound;
   }
 }
 

@@ -66,39 +66,98 @@ public:
       case SDLK_ESCAPE:
       case SDLK_q: this->on_app_quit(ev); break;
 
-      case SDLK_UP:
-      case SDLK_k: {
-        const auto gain = this->device_->master_volume() + 0.10f;
-        this->device_->set_master_volume(gain);
-        std::cout << "Master volume: " << this->device_->master_volume() << '\n';
+      case SDLK_p: {
+        const bool shift = (ev.key.mod & KMOD_SHIFT) != 0;
+        if(shift && this->sfx_) {
+          const auto state = this->device_->playback_state(this->sfx_);
+          if(state == SOURCE_STATE_INITIAL || state == SOURCE_STATE_STOPPED) {
+            this->device_->play_sound(this->sfx_, 1.0f);
+          }
+          auto pos = this->sfx_->duration() - 1.0;
+          if(pos < 0.0) {
+            pos = 0.0;
+          }
+          this->device_->seek_sound(this->sfx_, pos);
+          NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Playback position:", pos);
+        }
       } break;
 
-      case SDLK_DOWN:
-      case SDLK_j: {
+      case SDLK_n: {
+        const bool shift = (ev.key.mod & KMOD_SHIFT) != 0;
+        if(shift && this->sfx_) {
+          const auto state = this->device_->playback_state(this->sfx_);
+          if(state == SOURCE_STATE_INITIAL || state == SOURCE_STATE_STOPPED) {
+            this->device_->play_sound(this->sfx_, 1.0f);
+          }
+          const auto pos = 0.0;
+          this->device_->seek_sound(this->sfx_, pos);
+          NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Playback position:", pos);
+        }
+      } break;
+
+      case SDLK_k: {
+        if(!this->device_ || !this->sfx_) {
+          break;
+        }
+
+        const auto state = this->device_->playback_state(this->sfx_);
+        if(state == SOURCE_STATE_INITIAL || state == SOURCE_STATE_STOPPED) {
+          this->device_->play_sound(this->sfx_, 1.0f);
+          this->device_->seek_sound(this->sfx_, 0.0);
+        } else if(state == SOURCE_STATE_PAUSED) {
+          this->device_->set_playback_state(this->sfx_, SOURCE_STATE_PLAYING);
+        } else {
+          this->device_->pause(this->sfx_);
+        }
+
+        NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Playback paused:",
+          this->device_->paused(this->sfx_));
+      } break;
+
+      case SDLK_m: {
+        this->device_->muted() ? this->device_->unmute() :
+          this->device_->mute();
+
+        auto muted = this->device_->muted();
+        NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Master volume:",
+          this->device_->master_volume(), " ", "[m]:", muted );
+      } break;
+
+      case SDLK_UP: {
+        const auto gain = this->device_->master_volume() + 0.10f;
+        this->device_->set_master_volume(gain);
+        NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Master volume:",
+          this->device_->master_volume());
+      } break;
+
+      case SDLK_DOWN: {
         const auto gain = this->device_->master_volume() - 0.10f;
         this->device_->set_master_volume(gain);
-        std::cout << "Master volume: " << this->device_->master_volume() << '\n';
+        NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Master volume:",
+          this->device_->master_volume());
       } break;
 
       case SDLK_LEFT:
-      case SDLK_a: {
+      case SDLK_j: {
         if(this->sfx_) {
           auto pos = this->device_->playback_position(this->sfx_) - 4.0;
           if(pos < 0.0) {
             pos = 0.0;
           }
           this->device_->seek_sound(this->sfx_, pos);
-          std::cout << "pos: " << pos << '\n';
+          NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Playback position:",
+            pos);
         }
       } break;
 
       case SDLK_RIGHT:
-      case SDLK_d: {
+      case SDLK_l: {
         if(this->sfx_) {
           const auto pos = this->device_->playback_position(this->sfx_) + 4.0;
           if(pos < this->sfx_->duration()) {
             this->device_->seek_sound(this->sfx_, pos);
-            std::cout << "pos: " << pos << '\n';
+            NOM_LOG_INFO(NOM_LOG_CATEGORY_AUDIO, "Playback position:",
+              pos);
           }
         }
       } break;
@@ -160,7 +219,8 @@ private:
 
 int main(int argc, char* argv[])
 {
-  const auto result = nom::init(argc, argv, std::cout, std::cerr, nom::InitHints::NO_CHDIR);
+  const auto result = nom::init(argc, argv, std::cout, std::cerr,
+    nom::InitHints::NO_CHDIR);
   if(result != nom::InitResult::Ready) {
     return result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }

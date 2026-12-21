@@ -1,4 +1,6 @@
 
+#include <algorithm>
+
 #include "nomlib/audio/ALSoundSource.hpp"
 #include "nomlib/audio/AudioDeviceLocator.hpp"
 #include "nomlib/audio/AL/OpenAL.hpp"
@@ -163,20 +165,21 @@ void ALSoundSource::attach_source(OALSource* s)
     //auto time_left = ((this->sound_->duration() / 1000.0f) -
       //(this->time_left_ / 1000.0f));
 
+    const real64 offset =
+      std::max(0.0, this->sound_->duration() - this->time_left_);
+
     NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO,
                     "Attaching source(", this->oalSource_->source,
                     ") Time remaining.. ", this->time_left_);
 
     AL_CLEAR_ERR();
     AL_CHECK_ERR(alSourcef(this->oalSource_->source, AL_SEC_OFFSET,
-      this->time_left_));
-
-    AL_CLEAR_ERR();
-    AL_CHECK_ERR(alSourcePlay(this->oalSource_->source));
+      static_cast<ALfloat>(offset)));
   } // end if non streaming audio type
 
   AL_CLEAR_ERR();
   AL_CHECK_ERR(alSourcePlay(this->oalSource_->source));
+  this->state_ = SOURCE_STATE_PLAYING;
 }
 
 void ALSoundSource::detach_source()
@@ -224,6 +227,7 @@ void ALSoundSource::detach_source()
   }
 
   this->oalSource_ = nullptr;
+  this->state_ = SOURCE_STATE_STOPPED;
 }
 
 void ALSoundSource::update_state(real32 delta)
@@ -233,8 +237,8 @@ void ALSoundSource::update_state(real32 delta)
 
   if(this->sound_) {
     // Streaming sources track remaining time via stream_pos_; non-streaming
-    // sources count down by elapsed wall-clock time.
-    if(this->sound_->streaming() == false) {
+    // sources count down by elapsed wall-clock time while not paused.
+    if(this->sound_->streaming() == false && this->state() != SOURCE_STATE_PAUSED) {
       this->time_left_ -= (delta * this->pitch());
 
       if(this->looping_) {
@@ -379,6 +383,55 @@ void ALSoundSource::set_volume(real32 gain)
     AL_CLEAR_ERR();
     AL_CHECK_ERR(alSourcef(this->oalSource_->source, AL_GAIN,
       this->volume()));
+  }
+}
+
+uint32 ALSoundSource::state()
+{
+  if(this->oalSource_ != nullptr) {
+    ALint al_state = AL_INITIAL;
+    AL_CLEAR_ERR();
+    AL_CHECK_ERR(alGetSourcei(this->oalSource_->source, AL_SOURCE_STATE,
+      &al_state));
+    switch(al_state) {
+      case AL_PLAYING: this->state_ = SOURCE_STATE_PLAYING; break;
+      case AL_PAUSED:  this->state_ = SOURCE_STATE_PAUSED;  break;
+      case AL_STOPPED: this->state_ = SOURCE_STATE_STOPPED; break;
+      default:
+      case AL_INITIAL: this->state_ = SOURCE_STATE_INITIAL; break;
+    }
+  }
+
+  return this->state_;
+}
+
+void ALSoundSource::set_state(uint32 state)
+{
+  this->state_ = state;
+
+  if(this->oalSource_ == nullptr) {
+    return;
+  }
+
+  AL_CLEAR_ERR();
+  switch(state) {
+    case SOURCE_STATE_PLAYING: {
+      AL_CHECK_ERR(alSourcePlay(this->oalSource_->source));
+    } break;
+
+    case SOURCE_STATE_PAUSED: {
+      AL_CHECK_ERR(alSourcePause(this->oalSource_->source));
+    } break;
+
+    case SOURCE_STATE_STOPPED: {
+      AL_CHECK_ERR(alSourceStop(this->oalSource_->source));
+    } break;
+
+    case SOURCE_STATE_INITIAL: {
+      AL_CHECK_ERR(alSourceRewind(this->oalSource_->source));
+    } break;
+
+    default: break;
   }
 }
 

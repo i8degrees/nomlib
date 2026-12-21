@@ -29,6 +29,11 @@ OggSound::~OggSound()
 }
 
 void OggSound::close() {
+  if(!this->opened_) {
+    return;
+  }
+
+  this->opened_ = false;
   if(ov_clear(&this->sfp_) != 0) {
     NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO,
                   "Failed to close opened OGG stream at ", this->filename_);
@@ -38,6 +43,7 @@ void OggSound::close() {
 bool OggSound::open(const std::string& filename)
 {
   NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "OggSound::open(", filename, ")");
+  this->close();
   this->filename_ = filename;
   this->streaming_ = true;
 
@@ -49,12 +55,14 @@ bool OggSound::open(const std::string& filename)
     return false;
   }
 
+  this->opened_ = true;
   this->init(filename);
 
   return true;
 }
 
 OggSound::OggSound(const std::string& filename)
+  : OggSound()
 {
   this->open(filename);
 }
@@ -166,13 +174,9 @@ void OggSound::init(int16* samples, uint32 format, int channels)
   super::init(samples, format, channels);
 }
 
-bool OggSound::stream__(uint32 buffer, real64 pos)
-{
-}
-
 real64 OggSound::position()
 {
-  if(ov_seekable(&this->sfp_) == 0) {
+  if(!this->opened_ || ov_seekable(&this->sfp_) == 0) {
     return 0.0;
   }
 
@@ -184,7 +188,7 @@ void OggSound::seek(real64 pos)
 {
   NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "OggSound::seek(", pos, ")");
 
-  if(ov_seekable(&this->sfp_) == 0) {
+  if(!this->opened_ || ov_seekable(&this->sfp_) == 0) {
     NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "OGG stream at ", this->filename_,
                   " is not seekable!");
     return;

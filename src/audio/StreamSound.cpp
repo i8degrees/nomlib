@@ -159,8 +159,7 @@ void StreamSound::init(const std::string& filename)
   super::init(filename);
 
   delete[] this->samples_;
-  this->samples_ = new int16[BUFFERLENGTH * this->channels() * sizeof(int16)];
-  // this->fp_->read(this->samples_, AUDIO_FORMAT_S16, (BUFFERLENGTH*2));
+  this->samples_ = new int16[BUFFERLENGTH / sizeof(int16)];
 }
 
 void StreamSound::init(int16* samples, uint32 format, int channels)

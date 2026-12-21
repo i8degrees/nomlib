@@ -45,35 +45,53 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #undef NOM_LOG_MESSAGE
 #undef NOM_LOG_TRACE
 
-#define NOM_LOG_MESSAGE( cat, prio, ... )
-#define NOM_LOG_TRACE( cat, prio )
+#define NOM_LOG_MESSAGE( cat, prio, ... ) do {} while( 0 )
+#define NOM_LOG_TRACE( cat, prio ) do {} while( 0 )
 
 namespace nom {
 
+ConsoleOutput::ConsoleOutput( std::ostream& os, ImplTag ) :
+  out_{ os },
+  lcolor_{ Color::FG_WHITE }
+{
+}
+
 ConsoleOutput::ConsoleOutput() :
-  out_{ std::cerr }
+  out_{ std::cerr },
+  lcolor_{ Color::FG_WHITE }
 {
   NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_VERBOSE );
+  this->init_impl();
 }
 
 ConsoleOutput::ConsoleOutput( std::ostream& os ) :
-  out_{ os }
+  out_{ os },
+  lcolor_{ Color::FG_WHITE }
 {
   NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_VERBOSE );
+  this->init_impl();
+}
+
+void ConsoleOutput::init_impl()
+{
+  // Only allocate the platform color backend for standard console streams
+  // when colored output is actually enabled.
+  const bool is_console_stream =
+    ( &this->out_ == &std::cout ||
+      &this->out_ == &std::cerr ||
+      &this->out_ == &std::clog );
+  if( !is_console_stream || !this->use_color() )
+  {
+    return;
+  }
 
   #if defined( NOM_PLATFORM_POSIX )
-    this->impl_.reset( new UnixConsoleOutput() );
+    this->impl_.reset( new UnixConsoleOutput( this->out_ ) );
   #elif defined( NOM_PLATFORM_WINDOWS )
-    this->impl_.reset( new WindowsConsoleOutput() );
+    this->impl_.reset( new WindowsConsoleOutput( this->out_ ) );
   #else
     NOM_ASSERT( this->impl_ != nullptr );
   #endif
-
-  if( this->use_color() == false )
-  {
-    // Effectively disables color output
-    this->impl_.reset( nullptr );
-  }
 }
 
 ConsoleOutput::~ConsoleOutput()
@@ -140,8 +158,7 @@ std::string ConsoleOutput::env(const std::string& path) const
     return value;
   }
 
-  // Err
-  return "\0";
+  return "";
 }
 
 } // namespace nom

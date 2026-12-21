@@ -50,24 +50,20 @@ class NOM_EXPORT WindowsConsoleOutput: public ConsoleOutput
 {
   public:
     WindowsConsoleOutput();
+    explicit WindowsConsoleOutput( std::ostream& os );
 
     /// \brief Destructor; if a console is detected, an attempt to reset the
     /// colors will be made.
     virtual ~WindowsConsoleOutput();
 
     /// \brief Implements ConsoleOutput::set_color.
-    void set_color( ConsoleOutput::Color color );
+    void set_color( ConsoleOutput::Color color ) override;
 
     /// \brief Implements ConsoleOutput::set_style.
-    ///
-    /// \remarks Only ConsoleOutput::STYLE_NONE is implemented.
-    ///
-    /// \todo Implement styles by adding FOREGROUND_INTENSITY mask onto the
-    /// current color?
-    void set_style( uint32 style );
+    void set_style( uint32 style ) override;
 
     /// \brief Implements ConsoleOutput::reset_colors.
-    void endl();
+    void endl() override;
 
   private:
     /// \brief Resource handle for access into console API
@@ -96,6 +92,14 @@ class NOM_EXPORT WindowsConsoleOutput: public ConsoleOutput
 
     /// \brief Bold yellow foreground color for cmd.exe.
     WORD fg_yellow_ = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_INTENSITY;
+
+    /// \brief Orange (dark yellow) foreground color for cmd.exe.
+    WORD fg_orange_ = FOREGROUND_RED | FOREGROUND_GREEN;
+
+    /// \brief Purple (dark magenta) foreground color for cmd.exe.
+    WORD fg_purple_ = FOREGROUND_RED | FOREGROUND_BLUE;
+
+    WORD style_attrs_ = 0;
 };
 
 } // namespace nom

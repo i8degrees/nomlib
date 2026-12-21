@@ -47,19 +47,20 @@ class NOM_EXPORT UnixConsoleOutput: public ConsoleOutput
 {
   public:
     UnixConsoleOutput();
+    explicit UnixConsoleOutput( std::ostream& os );
 
     /// \brief Destructor; if a TTY device is detected, an attempt to reset the
     /// colors will be made.
     virtual ~UnixConsoleOutput();
 
     /// \brief Implements ConsoleOutput::set_color.
-    void set_color( ConsoleOutput::Color color );
+    void set_color( ConsoleOutput::Color color ) override;
 
     /// \brief Implements ConsoleOutput::set_style.
-    void set_style( uint32 style );
+    void set_style( uint32 style ) override;
 
     /// \brief Implements ConsoleOutput::reset_colors.
-    void endl();
+    void endl() override;
 
   private:
     /// \brief Check to see if we are running inside a TTY device (terminal).
@@ -70,6 +71,7 @@ class NOM_EXPORT UnixConsoleOutput: public ConsoleOutput
     /// \brief Reset colors
     const std::string COLOR_ENDL = "\033[0m";
 
+    const std::string COLOR_FG_WHITE = "\033[37m";
     const std::string COLOR_FG_RED = "\033[31m";
 
     const std::string COLOR_FG_BLUE = "\033[34m";

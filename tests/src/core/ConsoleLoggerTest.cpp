@@ -365,6 +365,54 @@ TEST( LogRateLimiterTest, ConfigurableRollingWindow )
   EXPECT_TRUE( limiter.allow( start ) );
   EXPECT_FALSE( limiter.allow( start + seconds( 998 ) + milliseconds( 999 ) ) );
   EXPECT_TRUE( limiter.allow( start + seconds( 999 ) ) );
+
+  // Non-positive windows must be ignored to preserve the positive-window contract.
+  limiter.set_window( seconds( 0 ) );
+  EXPECT_EQ( seconds( 999 ), limiter.window() );
+  limiter.set_window( seconds( -10 ) );
+  EXPECT_EQ( seconds( 999 ), limiter.window() );
+}
+
+TEST_F( ConsoleLoggerTest, ErrorsAndCriticalRouteToStderr )
+{
+  ConsoleLogger::set_all_priorities( NOM_LOG_PRIORITY_VERBOSE );
+  ConsoleLogger::set_rate_limit( 0 );
+
+  ::testing::internal::CaptureStdout();
+  ::testing::internal::CaptureStderr();
+  ConsoleLogger::message( NOM, NOM_LOG_PRIORITY_VERBOSE, "v_msg" );
+  ConsoleLogger::message( NOM, NOM_LOG_PRIORITY_DEBUG, "d_msg" );
+  ConsoleLogger::message( NOM, NOM_LOG_PRIORITY_INFO, "i_msg" );
+  ConsoleLogger::message( NOM, NOM_LOG_PRIORITY_WARN, "w_msg" );
+  ConsoleLogger::message( NOM, NOM_LOG_PRIORITY_ERROR, "e_msg" );
+  ConsoleLogger::message( NOM, NOM_LOG_PRIORITY_CRITICAL, "c_msg" );
+  const auto out = ::testing::internal::GetCapturedStdout();
+  const auto err = ::testing::internal::GetCapturedStderr();
+
+  EXPECT_NE( out.find( "VERBOSE: v_msg\n" ), std::string::npos );
+  EXPECT_NE( out.find( "DEBUG: d_msg\n" ), std::string::npos );
+  EXPECT_NE( out.find( "INFO: i_msg\n" ), std::string::npos );
+  EXPECT_NE( out.find( "WARN: w_msg\n" ), std::string::npos );
+  EXPECT_EQ( out.find( "e_msg" ), std::string::npos );
+  EXPECT_EQ( out.find( "c_msg" ), std::string::npos );
+
+  EXPECT_NE( err.find( "ERROR: e_msg\n" ), std::string::npos );
+  EXPECT_NE( err.find( "CRITICAL: c_msg\n" ), std::string::npos );
+  EXPECT_EQ( err.find( "v_msg" ), std::string::npos );
+  EXPECT_EQ( err.find( "w_msg" ), std::string::npos );
+}
+
+TEST_F( ConsoleLoggerTest, NullMessageAndOutOfRangePriorityAreSafe )
+{
+  ConsoleLogger::set_all_priorities( NOM_LOG_PRIORITY_VERBOSE );
+  ConsoleLogger::message( NOM, NOM_LOG_PRIORITY_INFO, nullptr );
+
+  std::ostringstream buffer;
+  {
+    ConsoleLogger logger( buffer, NOM, static_cast<LogPriority>( 999 ) );
+    logger.write( "oob" );
+  }
+  EXPECT_EQ( buffer.str(), "NULL: oob\n" );
 }
 
 int main( int argc, char** argv )

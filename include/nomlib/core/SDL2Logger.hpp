@@ -244,7 +244,7 @@ class NOM_EXPORT SDL2Logger
 /// and is intended to be fully compatible & consistent with except where
 /// explicitly stated otherwise.
 ///
-/// \remarks Logging priorities are reset wupon a call to SDL_Quit.
+/// \remarks Logging priorities are reset upon a call to SDL_Quit.
 ///
 /// \see [SDL2 Logging API](https://wiki.libsdl.org/CategoryLog)
 ///

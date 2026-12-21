@@ -33,21 +33,48 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #undef NOM_LOG_MESSAGE
 #undef NOM_LOG_TRACE
 
-#define NOM_LOG_MESSAGE( cat, prio, ... )
-#define NOM_LOG_TRACE( cat, prio )
+#define NOM_LOG_MESSAGE( cat, prio, ... ) do {} while( 0 )
+#define NOM_LOG_TRACE( cat, prio ) do {} while( 0 )
+
+#include <iostream>
 
 namespace nom {
 
-WindowsConsoleOutput::WindowsConsoleOutput()
+WindowsConsoleOutput::WindowsConsoleOutput() :
+  WindowsConsoleOutput( std::cerr )
+{
+}
+
+WindowsConsoleOutput::WindowsConsoleOutput( std::ostream& os ) :
+  ConsoleOutput( os, ImplTag{} ),
+  console_{ INVALID_HANDLE_VALUE },
+  color_attrs_{ 0 }
 {
   NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_VERBOSE );
 
-  this->console_ = GetStdHandle( STD_OUTPUT_HANDLE );
+  if( &this->out_ == &std::cout )
+  {
+    this->console_ = GetStdHandle( STD_OUTPUT_HANDLE );
+  }
+  else if( &this->out_ == &std::cerr || &this->out_ == &std::clog )
+  {
+    this->console_ = GetStdHandle( STD_ERROR_HANDLE );
+  }
 
-  // Save the current text colors in use so we can restore the screen buffer to
-  // its original state when we are through with it.
-  GetConsoleScreenBufferInfo( this->console_, &this->buffer_info_ );
-  this->color_attrs_ = this->buffer_info_.wAttributes;
+  if( this->console_ != INVALID_HANDLE_VALUE && this->console_ != nullptr )
+  {
+    // Save the current text colors in use so we can restore the screen buffer
+    // to its original state when we are through with it.
+    if( GetConsoleScreenBufferInfo( this->console_, &this->buffer_info_ ) )
+    {
+      this->color_attrs_ = this->buffer_info_.wAttributes;
+    }
+    else
+    {
+      // Stream is redirected (not a console screen buffer).
+      this->console_ = INVALID_HANDLE_VALUE;
+    }
+  }
 }
 
 WindowsConsoleOutput::~WindowsConsoleOutput()
@@ -59,66 +86,88 @@ WindowsConsoleOutput::~WindowsConsoleOutput()
 
 void WindowsConsoleOutput::set_color( ConsoleOutput::Color color )
 {
+  if( this->console_ == INVALID_HANDLE_VALUE || this->console_ == nullptr )
+  {
+    return;
+  }
+
+  WORD attrs = this->color_attrs_;
   if( color == ConsoleOutput::Color::FG_WHITE )
   {
-    SetConsoleTextAttribute( this->console_, this->fg_white_ );
+    attrs = this->fg_white_;
   }
   else if( color == ConsoleOutput::Color::FG_RED )
   {
-    SetConsoleTextAttribute( this->console_, this->fg_red_ );
+    attrs = this->fg_red_;
   }
   else if( color == ConsoleOutput::Color::FG_GREEN )
   {
-    SetConsoleTextAttribute( this->console_, this->fg_green_ );
+    attrs = this->fg_green_;
   }
   else if( color == ConsoleOutput::Color::FG_BLUE )
   {
-    SetConsoleTextAttribute( this->console_, this->fg_blue_ );
+    attrs = this->fg_blue_;
   }
   else if( color == ConsoleOutput::Color::FG_MAGENTA )
   {
-    SetConsoleTextAttribute( this->console_, this->fg_magenta_ );
+    attrs = this->fg_magenta_;
   }
   else if( color == ConsoleOutput::Color::FG_YELLOW )
   {
-    SetConsoleTextAttribute( this->console_, this->fg_yellow_ );
+    attrs = this->fg_yellow_;
   }
   else if( color == ConsoleOutput::Color::FG_ORANGE )
   {
-    // TODO
+    attrs = this->fg_orange_;
   }
   else if( color == ConsoleOutput::Color::FG_PURPLE )
   {
-    // TODO
+    attrs = this->fg_purple_;
   }
+
+  SetConsoleTextAttribute( this->console_, attrs | this->style_attrs_ );
 }
 
 void WindowsConsoleOutput::set_style( uint32 style )
 {
-  if( style == ConsoleOutput::STYLE_NONE )
+  if( this->console_ == INVALID_HANDLE_VALUE || this->console_ == nullptr )
   {
-    this->endl();
+    return;
   }
 
+  if( style == ConsoleOutput::STYLE_NONE )
+  {
+    this->style_attrs_ = 0;
+    this->endl();
+    return;
+  }
+
+  this->style_attrs_ = 0;
   if( style & ConsoleOutput::STYLE_BOLD )
   {
-    // ...
+    this->style_attrs_ |= FOREGROUND_INTENSITY;
   }
 
   if( style & ConsoleOutput::STYLE_UNDERLINED )
   {
-    // ...
+    this->style_attrs_ |= COMMON_LVB_UNDERSCORE;
+  }
+
+  if( GetConsoleScreenBufferInfo( this->console_, &this->buffer_info_ ) )
+  {
+    SetConsoleTextAttribute( this->console_,
+                             this->buffer_info_.wAttributes | this->style_attrs_ );
   }
 }
 
 void WindowsConsoleOutput::endl()
 {
-  // TODO (handle screen buffer state properly, AKA save & restore):
+  if( this->console_ == INVALID_HANDLE_VALUE || this->console_ == nullptr )
+  {
+    return;
+  }
 
-  GetConsoleScreenBufferInfo( this->console_, &this->buffer_info_ );
-
-  // Restores the text colors ... hopefully to their state before we modified
-  // the buffer!
+  this->style_attrs_ = 0;
   SetConsoleTextAttribute( this->console_, this->color_attrs_ );
 }
 

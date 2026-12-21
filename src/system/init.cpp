@@ -228,9 +228,12 @@ void print_help( std::ostream& out )
          "      --priority LEVEL       Set all logging categories to LEVEL.\n"
          "      --priority=LEVEL       Set all logging categories to LEVEL.\n"
          "                             LEVEL: VERBOSE, DEBUG, INFO, WARN, ERROR, CRITICAL.\n"
+         "                             (VERBOSE and DEBUG disable rate limiting unless\n"
+         "                             --ratelimit is also specified.)\n"
          "\n"
          "      --ratelimit SECONDS    Set the logging window to 1-999 seconds.\n"
          "      --ratelimit=SECONDS    Set the logging window to 1-999 seconds.\n"
+         "      --no-ratelimit         Disable console log rate limiting.\n"
          "\n"
          "(Unknown arguments are left to the application.)\n";
 }
@@ -242,6 +245,7 @@ struct ParsedCommandLine
   LogPriority priority;
   bool has_rate_limit;
   std::chrono::seconds rate_limit;
+  bool disable_rate_limit;
 };
 
 ParsedCommandLine parse_command_line_impl( int argc, char* argv[],
@@ -251,7 +255,7 @@ ParsedCommandLine parse_command_line_impl( int argc, char* argv[],
   if( argc < 0 || ( argc > 0 && argv == nullptr ) ) {
     err << "Invalid command-line arguments.\n";
     return { InitResult::Error, false, NOM_LOG_PRIORITY_INFO, false,
-             std::chrono::seconds( 60 ) };
+             std::chrono::seconds( 60 ), false };
   }
 
   bool wants_help = false;
@@ -260,6 +264,7 @@ ParsedCommandLine parse_command_line_impl( int argc, char* argv[],
   LogPriority priority = NOM_LOG_PRIORITY_INFO;
   bool has_rate_limit = false;
   std::chrono::seconds rate_limit( 60 );
+  bool disable_rate_limit = false;
 
   for( int idx = 1; idx < argc; ++idx ) {
     const char* argument = argv[idx];
@@ -281,13 +286,17 @@ ParsedCommandLine parse_command_line_impl( int argc, char* argv[],
       wants_version = true;
       continue;
     }
+    if( std::strcmp( argument, "--no-ratelimit" ) == 0 ) {
+      disable_rate_limit = true;
+      continue;
+    }
     if( std::strcmp( argument, "--priority" ) == 0 ) {
       if( idx + 1 >= argc || argv[idx + 1] == nullptr ||
           std::strcmp( argv[idx + 1], "--" ) == 0 ) {
         err << "--priority requires VERBOSE, DEBUG, INFO, WARN, ERROR, or "
                "CRITICAL\n";
         return { InitResult::Error, false, priority, has_rate_limit,
-                 rate_limit };
+                 rate_limit, disable_rate_limit };
       }
       value = argv[++idx];
     } else if( std::strncmp( argument, "--priority=", 11 ) == 0 ) {
@@ -298,7 +307,7 @@ ParsedCommandLine parse_command_line_impl( int argc, char* argv[],
           std::strcmp( argv[idx + 1], "--" ) == 0 ) {
         err << "--ratelimit requires an integer from 1 to 999 seconds\n";
         return { InitResult::Error, has_priority, priority, false,
-                 rate_limit };
+                 rate_limit, disable_rate_limit };
       }
       value = argv[++idx];
     } else if( std::strncmp( argument, "--ratelimit=", 12 ) == 0 ) {
@@ -313,14 +322,15 @@ ParsedCommandLine parse_command_line_impl( int argc, char* argv[],
         err << "Invalid --ratelimit value: " << value
             << ". Expected an integer from 1 to 999 seconds\n";
         return { InitResult::Error, has_priority, priority, false,
-                 rate_limit };
+                 rate_limit, disable_rate_limit };
       }
       has_rate_limit = true;
+      disable_rate_limit = false;
     } else {
       if( parse_priority( value, priority ) == false ) {
         err << "Invalid --priority value: " << value << '\n';
         return { InitResult::Error, false, priority, has_rate_limit,
-                 rate_limit };
+                 rate_limit, disable_rate_limit };
       }
       has_priority = true;
     }
@@ -328,7 +338,7 @@ ParsedCommandLine parse_command_line_impl( int argc, char* argv[],
 
   if( wants_help ) {
     print_help( out );
-    return { InitResult::Help, false, priority, false, rate_limit };
+    return { InitResult::Help, false, priority, false, rate_limit, false };
   }
 
   if( wants_version ) {
@@ -344,13 +354,31 @@ ParsedCommandLine parse_command_line_impl( int argc, char* argv[],
 #endif
     out << "nomlib v" << build_version << " git #" << build_vcs << ' '
         << postfix << '|' << build_type << "\n";
-    return { InitResult::Version, false, priority, false, rate_limit };
+    return { InitResult::Version, false, priority, false, rate_limit, false };
   }
 
   return { InitResult::Ready, has_priority, priority, has_rate_limit,
-           rate_limit };
+           rate_limit, disable_rate_limit };
 }
 
+void apply_command_line( const ParsedCommandLine& parsed )
+{
+  if( parsed.has_priority ) {
+    ConsoleLogger::set_all_priorities( parsed.priority );
+#if defined( NOM_USE_SDL2_LOGGER )
+    SDL2Logger::set_logging_priorities( parsed.priority );
+#endif
+  }
+  if( parsed.has_rate_limit ) {
+    ConsoleLogger::set_rate_limit_window( parsed.rate_limit );
+  }
+  if( parsed.disable_rate_limit ||
+      ( parsed.has_priority &&
+        parsed.priority <= NOM_LOG_PRIORITY_DEBUG &&
+        !parsed.has_rate_limit ) ) {
+    ConsoleLogger::set_rate_limit( 0 );
+  }
+}
 
 } // namespace
 
@@ -360,15 +388,7 @@ InitResult parse_command_line( int argc, char* argv[], std::ostream& out,
   const ParsedCommandLine parsed =
     parse_command_line_impl( argc, argv, out, err );
   if( parsed.result == InitResult::Ready ) {
-    if( parsed.has_priority ) {
-      ConsoleLogger::set_all_priorities( parsed.priority );
-#if defined( NOM_USE_SDL2_LOGGER )
-      SDL2Logger::set_logging_priorities( parsed.priority );
-#endif
-    }
-    if( parsed.has_rate_limit ) {
-      ConsoleLogger::set_rate_limit_window( parsed.rate_limit );
-    }
+    apply_command_line( parsed );
   }
   return parsed.result;
 }
@@ -382,8 +402,6 @@ InitResult init ( int argc, char* argv[], std::ostream& out,
 InitResult init( int argc, char* argv[], std::ostream& out,
                  std::ostream& err, uint32 flags )
 {
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
-
   if( argc < 0 || argv == nullptr || ( argc > 0 && argv[0] == nullptr ) ) {
     err << "Invalid command-line arguments.\n";
     return InitResult::Error;
@@ -395,15 +413,8 @@ InitResult init( int argc, char* argv[], std::ostream& out,
     return parsed.result;
   }
 
-  if( parsed.has_priority ) {
-    ConsoleLogger::set_all_priorities( parsed.priority );
-#if defined( NOM_USE_SDL2_LOGGER )
-    SDL2Logger::set_logging_priorities( parsed.priority );
-#endif
-  }
-  if( parsed.has_rate_limit ) {
-    ConsoleLogger::set_rate_limit_window( parsed.rate_limit );
-  }
+  apply_command_line( parsed );
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if( argc < 1 || argv == nullptr || argv[0] == nullptr ) {
     err << "Could not get program's executable working path.\n";

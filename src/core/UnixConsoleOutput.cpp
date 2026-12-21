@@ -36,12 +36,22 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #undef NOM_LOG_MESSAGE
 #undef NOM_LOG_TRACE
 
-#define NOM_LOG_MESSAGE( cat, prio, ... )
-#define NOM_LOG_TRACE( cat, prio )
+#define NOM_LOG_MESSAGE( cat, prio, ... ) do {} while( 0 )
+#define NOM_LOG_TRACE( cat, prio ) do {} while( 0 )
+
+#include <cstdio>
+#include <iostream>
 
 namespace nom {
 
-UnixConsoleOutput::UnixConsoleOutput()
+UnixConsoleOutput::UnixConsoleOutput() :
+  ConsoleOutput( std::cerr, ImplTag{} )
+{
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_VERBOSE );
+}
+
+UnixConsoleOutput::UnixConsoleOutput( std::ostream& os ) :
+  ConsoleOutput( os, ImplTag{} )
 {
   NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_VERBOSE );
 }
@@ -60,7 +70,11 @@ void UnixConsoleOutput::set_color( ConsoleOutput::Color color )
 {
   if( this->tty() == false ) return;
 
-  if( color == ConsoleOutput::Color::FG_RED )
+  if( color == ConsoleOutput::Color::FG_WHITE )
+  {
+    this->out_ << COLOR_FG_WHITE;
+  }
+  else if( color == ConsoleOutput::Color::FG_RED )
   {
     this->out_ << COLOR_FG_RED;
   }
@@ -112,6 +126,7 @@ void UnixConsoleOutput::set_style( uint32 style )
 
 void UnixConsoleOutput::endl()
 {
+  if( this->tty() == false ) return;
   this->out_ << COLOR_ENDL;
 }
 
@@ -119,7 +134,16 @@ void UnixConsoleOutput::endl()
 
 bool UnixConsoleOutput::tty() const
 {
-  return isatty( fileno( stdout ) );
+  if( &this->out_ == &std::cout )
+  {
+    return isatty( fileno( stdout ) ) != 0;
+  }
+  if( &this->out_ == &std::cerr || &this->out_ == &std::clog )
+  {
+    return isatty( fileno( stderr ) ) != 0;
+  }
+
+  return false;
 }
 
 } // namespace nom

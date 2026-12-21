@@ -41,8 +41,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 namespace nom {
 
-/// \brief Category & priority based logging to a console stream.
-///
 /// \brief SDL-independent category and priority based console logger.
 ///
 /// \remarks This is the SDL-independent counterpart of nom::SDL2Logger: it

@@ -92,23 +92,25 @@ TEST( SDL2LoggerTest, LogVerbose )
   int cat = NOM;
   nom::LogPriority prio = NOM_LOG_PRIORITY_VERBOSE;
   std::string out = "Verbose message";
+  ConsoleLogger::set_rate_limit( 0 );
 
   // Should see this logged message
   SDL2Logger::set_logging_priorities( LogPriority::NOM_LOG_PRIORITY_VERBOSE );
-
   expected_logger_state( cat, prio, out, true );
-
-  NOM_LOG_VERBOSE(cat, out);
+  ::testing::internal::CaptureStdout();
+  SDL2Logger( cat, prio ).write( out );
+  EXPECT_NE( ::testing::internal::GetCapturedStdout().find( out ), std::string::npos );
 
   // Should not see this logged message
   SDL2Logger::set_logging_priorities( LogPriority::NOM_LOG_PRIORITY_CRITICAL );
-
   expected_logger_state( cat, prio, out, false );
-
-  NOM_LOG_VERBOSE(cat, out);
+  ::testing::internal::CaptureStdout();
+  SDL2Logger( cat, prio ).write( out );
+  EXPECT_EQ( ::testing::internal::GetCapturedStdout().find( out ), std::string::npos );
 
   SDL2Logger::set_logging_priority( cat, LogPriority::NOM_LOG_PRIORITY_CRITICAL );
   expected_logger_state( cat, prio, out, false );
+  ConsoleLogger::set_rate_limit( 3 );
 }
 
 TEST( SDL2LoggerTest, LogDebug )
@@ -116,23 +118,25 @@ TEST( SDL2LoggerTest, LogDebug )
   int cat = NOM;
   nom::LogPriority prio = NOM_LOG_PRIORITY_DEBUG;
   std::string out = "Debug message";
+  ConsoleLogger::set_rate_limit( 0 );
 
   // Should see this logged message
   SDL2Logger::set_logging_priorities( nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE );
-
   expected_logger_state( cat, prio, out, true );
-
-  NOM_LOG_DEBUG(cat, out);
+  ::testing::internal::CaptureStdout();
+  SDL2Logger( cat, prio ).write( out );
+  EXPECT_NE( ::testing::internal::GetCapturedStdout().find( out ), std::string::npos );
 
   // Should not see this logged message
   SDL2Logger::set_logging_priorities( nom::LogPriority::NOM_LOG_PRIORITY_CRITICAL );
-
   expected_logger_state( cat, prio, out, false );
-
-  NOM_LOG_DEBUG(cat, out);
+  ::testing::internal::CaptureStdout();
+  SDL2Logger( cat, prio ).write( out );
+  EXPECT_EQ( ::testing::internal::GetCapturedStdout().find( out ), std::string::npos );
 
   SDL2Logger::set_logging_priority( cat, nom::LogPriority::NOM_LOG_PRIORITY_CRITICAL );
   expected_logger_state( cat, prio, out, false );
+  ConsoleLogger::set_rate_limit( 3 );
 }
 
 TEST( SDL2LoggerTest, LogInfo )
@@ -140,23 +144,25 @@ TEST( SDL2LoggerTest, LogInfo )
   int cat = NOM;
   nom::LogPriority prio = NOM_LOG_PRIORITY_INFO;
   std::string out = "Could not initialize something totally not important.";
+  ConsoleLogger::set_rate_limit( 0 );
 
   // Should see this logged message
   SDL2Logger::set_logging_priorities( LogPriority::NOM_LOG_PRIORITY_VERBOSE );
-
   expected_logger_state( cat, prio, out, true );
-
-  NOM_LOG_INFO(cat, out);
+  ::testing::internal::CaptureStdout();
+  SDL2Logger( cat, prio ).write( out );
+  EXPECT_NE( ::testing::internal::GetCapturedStdout().find( out ), std::string::npos );
 
   // Should not see this logged message
   SDL2Logger::set_logging_priorities( LogPriority::NOM_LOG_PRIORITY_CRITICAL );
-
   expected_logger_state( cat, prio, out, false );
-
-  NOM_LOG_INFO(cat, out);
+  ::testing::internal::CaptureStdout();
+  SDL2Logger( cat, prio ).write( out );
+  EXPECT_EQ( ::testing::internal::GetCapturedStdout().find( out ), std::string::npos );
 
   SDL2Logger::set_logging_priority( cat, LogPriority::NOM_LOG_PRIORITY_CRITICAL );
   expected_logger_state( cat, prio, out, false );
+  ConsoleLogger::set_rate_limit( 3 );
 }
 
 TEST( SDL2LoggerTest, LogWarn )
@@ -164,23 +170,25 @@ TEST( SDL2LoggerTest, LogWarn )
   int cat = NOM;
   nom::LogPriority prio = NOM_LOG_PRIORITY_WARN;
   std::string out = "Font cache was not initialized. Initializing...";
+  ConsoleLogger::set_rate_limit( 0 );
 
   // Should see this logged message
   SDL2Logger::set_logging_priorities( nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE );
-
   expected_logger_state( cat, prio, out, true );
-
-  NOM_LOG_WARN(cat, out);
+  ::testing::internal::CaptureStdout();
+  SDL2Logger( cat, prio ).write( out );
+  EXPECT_NE( ::testing::internal::GetCapturedStdout().find( out ), std::string::npos );
 
   // Should not see this logged message
   SDL2Logger::set_logging_priorities( nom::LogPriority::NOM_LOG_PRIORITY_CRITICAL );
-
   expected_logger_state( cat, prio, out, false );
-
-  NOM_LOG_WARN(cat, out);
+  ::testing::internal::CaptureStdout();
+  SDL2Logger( cat, prio ).write( out );
+  EXPECT_EQ( ::testing::internal::GetCapturedStdout().find( out ), std::string::npos );
 
   SDL2Logger::set_logging_priority( cat, nom::LogPriority::NOM_LOG_PRIORITY_CRITICAL );
   expected_logger_state( cat, prio, out, false );
+  ConsoleLogger::set_rate_limit( 3 );
 }
 
 TEST( SDL2LoggerTest, LogError )
@@ -189,19 +197,19 @@ TEST( SDL2LoggerTest, LogError )
   nom::LogPriority prio = nom::LogPriority::NOM_LOG_PRIORITY_ERROR;
   std::string out = "Could not load image resources.";
 
-  // Should see this logged message
+  // Should see this logged message on stderr
   SDL2Logger::set_logging_priorities( nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE );
-
   expected_logger_state( cat, prio, out, true );
-
-  NOM_LOG_ERR(NOM, out);
+  ::testing::internal::CaptureStderr();
+  SDL2Logger( cat, prio ).write( out );
+  EXPECT_NE( ::testing::internal::GetCapturedStderr().find( out ), std::string::npos );
 
   // Should not see this logged message
   SDL2Logger::set_logging_priorities( nom::LogPriority::NOM_LOG_PRIORITY_CRITICAL );
-
   expected_logger_state( cat, prio, out, false );
-
-  NOM_LOG_ERR(NOM, out);
+  ::testing::internal::CaptureStderr();
+  SDL2Logger( cat, prio ).write( out );
+  EXPECT_EQ( ::testing::internal::GetCapturedStderr().find( out ), std::string::npos );
 
   SDL2Logger::set_logging_priority( cat, nom::LogPriority::NOM_LOG_PRIORITY_CRITICAL );
   expected_logger_state( cat, prio, out, false );
@@ -213,15 +221,12 @@ TEST( SDL2LoggerTest, LogCritical )
   nom::LogPriority prio = nom::LogPriority::NOM_LOG_PRIORITY_CRITICAL;
   std::string out = "Could not initialize application. Exiting...";
 
-  // Should see this logged message
+  // Should see this logged message on stderr
   SDL2Logger::set_logging_priorities( prio );
-
   expected_logger_state( cat, prio, out, true );
-
-  NOM_LOG_CRIT(cat, out);
-
-  // SDL2Logger::set_logging_priority( cat, nom::LogPriority::NOM_LOG_PRIORITY_CRITICAL );
-  // expected_logger_state( cat, prio, out, true );
+  ::testing::internal::CaptureStderr();
+  SDL2Logger( cat, prio ).write( out );
+  EXPECT_NE( ::testing::internal::GetCapturedStderr().find( out ), std::string::npos );
 }
 
 TEST( SDL2LoggerTest, LogVariable )
@@ -323,6 +328,7 @@ TEST( SDL2LoggerTest, ConsoleCallbackSharesCapWithConsoleLogger )
   EXPECT_EQ( std::chrono::seconds( 999 ), ConsoleLogger::rate_limit_window() );
 
   ::testing::internal::CaptureStdout();
+  ::testing::internal::CaptureStderr();
   {
     SDL2Logger empty( NOM, NOM_LOG_PRIORITY_INFO );
   }
@@ -350,12 +356,18 @@ TEST( SDL2LoggerTest, ConsoleCallbackSharesCapWithConsoleLogger )
     logger.write( "SDL critical" );
   }
   const auto output = ::testing::internal::GetCapturedStdout();
+  const auto err_output = ::testing::internal::GetCapturedStderr();
   EXPECT_NE( output.find( "console accepted" ), std::string::npos );
   EXPECT_NE( output.find( "SDL accepted" ), std::string::npos );
-  EXPECT_NE( output.find( "SDL error" ), std::string::npos );
-  EXPECT_NE( output.find( "SDL critical" ), std::string::npos );
+  EXPECT_EQ( output.find( "SDL error" ), std::string::npos );
+  EXPECT_EQ( output.find( "SDL critical" ), std::string::npos );
+  EXPECT_NE( err_output.find( "ERROR: SDL error\n" ), std::string::npos );
+  EXPECT_NE( err_output.find( "CRITICAL: SDL critical\n" ), std::string::npos );
+  EXPECT_EQ( err_output.find( "SDL error\n\n" ), std::string::npos );
   EXPECT_EQ( output.find( "suppressed" ), std::string::npos );
   EXPECT_EQ( output.find( "filtered" ), std::string::npos );
+  EXPECT_EQ( err_output.find( "suppressed" ), std::string::npos );
+  EXPECT_EQ( err_output.find( "filtered" ), std::string::npos );
 
   ConsoleLogger::set_rate_limit( 3 );
   ConsoleLogger::set_rate_limit_window( std::chrono::seconds( 60 ) );
@@ -397,15 +409,37 @@ TEST( SDL2LoggerTest, TraceMacrosAndStaticMessagesShareAllowance )
   ConsoleLogger::set_all_priorities( NOM_LOG_PRIORITY_VERBOSE );
   ConsoleLogger::set_rate_limit( 1 );
   ::testing::internal::CaptureStdout();
+  ::testing::internal::CaptureStderr();
   NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG );
   ConsoleLogger::message( NOM, NOM_LOG_PRIORITY_INFO, "suppressed" );
   NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_ERROR );
   const auto output = ::testing::internal::GetCapturedStdout();
+  const auto err_output = ::testing::internal::GetCapturedStderr();
   EXPECT_NE( output.find( "DEBUG:" ), std::string::npos );
-  EXPECT_NE( output.find( "ERROR:" ), std::string::npos );
+  EXPECT_EQ( output.find( "ERROR:" ), std::string::npos );
+  EXPECT_NE( err_output.find( "ERROR:" ), std::string::npos );
   EXPECT_EQ( output.find( "suppressed" ), std::string::npos );
+  EXPECT_EQ( err_output.find( "suppressed" ), std::string::npos );
   ConsoleLogger::reset_priorities();
   ConsoleLogger::set_rate_limit( 3 );
+}
+
+TEST( SDL2LoggerTest, FilteredMacroShortCircuitsAndWorksInIfElse )
+{
+  ConsoleLogger::set_priority( NOM_LOG_CATEGORY_AUDIO, NOM_LOG_PRIORITY_CRITICAL );
+  int evaluations = 0;
+  auto side_effect = [&evaluations]() {
+    ++evaluations;
+    return "evaluated";
+  };
+
+  if( true )
+    NOM_LOG_DEBUG( NOM_LOG_CATEGORY_AUDIO, side_effect() );
+  else
+    FAIL() << "else branch must bind cleanly to if";
+
+  EXPECT_EQ( evaluations, 0 );
+  ConsoleLogger::reset_priorities();
 }
 
 int main( int argc, char** argv )

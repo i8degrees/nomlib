@@ -29,6 +29,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "nomlib/core/ConsoleLogger.hpp"
 #include "LogRateLimiter.hpp"
 
+#include <atomic>
 #include <iostream>
 #include <mutex>
 
@@ -38,8 +39,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #undef NOM_LOG_MESSAGE
 #undef NOM_LOG_TRACE
 
-#define NOM_LOG_MESSAGE( cat, prio, ... )
-#define NOM_LOG_TRACE( cat, prio )
+#define NOM_LOG_MESSAGE( cat, prio, ... ) do {} while( 0 )
+#define NOM_LOG_TRACE( cat, prio ) do {} while( 0 )
 
 namespace nom {
 
@@ -50,7 +51,7 @@ static const int num_log_categories = NOM_LOG_CATEGORY_COUNT;
 /// \brief The category priority table, initialized to SDL-like defaults.
 struct CategoryPriorities
 {
-  LogPriority values[num_log_categories];
+  std::atomic<int> values[num_log_categories];
 
   CategoryPriorities()
   {
@@ -61,24 +62,31 @@ struct CategoryPriorities
   {
     for( int idx = 0; idx < num_log_categories; ++idx )
     {
-      this->values[idx] = NOM_LOG_PRIORITY_CRITICAL;
+      this->values[idx].store( NOM_LOG_PRIORITY_CRITICAL,
+                               std::memory_order_relaxed );
     }
 
-    this->values[NOM_LOG_CATEGORY_APPLICATION] = NOM_LOG_PRIORITY_INFO;
-    this->values[NOM_LOG_CATEGORY_ASSERT] = NOM_LOG_PRIORITY_WARN;
-    this->values[NOM_LOG_CATEGORY_TEST] = NOM_LOG_PRIORITY_VERBOSE;
-    this->values[NOM] = NOM_LOG_PRIORITY_VERBOSE;
+    this->values[NOM_LOG_CATEGORY_APPLICATION].store( NOM_LOG_PRIORITY_INFO,
+                                                      std::memory_order_relaxed );
+    this->values[NOM_LOG_CATEGORY_ASSERT].store( NOM_LOG_PRIORITY_WARN,
+                                                 std::memory_order_relaxed );
+    this->values[NOM_LOG_CATEGORY_TEST].store( NOM_LOG_PRIORITY_VERBOSE,
+                                               std::memory_order_relaxed );
+    this->values[NOM].store( NOM_LOG_PRIORITY_VERBOSE,
+                             std::memory_order_relaxed );
 
     #if defined( NOM_DEBUG )
-      this->values[NOM_LOG_CATEGORY_RENDER] = NOM_LOG_PRIORITY_WARN;
+      this->values[NOM_LOG_CATEGORY_RENDER].store( NOM_LOG_PRIORITY_WARN,
+                                                   std::memory_order_relaxed );
     #endif
   }
 };
 
 static CategoryPriorities& category_priorities()
 {
-  static CategoryPriorities priorities;
-  return priorities;
+  // Keep alive across static teardown so global destructors can log safely.
+  static CategoryPriorities* const priorities = new CategoryPriorities;
+  return *priorities;
 }
 
 struct ConsoleRateLimit
@@ -93,6 +101,12 @@ static ConsoleRateLimit& console_rate_limit()
   // Keep the shared limiter alive until the process releases its memory.
   static ConsoleRateLimit* const state = new ConsoleRateLimit;
   return *state;
+}
+
+std::mutex& console_output_mutex()
+{
+  static std::mutex* const mutex = new std::mutex;
+  return *mutex;
 }
 
 bool allow_console_message( LogPriority priority )
@@ -112,7 +126,8 @@ void ConsoleLogger::set_priority( int cat, LogPriority prio )
 {
   if( cat >= 0 && cat < priv::num_log_categories )
   {
-    priv::category_priorities().values[cat] = prio;
+    priv::category_priorities().values[cat].store( prio,
+                                                   std::memory_order_relaxed );
   }
 }
 
@@ -121,7 +136,8 @@ LogPriority ConsoleLogger::priority( int cat )
 {
   if( cat >= 0 && cat < priv::num_log_categories )
   {
-    return priv::category_priorities().values[cat];
+    return static_cast<LogPriority>(
+      priv::category_priorities().values[cat].load( std::memory_order_relaxed ) );
   }
 
   return NOM_LOG_PRIORITY_CRITICAL;
@@ -173,6 +189,11 @@ std::chrono::seconds ConsoleLogger::rate_limit_window()
 // Static
 void ConsoleLogger::message( int cat, LogPriority prio, const char* text )
 {
+  if( text == nullptr )
+  {
+    return;
+  }
+
   ConsoleLogger logger( cat, prio );
   logger.write( text );
 }
@@ -185,7 +206,7 @@ ConsoleLogger::ConsoleLogger() :
 }
 
 ConsoleLogger::ConsoleLogger( int cat, LogPriority prio ) :
-  ConsoleOutput( std::cout ),
+  ConsoleOutput( prio >= NOM_LOG_PRIORITY_ERROR ? std::cerr : std::cout ),
   category_{ cat },
   priority_{ prio }
 {
@@ -248,6 +269,13 @@ void ConsoleLogger::flush()
     return;
   }
 
+  const char* prefix =
+    ( this->priority_ >= 0 && this->priority_ < NOM_LOG_PRIORITIES )
+      ? nom::log_priority_prefixes[this->priority_]
+      : nom::log_priority_prefixes[0];
+
+  std::lock_guard<std::mutex> lock( priv::console_output_mutex() );
+
   ConsoleOutput::Color prefix_color = ConsoleOutput::Color::FG_WHITE;
 
   if( this->use_color() == true )
@@ -274,8 +302,7 @@ void ConsoleLogger::flush()
     this->set_color( prefix_color );
   }
 
-  this->out_ << nom::log_priority_prefixes[this->priority_]
-             << ":";
+  this->out_ << prefix << ":";
 
   this->endl();
 
@@ -301,7 +328,9 @@ void ConsoleLogger::flush()
     }
   }
 
-  this->out_ << msg << std::endl;
+  this->out_ << msg;
+  this->endl();
+  this->out_ << std::endl;
 }
 
 } // namespace nom

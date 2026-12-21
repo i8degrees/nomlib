@@ -3,6 +3,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <mutex>
 #include <vector>
 
 #include "nomlib/core/LogTypes.hpp"
@@ -19,7 +20,7 @@ class LogRateLimiter
     explicit LogRateLimiter( std::size_t limit = 3,
                              std::chrono::seconds window = std::chrono::minutes( 1 ) ) :
       timestamps_( limit ),
-      window_( window )
+      window_( window > std::chrono::seconds::zero() ? window : std::chrono::minutes( 1 ) )
     {
     }
 
@@ -34,6 +35,9 @@ class LogRateLimiter
 
     void set_window( std::chrono::seconds window )
     {
+      if( window <= std::chrono::seconds::zero() ) {
+        return;
+      }
       this->window_ = window;
       this->next_ = 0;
       this->count_ = 0;
@@ -67,6 +71,9 @@ class LogRateLimiter
 
 // Shared by ConsoleLogger and SDL2Logger's built-in console callback.
 bool allow_console_message( LogPriority priority );
+
+// Shared output mutex so concurrent console log lines and ANSI escapes do not interleave.
+std::mutex& console_output_mutex();
 
 } // namespace priv
 } // namespace nom

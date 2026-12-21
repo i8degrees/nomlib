@@ -26,6 +26,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
+#include <cstdio>
 #include <vector>
 #include <array>
 #include <fstream>
@@ -36,7 +37,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 using namespace nom;
 
-static const int NUM_OUTPUT_LINES = 6;
+static const int NUM_OUTPUT_LINES = 5;
 
 static const std::string out_texts[NUM_OUTPUT_LINES] =
 {
@@ -76,13 +77,9 @@ void output_texts( ConsoleOutput& cons, std::ostream& os )
 TEST( ConsoleOutputTest, DefaultCtor )
 {
   nom::ConsoleOutput cons;
-  // nom::ConsoleOutput cons( std::cerr );
+  EXPECT_EQ( cons.color(), ConsoleOutput::Color::FG_WHITE );
 
- output_texts( cons, std::cerr );
-
-FAIL()  << "FIXME: The default constructed object displays non-colored texts,"
-        << "whereas when we explicitly pass a std::cerr or std::cout"
-        << "object to it, the colored texts begin working...";
+  output_texts( cons, std::cerr );
 }
 
 TEST( ConsoleOutputTest, StandardOutputStreamCtor )
@@ -120,6 +117,7 @@ TEST( ConsoleOutputTest, FileOutputStreamCtor )
   EXPECT_EQ( buffer.str(), append_buffer );
 
   fp_in.close();
+  std::remove( output_file.c_str() );
 }
 
 int main( int argc, char** argv )

@@ -47,12 +47,14 @@ class InitTest: public ::testing::Test
     void SetUp() override
     {
       nom::ConsoleLogger::reset_priorities();
+      nom::ConsoleLogger::set_rate_limit( 3 );
       nom::ConsoleLogger::set_rate_limit_window( std::chrono::minutes( 1 ) );
     }
 
     void TearDown() override
     {
       nom::ConsoleLogger::reset_priorities();
+      nom::ConsoleLogger::set_rate_limit( 3 );
       nom::ConsoleLogger::set_rate_limit_window( std::chrono::minutes( 1 ) );
     }
 };
@@ -205,6 +207,31 @@ TEST_F(InitTest, InitAppliesRateLimitBeforeSubsystemInitialization)
   std::ostringstream err;
   EXPECT_EQ( nom::InitResult::Error, nom::init( 2, argv, out, err ) );
   EXPECT_EQ( std::chrono::seconds( 37 ), nom::ConsoleLogger::rate_limit_window() );
+}
+
+TEST_F(InitTest, DebugAndVerbosePriorityDisableRateLimitUnlessExplicitlySet)
+{
+  for( const auto& level : { std::string( "DEBUG" ), std::string( "VERBOSE" ) } ) {
+    nom::ConsoleLogger::set_rate_limit( 3 );
+    const auto call = call_options( { "--priority", level } );
+    EXPECT_EQ( nom::InitResult::Ready, call.result );
+    EXPECT_EQ( 0u, nom::ConsoleLogger::rate_limit() );
+  }
+
+  nom::ConsoleLogger::set_rate_limit( 3 );
+  const auto explicit_window = call_options( { "--priority=DEBUG", "--ratelimit=10" } );
+  EXPECT_EQ( nom::InitResult::Ready, explicit_window.result );
+  EXPECT_EQ( 3u, nom::ConsoleLogger::rate_limit() );
+  EXPECT_EQ( std::chrono::seconds( 10 ), nom::ConsoleLogger::rate_limit_window() );
+
+  nom::ConsoleLogger::set_rate_limit( 3 );
+  const auto info_level = call_options( { "--priority=INFO" } );
+  EXPECT_EQ( nom::InitResult::Ready, info_level.result );
+  EXPECT_EQ( 3u, nom::ConsoleLogger::rate_limit() );
+
+  const auto no_limit = call_options( { "--priority=INFO", "--no-ratelimit" } );
+  EXPECT_EQ( nom::InitResult::Ready, no_limit.result );
+  EXPECT_EQ( 0u, nom::ConsoleLogger::rate_limit() );
 }
 
 

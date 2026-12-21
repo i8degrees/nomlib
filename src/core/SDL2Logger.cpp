@@ -31,6 +31,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "LogRateLimiter.hpp"
 
 // Private headers
+#include <atomic>
+#include <iostream>
+#include <mutex>
 #include "nomlib/core/clock.hpp"
 #include "nomlib/core/ConsoleOutput.hpp"
 
@@ -38,14 +41,39 @@ namespace nom {
 
 namespace priv {
 
+static std::once_flag& sdl_logger_init_flag()
+{
+  static std::once_flag* const flag = new std::once_flag;
+  return *flag;
+}
+
+static std::atomic<bool>& sdl_logger_initialized()
+{
+  static std::atomic<bool>* const ready = new std::atomic<bool>( false );
+  return *ready;
+}
+
 void log_message( void* ptr, int cat, SDL_LogPriority prio, const char* msg )
 {
-  if( msg[0] == '\0' ||
+  (void)ptr;
+  (void)cat;
+
+  if( msg == nullptr || msg[0] == '\0' ||
       !allow_console_message( SDL2Logger::priority( prio ) ) ) {
     return;
   }
 
-  nom::ConsoleOutput os( std::cout );
+  const char* prefix =
+    ( prio > 0 && prio < NOM_LOG_PRIORITIES )
+      ? nom::SDL2Logger::priority_prefixes_[prio]
+      : nom::SDL2Logger::priority_prefixes_[0];
+
+  std::ostream& stream =
+    ( prio >= SDL_LOG_PRIORITY_ERROR ) ? std::cerr : std::cout;
+
+  std::lock_guard<std::mutex> lock( console_output_mutex() );
+
+  nom::ConsoleOutput os( stream );
 
   if( prio < NOM_LOG_PRIORITIES && prio > 0 )
   {
@@ -68,11 +96,11 @@ void log_message( void* ptr, int cat, SDL_LogPriority prio, const char* msg )
     }
   }
 
-  std::cout << nom::SDL2Logger::priority_prefixes_[prio] << ":";
+  stream << prefix << ":";
 
   os.endl();
 
-  std::cout << " ";
+  stream << " ";
 
   if( os.color() == ConsoleOutput::Color::FG_RED )
   {
@@ -91,7 +119,9 @@ void log_message( void* ptr, int cat, SDL_LogPriority prio, const char* msg )
     os.set_color( ConsoleOutput::Color::FG_BLUE );
   }
 
-  std::cout << msg << std::endl;
+  stream << msg;
+  os.endl();
+  stream << std::endl;
 }
 
 } // namespace priv
@@ -104,14 +134,13 @@ const char* const (&SDL2Logger::priority_prefixes_)[NOM_LOG_PRIORITIES] =
 // Static
 bool SDL2Logger::initialized( void )
 {
-  return SDL2Logger::initialized_;
+  return priv::sdl_logger_initialized().load( std::memory_order_acquire );
 }
 
 // Static
 void SDL2Logger::initialize()
 {
-  if( SDL2Logger::initialized() == false )
-  {
+  std::call_once( priv::sdl_logger_init_flag(), []() {
     // Mimic the default logging category priorities as per SDL2 logging
     // categories
     SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_APPLICATION, LogPriority::NOM_LOG_PRIORITY_INFO );
@@ -130,7 +159,8 @@ void SDL2Logger::initialize()
     SDL_LogSetOutputFunction( log_output_function, nullptr );
 
     SDL2Logger::initialized_ = true;
-  }
+    priv::sdl_logger_initialized().store( true, std::memory_order_release );
+  } );
 }
 
 void SDL2Logger::set_rate_limit( std::size_t messages_per_window )
@@ -176,7 +206,6 @@ SDL2Logger::~SDL2Logger()
   if( out.empty() ) {
     return;
   }
-  out += '\n';
 
   SDL_LogMessage( this->category(), SDL2Logger::SDL_priority( this->priority() ), "%s", out.c_str() );
 }

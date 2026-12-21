@@ -108,10 +108,19 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /// \see nom::ConsoleLogger (default), nom::SDL2Logger (opt-in)
 #if defined( NOM_USE_SDL2_LOGGER )
   #define NOM_LOG_MESSAGE( cat, prio, ... ) \
-    { nom::SDL2Logger( cat, prio ).write( __VA_ARGS__ ); }
+    do { \
+      nom::SDL2Logger::initialize(); \
+      if( ( prio ) >= nom::SDL2Logger::priority( SDL_LogGetPriority( cat ) ) ) { \
+        nom::SDL2Logger( cat, prio ).write( __VA_ARGS__ ); \
+      } \
+    } while( 0 )
 #else
   #define NOM_LOG_MESSAGE( cat, prio, ... ) \
-    { nom::ConsoleLogger( cat, prio ).write( __VA_ARGS__ ); }
+    do { \
+      if( ( prio ) >= nom::ConsoleLogger::priority( cat ) ) { \
+        nom::ConsoleLogger( cat, prio ).write( __VA_ARGS__ ); \
+      } \
+    } while( 0 )
 #endif
 
 /// \brief Log a verbose priority level message.
@@ -122,10 +131,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /// \param ... Variable list of std::ostringstream compatible arguments.
 #if defined( NOM_DEBUG )
   #define NOM_LOG_VERBOSE( cat, ... ) \
-    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE, "[", NOM_FILE, ":", __LINE__, "]", __VA_ARGS__ );
+    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE, "[", NOM_FILE, ":", __LINE__, "]", __VA_ARGS__ )
 #else
   #define NOM_LOG_VERBOSE( cat, ... ) \
-    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE, __VA_ARGS__ );
+    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE, __VA_ARGS__ )
 #endif
 
 /// \brief Log a debug priority level message.
@@ -136,10 +145,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /// \param ... Variable list of std::ostringstream compatible arguments.
 #if defined( NOM_DEBUG )
   #define NOM_LOG_DEBUG( cat, ... ) \
-    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG, "[", NOM_FILE, ":", __LINE__, "]", __VA_ARGS__ );
+    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG, "[", NOM_FILE, ":", __LINE__, "]", __VA_ARGS__ )
 #else
   #define NOM_LOG_DEBUG( cat, ... ) \
-    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG, __VA_ARGS__ );
+    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG, __VA_ARGS__ )
 #endif
 
 /// \brief Log a info priority level message.
@@ -149,7 +158,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ///
 /// \param ... Variable list of std::ostringstream compatible arguments.
 #define NOM_LOG_INFO( cat, ... ) \
-  NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_INFO, __VA_ARGS__ );
+  NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_INFO, __VA_ARGS__ )
 
 /// \brief Log a warning priority level message.
 ///
@@ -159,10 +168,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /// \param ... Variable list of std::ostringstream compatible arguments.
 #if defined( NOM_DEBUG )
   #define NOM_LOG_WARN( cat, ... ) \
-    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_WARN, "[", NOM_FILE, ":", __LINE__, "]", __VA_ARGS__ );
+    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_WARN, "[", NOM_FILE, ":", __LINE__, "]", __VA_ARGS__ )
 #else
   #define NOM_LOG_WARN( cat, ... ) \
-    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_WARN, __VA_ARGS__ );
+    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_WARN, __VA_ARGS__ )
 #endif
 
 /// \brief Log an error priority level message.
@@ -173,10 +182,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /// \param ... Variable list of std::ostringstream compatible arguments.
 #if defined( NOM_DEBUG )
   #define NOM_LOG_ERR( cat, ... ) \
-    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_ERROR, "[", NOM_FILE, ":", __LINE__, "]", __VA_ARGS__ );
+    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_ERROR, "[", NOM_FILE, ":", __LINE__, "]", __VA_ARGS__ )
 #else
   #define NOM_LOG_ERR( cat, ... ) \
-    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_ERROR, __VA_ARGS__ );
+    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_ERROR, __VA_ARGS__ )
 #endif
 
 /// \brief Log a critical priority level message.
@@ -187,10 +196,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /// \param ... Variable list of std::ostringstream compatible arguments.
 #if defined( NOM_DEBUG )
   #define NOM_LOG_CRIT( cat, ... ) \
-    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_CRITICAL, "[", NOM_FILE, ":", __LINE__, "]", __VA_ARGS__ );
+    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_CRITICAL, "[", NOM_FILE, ":", __LINE__, "]", __VA_ARGS__ )
 #else
   #define NOM_LOG_CRIT( cat, ... ) \
-    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_CRITICAL, __VA_ARGS__ );
+    NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_CRITICAL, __VA_ARGS__ )
 #endif
 
 /// \brief Macros for logging a variable.
@@ -200,7 +209,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /// especially avoid using this, as it forces one to enable NOM logging
 /// category logging -- cluttering logs with both engine & app-level output.
 #define NOM_DUMP( var ) \
-  NOM_LOG_MESSAGE( NOM, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG, "[", NOM_FILE, ":", __LINE__, "]", #var, ":", var );
+  NOM_LOG_MESSAGE( NOM, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG, "[", NOM_FILE, ":", __LINE__, "]", #var, ":", var )
 
 /// \brief Log one or more variables.
 ///
@@ -211,7 +220,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ///
 /// \remarks The message is logged under the debug priority.
 #define NOM_DUMP_VAR( cat, ... ) \
-  NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG, "[", NOM_FILE, ":", __LINE__, "]", __VA_ARGS__ );
+  NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG, "[", NOM_FILE, ":", __LINE__, "]", __VA_ARGS__ )
 
 /// \brief Log class construction and destruction
 ///
@@ -221,10 +230,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 /// \param prio The logging priority level; see also: nom::LogPriority
 /// enumeration.
 #define NOM_LOG_TRACE( cat, prio ) \
-  NOM_LOG_MESSAGE( cat, prio, NOM_FUNC );
+  NOM_LOG_MESSAGE( cat, prio, NOM_FUNC )
 
 #define NOM_STUBBED( cat ) \
-  NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_INFO, "Stubbed function", NOM_FUNC, "was called" );
+  NOM_LOG_MESSAGE( cat, nom::LogPriority::NOM_LOG_PRIORITY_INFO, "Stubbed function", NOM_FUNC, "was called" )
 
 #ifdef NOM_DEBUG_ASSERT // -D NOM_DEBUG_ASSERT=on
 

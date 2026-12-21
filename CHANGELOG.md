@@ -2,6 +2,25 @@
 
 ## Unreleased ##
 
+* Hardened the logging subsystem across `ConsoleLogger`, `SDL2Logger`,
+  `ConsoleOutput`, `NOM_LOG_*` macros, and CLI initialization:
+  - `--priority DEBUG` and `--priority VERBOSE` now automatically disable
+    console rate limiting unless `--ratelimit` is explicitly given, so debug
+    and verbose logs are no longer silently dropped. Added `--no-ratelimit` to
+    disable rate limiting for any priority level.
+  - Messages at `ERROR` and `CRITICAL` priority now write to `std::cerr`
+    instead of `std::cout` in both `ConsoleLogger` and `SDL2Logger`.
+  - Made category priorities atomic and serialized console output writes
+    across threads; guarded `SDL2Logger::initialize()` with `std::call_once`.
+  - Added bounds checks on priority prefix lookups, null-string guards,
+    positive window validation in `LogRateLimiter`, and removed the duplicate
+    newline in `SDL2Logger`.
+  - Short-circuited `NOM_LOG_MESSAGE` on priority before evaluating arguments
+    and wrapped logging macros in `do { ... } while (0)`.
+  - Fixed `ConsoleOutput` default construction, stream-matched ANSI/console
+    color output and TTY detection on Unix and Windows, and skipped backend
+    allocation when color is disabled.
+
 * Added source-aware seeking (`playback_position()` and `seek()` on
   `ISoundSource`/`ALSoundSource`, `playback_position()` and `seek_sound()` on
   `IAudioDevice`/`ALAudioRenderer`) that flushes queued OpenAL stream buffers,

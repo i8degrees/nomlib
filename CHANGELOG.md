@@ -2,6 +2,19 @@
 
 ## Unreleased ##
 
+* Added master mute (`mute()`, `unmute()`, `muted()`) and playback state /
+  pause controls (`SoundSourceState`, `playback_state()`,
+  `set_playback_state()`, `pause()`, `paused()`) to `nomlib-audio`, wired into
+  `nom_astream` (`m` mute, `k` pause/resume, `Shift+N`/`Shift+P` jump to
+  start/end, `j`/`l` seek, with EOF replay). Also hardened `nomlib-audio` by
+  initializing `SoundFileReader::fp_` and `OggSound::sfp_`, removing
+  `OggSound::stream__()`, fixing non-streaming `AL_SEC_OFFSET` and duplicate
+  `alSourcePlay()`, fixing `ALAudioRenderer` source-priority slicing,
+  `alGenSources` error checking, and the `AL_FORMAT_MONO16` typo, reducing
+  sample buffer over-allocation in `Sound`/`StreamSound`, freeing sounds in
+  `SoundManager::remove_sound()`, and adding mute and pause/resume tests to
+  `Audio2Test`.
+
 * Hardened the logging subsystem across `ConsoleLogger`, `SDL2Logger`,
   `ConsoleOutput`, `NOM_LOG_*` macros, and CLI initialization:
   - `--priority DEBUG` and `--priority VERBOSE` now automatically disable

@@ -2,6 +2,17 @@
 
 ## Unreleased ##
 
+* Added positional file-path CLI support to `nom_astream`
+  (`nom_astream [options] [path/file.ogg]`) and `nom_aplay`
+  (`nom_aplay [options] [path/file.wav]`), displaying the active filename in
+  the window title, validating file existence/format, and printing usage and
+  controls on `--help` while preserving the default bundled demo tracks when
+  no path is given. Gave `nom_aplay` full interactive control parity with
+  `nom_astream` (`k` pause/resume, `m` mute, `UP`/`DOWN` volume, `LEFT`/`j`
+  and `RIGHT`/`l` seek, `Shift+N`/`Shift+P` jump with EOF replay), skipped
+  caching failed opens in `SoundManager::add_sound()`, and preserved
+  pre-attach seek offsets in `ALSoundSource::attach_source()`.
+
 * Added master mute (`mute()`, `unmute()`, `muted()`) and playback state /
   pause controls (`SoundSourceState`, `playback_state()`,
   `set_playback_state()`, `pause()`, `paused()`) to `nomlib-audio`, wired into

@@ -32,7 +32,10 @@ void SoundManager::add_sound(const std::string& name, bool streaming) {
 
     if(streaming == false) {
       s = new Sound();
-      s->open(name);
+      if(!s->open(name)) {
+        delete s;
+        return;
+      }
 
       AL_CLEAR_ERR();
       AL_CHECK_ERR(alGenBuffers(1, &s->buffer()));
@@ -49,7 +52,10 @@ void SoundManager::add_sound(const std::string& name, bool streaming) {
 #else
       StreamSound* stream = new StreamSound();
 #endif
-      stream->open(name);
+      if(!stream->open(name)) {
+        delete stream;
+        return;
+      }
 
       NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO,
                       "SoundManager::add_sound(", stream->buffer(),

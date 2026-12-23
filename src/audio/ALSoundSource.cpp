@@ -152,19 +152,6 @@ void ALSoundSource::attach_source(OALSource* s)
     AL_CHECK_ERR(alSourcei(this->oalSource_->source, AL_BUFFER,
       this->sound_->buffer()));
 
-    this->time_left_ = this->sound_->duration();
-    //this->time_left_ =
-      //(this->sound_->duration() - (this->time_left() / 1000.0f));
-
-    // last
-    //this->time_left_ =
-      //(this->sound_->duration()) - (this->time_left() / 1000.0f);
-
-    //auto time_left = ((this->sound_->duration()) -
-      //(this->time_left_));
-    //auto time_left = ((this->sound_->duration() / 1000.0f) -
-      //(this->time_left_ / 1000.0f));
-
     const real64 offset =
       std::max(0.0, this->sound_->duration() - this->time_left_);
 

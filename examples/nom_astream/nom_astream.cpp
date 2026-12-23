@@ -1,6 +1,8 @@
 #include <chrono>
 #include <cstdlib>
+#include <cstring>
 #include <iostream>
+#include <string>
 #include <thread>
 
 #include "nomlib/audio/audio.hpp"
@@ -14,27 +16,100 @@ namespace {
 
 using namespace nom::audio;
 
+void print_usage(std::ostream& out)
+{
+  out << "\nUsage: nom_astream [nomlib options] [path/file.ogg]\n"
+         "Controls:\n"
+         "  k                 Toggle pause / resume (or replay after EOF)\n"
+         "  m                 Toggle mute\n"
+         "  UP / DOWN         Adjust master volume (+/- 0.10)\n"
+         "  LEFT / j          Seek backward 4 seconds\n"
+         "  RIGHT / l         Seek forward 4 seconds\n"
+         "  Shift+N           Jump to start of track\n"
+         "  Shift+P           Jump near end of track\n"
+         "  q / ESC           Quit\n";
+}
+
+bool parse_track_argument(int argc, char* argv[],
+                          nom::filesystem::path& track_path,
+                          std::ostream& err)
+{
+  bool has_track = false;
+  bool positional_only = false;
+
+  for(int idx = 1; idx < argc; ++idx) {
+    const char* arg = argv[idx];
+    if(arg == nullptr) {
+      continue;
+    }
+
+    if(!positional_only) {
+      if(std::strcmp(arg, "--") == 0) {
+        positional_only = true;
+        continue;
+      }
+      // Skip options already consumed by nom::init().
+      if(std::strcmp(arg, "--priority") == 0 ||
+         std::strcmp(arg, "--ratelimit") == 0) {
+        ++idx;
+        continue;
+      }
+      if(std::strncmp(arg, "--priority=", 11) == 0 ||
+         std::strncmp(arg, "--ratelimit=", 12) == 0 ||
+         std::strcmp(arg, "--no-ratelimit") == 0) {
+        continue;
+      }
+      if(arg[0] == '-' && arg[1] != '\0') {
+        err << "Unknown option: " << arg << '\n';
+        print_usage(err);
+        return false;
+      }
+    }
+
+    if(has_track) {
+      err << "Unexpected extra argument: " << arg << '\n';
+      print_usage(err);
+      return false;
+    }
+
+    track_path = nom::filesystem::path(arg);
+    has_track = true;
+  }
+
+  if(!has_track) {
+    track_path = nom::filesystem::path("Resources/tests/audio/ALAudioTest") /
+                 "laura_ff1-s16-mono.ogg";
+  }
+
+  return true;
+}
+
 class StreamApp : public nom::SDLApp
 {
 public:
-  explicit StreamApp(nom::EventHandler& events) : events_(events)
+  StreamApp(nom::EventHandler& events, const nom::filesystem::path& file)
+    : file_(file), events_(events)
   {
     set_event_handler(this->events_);
   }
 
   bool on_init() override
   {
-    if(!this->window_.create("nom_astream", nom::Size2i(480, 270), SDL_WINDOW_SHOWN)) {
+    std::string title = "nom_astream";
+    if(this->file_.has_filename()) {
+      title += " - " + this->file_.filename().string();
+    }
+    if(!this->window_.create(title, nom::Size2i(480, 270), SDL_WINDOW_SHOWN)) {
       return false;
     }
     this->window_.update();
-    const auto file = nom::filesystem::path("Resources/tests/audio/ALAudioTest") /
-                      "laura_ff1-s16-mono.ogg";
-    SoundManager::add_sound(file.native(), true);
-    this->sfx_ = SoundManager::find_sound(file.native());
+    SoundManager::add_sound(this->file_.native(), true);
+    this->sfx_ = SoundManager::find_sound(this->file_.native());
     this->device_ = AudioDeviceLocator::instance();
-    if(!this->sfx_ || !this->device_) {
-      NOM_LOG_CRIT(NOM_LOG_CATEGORY_AUDIO, "Could not start stream:", file.native());
+    if(!this->sfx_ || !this->device_ || this->sfx_->duration() <= 0.0 ||
+       this->sfx_->channels() <= 0) {
+      NOM_LOG_CRIT(NOM_LOG_CATEGORY_AUDIO, "Could not start stream:",
+                   this->file_.native());
       return false;
     }
 
@@ -209,6 +284,7 @@ public:
   }
 
 private:
+  nom::filesystem::path file_;
   nom::audio::Sound* sfx_ = nullptr;
   nom::EventHandler& events_;
   nom::RenderWindow window_;
@@ -222,8 +298,22 @@ int main(int argc, char* argv[])
   const auto result = nom::init(argc, argv, std::cout, std::cerr,
     nom::InitHints::NO_CHDIR);
   if(result != nom::InitResult::Ready) {
+    if(result == nom::InitResult::Help) {
+      print_usage(std::cout);
+    }
     return result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
+
+  nom::filesystem::path track_path;
+  if(!parse_track_argument(argc, argv, track_path, std::cerr)) {
+    return NOM_EXIT_FAILURE;
+  }
+
+  if(!nom::filesystem::is_regular_file(track_path)) {
+    std::cerr << "Audio file not found: " << track_path.native() << '\n';
+    return NOM_EXIT_FAILURE;
+  }
+
   std::atexit(nom::quit);
   if(!nom::audio::init_audio(32)) {
     NOM_LOG_CRIT(NOM_LOG_CATEGORY_AUDIO, "Failed to init audio subsystem.");
@@ -232,6 +322,6 @@ int main(int argc, char* argv[])
   std::atexit(nom::audio::shutdown_audio);
 
   nom::EventHandler events;
-  StreamApp app(events);
+  StreamApp app(events, track_path);
   return app.on_init() ? app.Run() : NOM_EXIT_FAILURE;
 }

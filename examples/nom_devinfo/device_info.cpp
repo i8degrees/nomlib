@@ -35,7 +35,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Must be included before NOM_USE_* preprocessor definitions are checked
 #include "nomlib/config.hpp"
-#include "nomlib/platforms.hpp"
+#include "nomlib/core/platforms.hpp"
 
 #if defined( NOM_USE_SDL2_IMAGE )
   #include <SDL_image.h>
@@ -282,6 +282,14 @@ int main ( int argc, char* argv[] )
   print_info("Number of CPUs:", spec.num_cpus);
   print_info("L1 Cache line size (bytes):", spec.cpu_cache_size);
   print_info("System RAM (MiB):", spec.total_ram);
+
+  nom::SystemInfo sys_info;
+  if( nom::get_system_info(&sys_info) == 0 ) {
+    print_info("OS name:", sys_info.os_name);
+    print_info("OS version:", sys_info.os_version);
+    print_info("Architecture:", sys_info.arch);
+    print_info("Hostname:", sys_info.hostname);
+  }
 
   // Fix for getting incorrect OpenGL version of 2.1 on my MacBook Air
   // (Mid 2011) -- when in reality, it is v3.3. We must request a core

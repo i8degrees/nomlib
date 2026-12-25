@@ -35,7 +35,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Note that the following are just the general-purpose (engine-wide) macros.
 // Other major sources of macro definitions: nomlib/config.hpp, nomlib/types.hpp,
-// nomlib/platforms.hpp.
+// nomlib/core/platforms.hpp.
 
 #define NOM_DYN_SHARED_PTR_CAST(type, expr) \
   ( std::dynamic_pointer_cast<type>(expr) )

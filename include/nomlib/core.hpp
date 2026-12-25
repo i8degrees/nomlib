@@ -31,6 +31,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Public header file
 
+#include "nomlib/core/platforms.hpp"
 #include "nomlib/core/unique_ptr.hpp"
 #include "nomlib/core/strings.hpp"
 #include "nomlib/core/clock.hpp"

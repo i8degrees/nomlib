@@ -32,7 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <cstddef>  // std::size_t
 #include <limits>   // min && max types
 
-#include "nomlib/platforms.hpp"
+#include "nomlib/core/platforms.hpp"
 
 /*
   TODO: This should be replaced by an actual CMake script -- think:

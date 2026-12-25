@@ -1,6 +1,7 @@
 # nomlib-core module tests
 
 set(NOM_BUILD_VERSION_INFO_TEST ON)
+set(NOM_BUILD_PLATFORMS_TEST ON)
 set(NOM_BUILD_SDL2_LOGGER_TESTS ON)
 set(NOM_BUILD_STRINGS_TEST ON)
 
@@ -163,3 +164,33 @@ if(NOM_BUILD_STRINGS_TEST)
                   "StringTest.cpp")
 
 endif(NOM_BUILD_STRINGS_TEST)
+
+if(NOM_BUILD_PLATFORMS_TEST)
+
+  add_executable(PlatformsTest
+    PlatformsTest.cpp
+  )
+
+  add_dependencies(PlatformsTest gtest)
+
+  target_include_directories(PlatformsTest
+    PUBLIC
+      ${PROJECT_SOURCE_DIR}/include
+      ${PROJECT_SOURCE_DIR}/tests/include
+    PRIVATE
+      ${GTEST_INCLUDE_DIR}
+  )
+
+  target_link_libraries(PlatformsTest
+    PUBLIC
+      nomlib-core
+    PRIVATE
+      Threads::Threads
+      ${GTEST_LIBRARY}
+  )
+
+  GTEST_ADD_TESTS(${TESTS_INSTALL_DIR}/PlatformsTest
+                  ""
+                  "PlatformsTest.cpp")
+
+endif(NOM_BUILD_PLATFORMS_TEST)

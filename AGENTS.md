@@ -45,9 +45,26 @@ The test executables are written to `build/<preset>/opt`. Run them from that
 directory, for example:
 
 ```shell
-cd build/debug/opt
-./ActionTest
+./ColorDatabaseTest
+./ConsoleLoggerTest
+./ConsoleOutputTest
+./FileInterfaceTest
+./NewConsoleOutputTest
+./StateMachineTest
+./VersionInfoTest
 ./ptree
+```
+
+Visual Unit Tests:
+
+```shell
+./BMFontTest --no-html
+./BitmapFontTest --no-html
+./GradientTest --no-html
+./SpriteTest --no-html
+./TrueTypeFontTest --no-html
+./VisualUnitTestFrameworkTest -r --no-html
+./VisualUnitTestFrameworkTest --no-html
 ```
 
 To install the preset that you have built, `cmake --install <preset-build-dir>`:

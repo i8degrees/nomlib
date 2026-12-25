@@ -2,6 +2,11 @@
 
 ## Unreleased ##
 
+* Added console notices when `-f`/`--force` is used in visual unit tests:
+  `nom::init_test()` prints a startup notice that existing output files will
+  be overwritten, and `VisualUnitTest::on_frame_end()` prints each existing
+  output image path as it is overwritten.
+
 * Fixed `VisualUnitTest::~VisualUnitTest()` aborting on the `info.json`
   assertion when re-running visual unit tests with `-r` against an already
   populated `Reference/` directory without `-f`/`--force`. It now logs an

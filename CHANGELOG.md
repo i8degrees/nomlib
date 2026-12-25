@@ -2,6 +2,26 @@
 
 ## Unreleased ##
 
+* Fixed `VisualUnitTest::~VisualUnitTest()` aborting on the `info.json`
+  assertion when re-running visual unit tests with `-r` against an already
+  populated `Reference/` directory without `-f`/`--force`. It now logs an
+  error instructing the user to pass `-f`/`--force` and reserves the
+  assertion for genuinely orphaned `info.json` files or unexpected `info.json`
+  files in comparison runs.
+
+* Added a `platform_stamp` object (`os_name`, `os_version`, `architecture`,
+  `hostname`) to `ImageTestSet` so every saved `info.json` (including `-r`
+  reference image sets) records host platform metadata via
+  `nom::get_system_info()`, with backward-compatible loading for legacy
+  `info.json` files and unit test coverage in `ImageTestSetTest`.
+
+* Moved `include/nomlib/platforms.hpp` to `include/nomlib/core/platforms.hpp`
+  and `src/platforms.cpp` to `src/core/platforms.cpp`, and implemented
+  `nom::SystemInfo` / `nom::get_system_info()` backed by split platform
+  translation units (`src/core/platforms/{windows,darwin,unix}/sys_info.cpp`).
+  Updated `nom_devinfo` to print the new OS name, OS version, architecture,
+  and hostname fields under system RAM, and added `PlatformsTest`.
+
 * Finished removing the legacy `revision.hpp` / `revision.cpp` setup: deleted
   `include/nomlib/revision.hpp`, removed its redundant `#include` from
   `src/version.cpp` (`GIT_REVISION` is generated directly in

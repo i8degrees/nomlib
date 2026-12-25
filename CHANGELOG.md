@@ -2,6 +2,33 @@
 
 ## Unreleased ##
 
+* Added GIMP palette (`.gpl`) importing and JSON exporting to
+  `nom::ColorDatabase`:
+  - Implemented `load_gpl()` (filename and `std::istream` overloads) with
+    `GIMP Palette` header validation, `Name:` and `Columns:` metadata,
+    comment/whitespace/CRLF handling, unnamed `#rrggbb` fallback, and
+    duplicate-key disambiguation while preserving existing entries on failure.
+  - Added insertion-order preservation (`entries()`), `clear()`, `size()`,
+    `empty()`, `colors()`, `name()`, `columns()`, and `color_to_hex()`.
+  - Implemented `export_json()` (`std::string`, `std::ostream`, and filename
+    overloads) emitting `{"color": "#rrggbb", ...}` with RFC 8259 string
+    escaping, plus unit test coverage in `ColorDatabaseTest`.
+
+* Overhauled the `nom_paint` example (`examples/nom_paint`):
+  - Added `--palette=<file.gpl>` CLI loading and JSON palette export via
+    `--export-palette=<file.json>` or the `E` hotkey (`palette.json`), with
+    dynamic swatch grid layout, color-name tooltips, and active color display.
+  - Fixed undo/redo deep-copy snapshots and history count tracking, live
+    pencil/eraser texture updates, canvas alignment and pixel format
+    consistency, `nom::Line`/`nom::Rectangle` drawing helpers, hollow thick
+    circle outlines, flood-fill visited/gradient region tracking, text tool
+    input isolation and offscreen render-target stamping onto the canvas,
+    non-overlapping status panel layout, 256 unique default swatches, resize
+    logical scaling, window close handling, and frame pacing.
+  - Cleaned up `examples/nom_paint/CMakeLists.txt` (fixed `CURR_YEAR`,
+    version string, duplicate `POST_BUILD`, `set_rpath()`, and
+    `copy_framework_dep()`).
+
 * Replaced the third-party TCLAP dependency with a shared internal C++14
   command-line parser in `nomlib-system` (`CommandLineOption`,
   `parse_command_line_options()`, `print_options_help()`,

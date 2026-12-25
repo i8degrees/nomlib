@@ -30,6 +30,7 @@ target_sources(nomlib-system
   PRIVATE
   # TODO: Consider relocating this to graphics
   ${SRC_DIR}/system/ColorDatabase.cpp
+  ${SRC_DIR}/system/CommandLine.cpp
   ${SRC_DIR}/system/EventHandler.cpp
   ${SRC_DIR}/system/JoystickEventHandler.cpp
   ${SRC_DIR}/system/GameControllerEventHandler.cpp
@@ -58,6 +59,7 @@ target_sources(nomlib-system
     ${HDR_BASE}/system.hpp
     # TODO: Consider relocating this to graphics
     ${HDR_BASE}/system/ColorDatabase.hpp
+    ${HDR_BASE}/system/CommandLine.hpp
     ${HDR_BASE}/system/Event.hpp
     ${HDR_BASE}/system/EventHandler.hpp
     ${HDR_BASE}/system/JoystickEventHandler.hpp
@@ -91,8 +93,6 @@ target_include_directories(nomlib-system
   # FIXME: Needed only by nom::init and nom::quit
   ${SDL2_IMAGE_INCLUDE_DIR}
   ${SDL2_TTF_INCLUDE_DIR}
-  # TODO: add to init.cpp for inheriting cmdline
-  #${TCLAP_INCLUDE_DIR}
 )
 
 target_compile_features(nomlib-system

@@ -1,4 +1,5 @@
 #include <chrono>
+#include <nomlib/system/CommandLine.hpp>
 #include <nomlib/system/init.hpp>
 
 #include <gtest/gtest.h>
@@ -232,6 +233,105 @@ TEST_F(InitTest, DebugAndVerbosePriorityDisableRateLimitUnlessExplicitlySet)
   const auto no_limit = call_options( { "--priority=INFO", "--no-ratelimit" } );
   EXPECT_EQ( nom::InitResult::Ready, no_limit.result );
   EXPECT_EQ( 0u, nom::ConsoleLogger::rate_limit() );
+}
+
+TEST_F(InitTest, CommandLineParserHandlesSwitchesValuesAndPositionals)
+{
+  bool flag_a = false;
+  bool flag_b = false;
+  std::string text;
+  std::string tag;
+
+  std::vector<nom::CommandLineOption> opts;
+  opts.push_back( nom::CommandLineOption{
+    'a', "alpha", "", "Enable alpha.",
+    [&flag_a]( const char*, std::ostream& ) { flag_a = true; return true; }
+  } );
+  opts.push_back( nom::CommandLineOption{
+    'b', "beta", "", "Enable beta.",
+    [&flag_b]( const char*, std::ostream& ) { flag_b = true; return true; }
+  } );
+  opts.push_back( nom::CommandLineOption{
+    't', "text", "TEXT", "Text value.",
+    [&text]( const char* v, std::ostream& ) { text = v; return true; }
+  } );
+  opts.push_back( nom::CommandLineOption{
+    '\0', "tag", "TAG", "Tag value.",
+    [&tag]( const char* v, std::ostream& ) { tag = v; return true; }
+  } );
+
+  std::vector<std::string> storage{
+    "prog", "--priority", "DEBUG", "--no-ratelimit",
+    "-ab", "-t", "hello", "--tag=v1", "pos1", "--", "--not-a-flag"
+  };
+  std::vector<char*> argv;
+  for( auto& s : storage ) { argv.push_back( &s[0] ); }
+
+  std::vector<std::string> positionals;
+  std::ostringstream err;
+  const nom::InitResult res = nom::parse_command_line_options(
+    static_cast<int>( argv.size() ), argv.data(), opts, &positionals, err );
+
+  EXPECT_EQ( nom::InitResult::Ready, res );
+  EXPECT_TRUE( err.str().empty() );
+  EXPECT_TRUE( flag_a );
+  EXPECT_TRUE( flag_b );
+  EXPECT_EQ( "hello", text );
+  EXPECT_EQ( "v1", tag );
+  ASSERT_EQ( 2u, positionals.size() );
+  EXPECT_EQ( "pos1", positionals[0] );
+  EXPECT_EQ( "--not-a-flag", positionals[1] );
+}
+
+TEST_F(InitTest, CommandLineParserHelpVersionAndErrorsDoNotMutateState)
+{
+  bool mutated = false;
+  std::vector<nom::CommandLineOption> opts;
+  opts.push_back( nom::CommandLineOption{
+    'x', "extra", "", "Mutate flag.",
+    [&mutated]( const char*, std::ostream& ) { mutated = true; return true; }
+  } );
+  opts.push_back( nom::CommandLineOption{
+    'n', "name", "NAME", "Name value.",
+    [&mutated]( const char*, std::ostream& ) { mutated = true; return true; }
+  } );
+
+  auto run = [&]( std::vector<std::string> args ) {
+    std::vector<std::string> storage{ "prog" };
+    storage.insert( storage.end(), args.begin(), args.end() );
+    std::vector<char*> argv;
+    for( auto& s : storage ) { argv.push_back( &s[0] ); }
+    std::ostringstream err;
+    const auto res = nom::parse_command_line_options(
+      static_cast<int>( argv.size() ), argv.data(), opts, nullptr, err );
+    return std::make_pair( res, err.str() );
+  };
+
+  EXPECT_EQ( nom::InitResult::Help, run( { "-x", "--version", "--help" } ).first );
+  EXPECT_FALSE( mutated );
+
+  EXPECT_EQ( nom::InitResult::Version, run( { "-x", "--version" } ).first );
+  EXPECT_FALSE( mutated );
+
+  const auto missing = run( { "-x", "--name" } );
+  EXPECT_EQ( nom::InitResult::Error, missing.first );
+  EXPECT_FALSE( missing.second.empty() );
+  EXPECT_FALSE( mutated );
+
+  const auto unexpected_val = run( { "--extra=1" } );
+  EXPECT_EQ( nom::InitResult::Error, unexpected_val.first );
+  EXPECT_FALSE( unexpected_val.second.empty() );
+  EXPECT_FALSE( mutated );
+
+  const auto unexpected_pos = run( { "stray" } );
+  EXPECT_EQ( nom::InitResult::Error, unexpected_pos.first );
+  EXPECT_FALSE( unexpected_pos.second.empty() );
+  EXPECT_FALSE( mutated );
+
+  std::ostringstream help;
+  nom::print_options_help( help, opts );
+  EXPECT_NE( std::string::npos, help.str().find( "-x, --extra" ) );
+  EXPECT_NE( std::string::npos, help.str().find( "-n, --name NAME" ) );
 }
 
 

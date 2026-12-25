@@ -1,6 +1,6 @@
 # Change Log #
 
-## Unreleased ##
+## v0.15.0 (2026-12-25) ##
 
 * Added GIMP palette (`.gpl`) importing and JSON exporting to
   `nom::ColorDatabase`:

@@ -1,5 +1,5 @@
 REPOSITORY ?= i8degrees/nomlib-builder
-VERSION ?= 0.14.0
+VERSION ?= 0.15.0
 ARCH ?= amd64
 TOKEN ?= GH
 

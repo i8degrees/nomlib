@@ -2,6 +2,22 @@
 
 ## Unreleased ##
 
+* Implemented `--help`/`-h`/`--version` and `InitResult`-based CLI parsing
+  for all `NOM_TEST_FLAG` parameters in `nom::UnitTest` /
+  `nom::VisualUnitTest` (modeled after `src/system/init.cpp`):
+  - Added `print_test_help()`, `parse_test_command_line()`, `InitResult`-
+    returning `init_test()`, and `init_test_env()` (preserving the legacy
+    `void init_test()` wrapper), listing every `NOM_TEST_FLAG` option plus
+    any test-specific `TCLAPArgs` (such as `ActionTest`'s flags).
+  - Placed the `NOM_TEST_FLAG` help section directly below Google Test's
+    usage output and above `nom::init()`'s `Usage: nomlib` output.
+  - Added `--compare=DIR` / `--message=TEXT` support and ignored engine
+    flags (`--priority`, `--ratelimit`, `--no-ratelimit`) in the test parser
+    so engine and test flags compose cleanly.
+  - Updated `main()` across all unit and visual test executables to use
+    `nom::init_test_env()` and exit `0` on `--help`/`--version`, with unit
+    test coverage in `UnitTestFrameworkTest`.
+
 * Hardened visual unit test screenshot capture, image diffing, and overwrite
   logging:
   - `VisualUnitTest::on_run()` now renders frames into a fixed-size off-screen

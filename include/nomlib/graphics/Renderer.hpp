@@ -208,6 +208,12 @@ class NOM_EXPORT Renderer
     /// \todo Pixels pitch calculation
     void* pixels() const;
 
+    /// \brief Obtain pixels buffer and captured dimensions atomically.
+    ///
+    /// \param out_size Optional pointer that receives the exact width and
+    ///                 height used to allocate and read the pixel buffer.
+    void* pixels(Size2i* out_size) const;
+
   protected:
     /// This is automatically released after the attached nom::RenderWindow has been
     /// destroyed.

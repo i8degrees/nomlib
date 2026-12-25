@@ -333,35 +333,29 @@ bool Renderer::set_clip_bounds(const IntRect& bounds)
 
 void* Renderer::pixels() const
 {
+  return this->pixels(nullptr);
+}
+
+void* Renderer::pixels(Size2i* out_size) const
+{
   SDL_Rect clip;
   void* pixels = nullptr;
 
-  // In order to accurately capture our window, with respect to aspect ratio,
-  // such as the case of us using device independent scaling [1], we must
-  // calculate the true bounding dimensions of our rendering target.
-  //
-  // We did not need to do this previously [2], due to the fact that we were
-  // only setting the device independent resolution *after* toggling the full
-  // screen state to true.
-  //
-  // I *think* that the changes are more accurate because of the greater
-  // resolutions screen captured from [3], *with* regard to the aspect ratio.
-  // Since the screen capture dumps are intended primarily for debugging
-  // purposes, the more gory details we can glean, generally the better.
-  //
-  // Note that what we see is still after the "device independent resolution" is
-  // taken into consideration.
-  //
-  // 1. nom::Renderer::set_logical_size
-  // 2. Before changes made in git commit SHA:
-  //    155628b8dcc47187bf6f03aa760e5aede728ac09
-  // 3. nom::RenderWindow::save_screenshot
+  // Query output_size() once so allocation, SDL_RenderReadPixels, and the
+  // caller's surface dimensions stay consistent even if the window is resized
+  // asynchronously by a window manager.
+  Size2i size = this->output_size();
+  if( size.w <= 0 || size.h <= 0 ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, "Could not obtain valid output size for screen dump.");
+    return nullptr;
+  }
+
   clip.x = 0;
   clip.y = 0;
-  clip.w = this->output_size().w;
-  clip.h = this->output_size().h;
+  clip.w = size.w;
+  clip.h = size.h;
 
-  pixels = static_cast<uint32*> ( malloc( clip.w * clip.h * 4 ) );
+  pixels = static_cast<uint32*> ( malloc( static_cast<std::size_t>(clip.w) * static_cast<std::size_t>(clip.h) * 4 ) );
 
   if( pixels == nullptr ) {
     // Out of memory???
@@ -387,6 +381,10 @@ void* Renderer::pixels() const
     NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     std::free(pixels);
     return nullptr;
+  }
+
+  if( out_size != nullptr ) {
+    *out_size = size;
   }
 
   return pixels;

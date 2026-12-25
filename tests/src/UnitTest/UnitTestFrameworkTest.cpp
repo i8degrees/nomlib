@@ -27,7 +27,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
 #include <iostream>
+#include <sstream>
 #include <string>
+#include <vector>
 
 // nom::UnitTest framework
 #include "nomlib/tests/UnitTest.hpp"
@@ -136,6 +138,136 @@ TEST_F( UnitTestFrameworkTest, DefaultUnitTestFlags )
 
   EXPECT_EQ( false, NOM_TEST_FLAG(no_html_output) )
   << "HTML test results should be enabled by default";
+
+  EXPECT_EQ( false, NOM_TEST_FLAG(force_overwrite) )
+  << "Force overwrite should default to boolean FALSE";
+}
+
+namespace {
+
+struct TestCliCall
+{
+  InitResult result;
+  std::string out;
+  std::string err;
+};
+
+TestCliCall call_test_cli( const std::vector<std::string>& arguments )
+{
+  std::vector<std::string> storage{ "unit-test" };
+  storage.insert( storage.end(), arguments.begin(), arguments.end() );
+  std::vector<char*> argv;
+  argv.reserve( storage.size() );
+  for( auto& arg : storage ) {
+    argv.push_back( &arg[0] );
+  }
+
+  std::ostringstream out;
+  std::ostringstream err;
+  const InitResult result =
+    nom::parse_test_command_line( static_cast<int>( argv.size() ),
+                                  argv.data(), out, err );
+  return { result, out.str(), err.str() };
+}
+
+} // namespace
+
+TEST_F( UnitTestFrameworkTest, HelpListsAllTestFlags )
+{
+  for( const auto& opt : { "--help", "-h" } )
+  {
+    nom::init_test( -1, nullptr );
+    const auto call = call_test_cli( { "-i", "-r", opt } );
+    EXPECT_EQ( InitResult::Help, call.result );
+    EXPECT_TRUE( call.err.empty() );
+
+    // Every NOM_TEST_FLAG option must appear in the help text
+    EXPECT_NE( std::string::npos, call.out.find( "--help" ) );
+    EXPECT_NE( std::string::npos, call.out.find( "--version" ) );
+    EXPECT_NE( std::string::npos, call.out.find( "--interactive" ) );
+    EXPECT_NE( std::string::npos, call.out.find( "--reference" ) );
+    EXPECT_NE( std::string::npos, call.out.find( "--disable-comparison" ) );
+    EXPECT_NE( std::string::npos, call.out.find( "--no-html" ) );
+    EXPECT_NE( std::string::npos, call.out.find( "--compare" ) );
+    EXPECT_NE( std::string::npos, call.out.find( "--message" ) );
+    EXPECT_NE( std::string::npos, call.out.find( "--force" ) );
+
+    // --help must not mutate NOM_TEST_FLAG state
+    EXPECT_FALSE( NOM_TEST_FLAG(interactive) );
+    EXPECT_FALSE( NOM_TEST_FLAG(reference_screenshot) );
+  }
+}
+
+TEST_F( UnitTestFrameworkTest, HelpHasPriorityOverVersion )
+{
+  EXPECT_EQ( InitResult::Help,
+             call_test_cli( { "--version", "--help" } ).result );
+  EXPECT_EQ( InitResult::Help,
+             call_test_cli( { "--help", "--version" } ).result );
+}
+
+TEST_F( UnitTestFrameworkTest, VersionReturnsVersionInfo )
+{
+  const auto call = call_test_cli( { "--version" } );
+  EXPECT_EQ( InitResult::Version, call.result );
+  EXPECT_TRUE( call.err.empty() );
+  EXPECT_NE( std::string::npos, call.out.find( "nomlib v" ) );
+}
+
+TEST_F( UnitTestFrameworkTest, ParsesAllFlagsAndIgnoresEngineFlags )
+{
+  const auto call = call_test_cli( {
+    "--priority", "DEBUG",
+    "--ratelimit=15",
+    "--no-ratelimit",
+    "-i",
+    "-r",
+    "-d",
+    "--no-html",
+    "--message=hello world",
+    "-f"
+  } );
+
+  EXPECT_EQ( InitResult::Ready, call.result );
+  EXPECT_TRUE( call.err.empty() );
+  EXPECT_TRUE( NOM_TEST_FLAG(interactive) );
+  EXPECT_TRUE( NOM_TEST_FLAG(reference_screenshot) );
+  EXPECT_TRUE( NOM_TEST_FLAG(disable_comparison) );
+  EXPECT_TRUE( NOM_TEST_FLAG(no_html_output) );
+  EXPECT_EQ( "hello world", NOM_TEST_FLAG(test_comment) );
+  EXPECT_TRUE( NOM_TEST_FLAG(force_overwrite) );
+}
+
+TEST_F( UnitTestFrameworkTest, UnimplementedCompareAndUnknownOptionReturnError )
+{
+  const auto cmp_call = call_test_cli( { "--compare=OtherDir" } );
+  EXPECT_EQ( InitResult::Error, cmp_call.result );
+  EXPECT_FALSE( cmp_call.err.empty() );
+
+  const auto bad_call = call_test_cli( { "--unknown-option" } );
+  EXPECT_EQ( InitResult::Error, bad_call.result );
+  EXPECT_FALSE( bad_call.err.empty() );
+}
+
+TEST_F( UnitTestFrameworkTest, InitTestEnvOrdersTestHelpBeforeEngineHelp )
+{
+  std::vector<std::string> storage{ "unit-test", "--help" };
+  std::vector<char*> argv{ &storage[0][0], &storage[1][0] };
+  std::ostringstream out;
+  std::ostringstream err;
+
+  const InitResult result =
+    nom::init_test_env( static_cast<int>( argv.size() ),
+                        argv.data(), out, err );
+  EXPECT_EQ( InitResult::Help, result );
+  EXPECT_TRUE( err.str().empty() );
+
+  const std::string text = out.str();
+  const std::size_t test_help_pos = text.find( "NOM_TEST_FLAG" );
+  const std::size_t engine_help_pos = text.find( "Usage: nomlib" );
+  ASSERT_NE( std::string::npos, test_help_pos );
+  ASSERT_NE( std::string::npos, engine_help_pos );
+  EXPECT_LT( test_help_pos, engine_help_pos );
 }
 
 } // namespace nom
@@ -145,7 +277,11 @@ int main( int argc, char** argv )
   ::testing::InitGoogleTest( &argc, argv );
 
   // Parse command line options supported by our framework
-  // nom::init_test( argc, argv );
+  const auto test_result = nom::init_test( argc, argv, std::cout, std::cerr );
+  if( test_result != nom::InitResult::Ready )
+  {
+    return test_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
+  }
 
   return RUN_ALL_TESTS();
 }

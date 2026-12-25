@@ -242,7 +242,7 @@ class ActionTest: public nom::VisualUnitTest
     Timer test_timer;
 };
 
-bool init_cmd_line_args(int argc, char** argv);
+InitResult init_cmd_line_args(int argc, char** argv);
 
 /// \brief Helper method for converting the timing mode string passed in from
 /// command-line or NOM_ACTION_TEST_FLAG to a timing mode function.

@@ -36,6 +36,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "gtest/gtest.h"      // Google Test framework
 
 #include "nomlib/config.hpp"
+#include "nomlib/system/init.hpp"
 
 /// \brief Set or get a global state control flag.
 #define NOM_TEST_FLAG(var) nom::priv::test_flags.var
@@ -115,6 +116,44 @@ extern UnitTestFlags test_flags;
 ///
 /// \see nom::init_test.
 extern std::string test_output_directory;
+
+/// \brief Write help text for all NOM_TEST_FLAG parameters (and any extra
+/// test-specific arguments) to \p out.
+void print_test_help( std::ostream& out,
+                      const TCLAPArgs& add_args = TCLAPArgs() );
+
+/// \brief Parse nom::UnitTest command-line options without creating output
+/// directories.
+///
+/// Handles `-h`/`--help`, `--version`, and all NOM_TEST_FLAG parameters (plus
+/// any extra TCLAP arguments in \p add_args). Engine-level flags handled by
+/// nom::init (`--priority`, `--ratelimit`, `--no-ratelimit`) are ignored so
+/// both parsers can run on the same argv.
+InitResult parse_test_command_line( int argc, char** argv,
+                                    std::ostream& out,
+                                    std::ostream& err,
+                                    const TCLAPArgs& add_args = TCLAPArgs() );
+
+/// \brief Initialize nomlib and nom::UnitTest in the standard order.
+///
+/// On `-h`/`--help`, writes NOM_TEST_FLAG (and any \p add_args) help before
+/// nom::init()'s help so output appears below Google Test's usage info and
+/// above nomlib's engine usage info. Registers `std::atexit(nom::quit)` when
+/// engine initialization succeeds.
+InitResult init_test_env( int argc, char** argv,
+                          std::ostream& out,
+                          std::ostream& err,
+                          const TCLAPArgs& add_args = TCLAPArgs() );
+
+/// \brief Initialize nomlib's unit testing framework and report command-line
+/// status.
+///
+/// Help, version, and parsing errors return before output directories are
+/// created.
+InitResult init_test( int argc, char** argv,
+                      std::ostream& out,
+                      std::ostream& err,
+                      const TCLAPArgs& add_args = TCLAPArgs() );
 
 /// \brief Initialize nomlib's unit testing framework.
 ///

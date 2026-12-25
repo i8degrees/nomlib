@@ -521,7 +521,7 @@ void ActionTest::append_frame_interval(uint32 fps)
   });
 }
 
-bool init_cmd_line_args(int argc, char** argv)
+InitResult init_cmd_line_args(int argc, char** argv)
 {
   // Append additional command line arguments for this test case
   TCLAPArgs args;
@@ -648,8 +648,12 @@ bool init_cmd_line_args(int argc, char** argv)
   args.push_back(&action_logging_arg);
   args.push_back(&queue_logging_arg);
 
-  // nom::UnitTest framework integration
-  nom::init_test(argc, argv, args);
+  // nom::UnitTest framework integration (and nom::init)
+  const InitResult test_result =
+    nom::init_test_env(argc, argv, std::cout, std::cerr, args);
+  if( test_result != InitResult::Ready ) {
+    return test_result;
+  }
 
   if( speed_modifier_arg.getValue() != NOM_ACTION_TEST_FLAG(speed) ) {
     NOM_ACTION_TEST_FLAG(speed) = speed_modifier_arg.getValue();
@@ -672,7 +676,7 @@ bool init_cmd_line_args(int argc, char** argv)
   NOM_ACTION_TEST_FLAG(enable_action_logging) = action_logging_arg.getValue();
   NOM_ACTION_TEST_FLAG(enable_queue_logging) = queue_logging_arg.getValue();
 
-  return true;
+  return InitResult::Ready;
 }
 
 /// \brief Test animation timing sanity.
@@ -1308,17 +1312,10 @@ int main(int argc, char** argv)
   nom::set_hint(SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES, "0");
 
   // Set the current working directory path to the path leading to this
-  // executable file; used for unit tests that require file-system I/O.
-  if( nom::init(argc, argv) == false ) {
-    NOM_LOG_CRIT(NOM_LOG_CATEGORY_APPLICATION, "Could not initialize nomlib.");
-    return NOM_EXIT_FAILURE;
-  }
-  atexit(nom::quit);
-
-  if( nom::init_cmd_line_args(argc, argv) == false ) {
-    NOM_LOG_CRIT( NOM_LOG_CATEGORY_APPLICATION,
-                  "Could not initialize unit testing framework." );
-    return NOM_EXIT_FAILURE;
+  // executable file and initialize the nom::UnitTest framework.
+  const auto test_result = nom::init_cmd_line_args(argc, argv);
+  if( test_result != nom::InitResult::Ready ) {
+    return test_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
 
   // We do not utilize screen dump comparison features for any of these tests,

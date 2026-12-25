@@ -2,6 +2,37 @@
 
 ## Unreleased ##
 
+* Hardened visual unit test screenshot capture, image diffing, and overwrite
+  logging:
+  - `VisualUnitTest::on_run()` now renders frames into a fixed-size off-screen
+    `SDL_TEXTUREACCESS_TARGET` texture matching `this->resolution()` (when
+    supported) before capturing screenshots and blits the result to the
+    window, preventing tiling window managers from resizing captured PNGs.
+  - Added `Renderer::pixels(Size2i* out_size)` and updated
+    `RenderWindow::save_png_file()` / `save_screenshot()` to capture the
+    pixel buffer and output dimensions atomically in one `output_size()`
+    query.
+  - `ImageDiff::comparison_algorithm()` now logs mismatched or invalid image
+    dimensions and fails the test cleanly (`results.passed = false`) instead
+    of aborting on `NOM_ASSERT`, with regression coverage in `ImageDiffTest`.
+  - Switched `-f`/`--force` overwrite notices in `UnitTest.cpp` and
+    `VisualUnitTest.cpp` from `std::cout` to
+    `NOM_LOG_INFO(NOM_LOG_CATEGORY_TEST, ...)`, ensuring INFO priority and
+    disabling console rate-limiting so every overwrite notice is printed.
+
+* Added `platform_stamp` metadata rows (`OS Name`, `OS Version`,
+  `Architecture`, `Hostname`) below `Comment` in `HTMLTestResultWriter` info
+  tables whenever a loaded `ImageTestSet` includes a non-empty stamp (omitting
+  them for legacy `info.json` files), with unit test coverage in
+  `ImageTestSetTest`.
+
+* Fixed a static initialization order fiasco where `NOM_VERSION` evaluated to
+  `0.0.0` during static construction (such as `VisualUnitTest::visual_test_`,
+  causing `0.0.0-<sha>` in `info.json` and HTML reports): made `VersionInfo`
+  constructors `constexpr` with a defaulted destructor so `NOM_VERSION` is
+  constant-initialized, and backed `nom::revision()` with `constexpr`
+  `priv::short_git_revision`.
+
 * Added console notices when `-f`/`--force` is used in visual unit tests:
   `nom::init_test()` prints a startup notice that existing output files will
   be overwritten, and `VisualUnitTest::on_frame_end()` prints each existing

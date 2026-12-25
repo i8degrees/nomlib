@@ -368,6 +368,25 @@ int VisualUnitTest::on_run( void )
     NOM_LOG_ERR( NOM, "Did you forget to append screen-shot frames to the unit test before calling ::on_run?" );
   }
 
+  // Render to a fixed-size off-screen texture when supported so captured
+  // screenshots always match this->resolution() even if a tiling window
+  // manager or display scaling resizes the visible window asynchronously.
+  SDL_Renderer* sdl_renderer = this->render_window().renderer();
+  std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)> capture_target(
+    nullptr, &SDL_DestroyTexture );
+  if( sdl_renderer != nullptr &&
+      SDL_RenderTargetSupported( sdl_renderer ) == SDL_TRUE )
+  {
+    const Size2i res = this->resolution();
+    const RendererInfo caps = this->render_window().caps();
+    capture_target.reset( SDL_CreateTexture(
+      sdl_renderer,
+      caps.optimal_texture_format(),
+      SDL_TEXTUREACCESS_TARGET,
+      res.w,
+      res.h ) );
+  }
+
   while( this->app_state() == true ) {
 
     Event ev;
@@ -394,13 +413,26 @@ int VisualUnitTest::on_run( void )
       itr->operator()( 0 );
     }
 
+    if( capture_target != nullptr )
+    {
+      SDL_SetRenderTarget( sdl_renderer, capture_target.get() );
+    }
+
     for( auto itr = this->render_callbacks_.begin(); itr != this->render_callbacks_.end(); ++itr )
     {
       itr->operator()( this->render_window() );
     }
 
     // Check to see if termination conditions for the main loop are met
-    if( this->on_frame_end( elapsed_frames ) == true )
+    const bool done = this->on_frame_end( elapsed_frames );
+
+    if( capture_target != nullptr )
+    {
+      SDL_SetRenderTarget( sdl_renderer, nullptr );
+      SDL_RenderCopy( sdl_renderer, capture_target.get(), nullptr, nullptr );
+    }
+
+    if( done == true )
     {
       if( NOM_TEST_FLAG(interactive) == false )
       {
@@ -465,8 +497,18 @@ bool VisualUnitTest::on_frame_end( uint elapsed_frames )
     {
       if( NOM_TEST_FLAG( force_overwrite ) == true )  // --force command option
       {
-        std::cout << "Overwriting existing output image (-f/--force): "
-                  << absolute_file_path << std::endl;
+        if( ConsoleLogger::priority( NOM_LOG_CATEGORY_TEST ) > NOM_LOG_PRIORITY_INFO )
+        {
+          ConsoleLogger::set_priority( NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_INFO );
+        }
+        if( ConsoleLogger::rate_limit() != 0 )
+        {
+          ConsoleLogger::set_rate_limit( 0 );
+        }
+
+        NOM_LOG_INFO( NOM_LOG_CATEGORY_TEST,
+                      "Overwriting existing output image (-f/--force):",
+                      absolute_file_path );
         ret = this->render_window().save_png_file( absolute_file_path );
       }
       else

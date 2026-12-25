@@ -2,6 +2,13 @@
 
 ## Unreleased ##
 
+* Finished removing the legacy `revision.hpp` / `revision.cpp` setup: deleted
+  `include/nomlib/revision.hpp`, removed its redundant `#include` from
+  `src/version.cpp` (`GIT_REVISION` is generated directly in
+  `include/nomlib/version.hpp`), updated the stale comment in
+  `src/CMakeLists.txt`, and cleaned up remaining entries in `.gitignore`,
+  `nomlib.sublime-project`, and `AGENTS.md`.
+
 * Added positional file-path CLI support to `nom_astream`
   (`nom_astream [options] [path/file.ogg]`) and `nom_aplay`
   (`nom_aplay [options] [path/file.wav]`), displaying the active filename in

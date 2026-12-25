@@ -2,6 +2,19 @@
 
 ## Unreleased ##
 
+* Replaced the third-party TCLAP dependency with a shared internal C++14
+  command-line parser in `nomlib-system` (`CommandLineOption`,
+  `parse_command_line_options()`, `print_options_help()`,
+  `skip_init_option()`):
+  - Migrated `nom::UnitTest` / `nom::VisualUnitTest` (`TestArgs`),
+    `ActionTest`, and `examples/nom_font` (`renderfont.cpp`) off TCLAP,
+    preserving pre-init relative font path resolution, strict numeric
+    validation, and combined `--help`/`--version` output.
+  - Added parser unit tests to `InitTest` and `TestArgs` coverage to
+    `UnitTestFrameworkTest`.
+  - Removed TCLAP from `vendor/CMakeLists.txt`, all target CMake files,
+    `README.md`, `LICENSES.md`, `third-party/README.md`, and `AGENTS.md`.
+
 * Implemented `--help`/`-h`/`--version` and `InitResult`-based CLI parsing
   for all `NOM_TEST_FLAG` parameters in `nom::UnitTest` /
   `nom::VisualUnitTest` (modeled after `src/system/init.cpp`):

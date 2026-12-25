@@ -34,17 +34,50 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "nomlib/serializers/IValueSerializer.hpp"
 
 // Private headers
-#include "nomlib/version.hpp"       // nom::GIT_REVISION
+#include "nomlib/core/platforms.hpp" // nom::SystemInfo, nom::get_system_info
+#include "nomlib/version.hpp"        // nom::GIT_REVISION
 #include "nomlib/system/Path.hpp"
 #include "nomlib/system/File.hpp"
 
 namespace nom {
+
+namespace {
+
+PlatformStamp current_platform_stamp()
+{
+  PlatformStamp stamp;
+  SystemInfo sys_info;
+  if( nom::get_system_info( &sys_info ) == 0 ) {
+    stamp.os_name = sys_info.os_name;
+    stamp.os_version = sys_info.os_version;
+    stamp.architecture = sys_info.arch;
+    stamp.hostname = sys_info.hostname;
+  }
+
+  return stamp;
+}
+
+} // namespace
+
+bool PlatformStamp::operator ==( const PlatformStamp& rhs ) const
+{
+  return this->os_name == rhs.os_name &&
+         this->os_version == rhs.os_version &&
+         this->architecture == rhs.architecture &&
+         this->hostname == rhs.hostname;
+}
+
+bool PlatformStamp::operator !=( const PlatformStamp& rhs ) const
+{
+  return !( *this == rhs );
+}
 
 ImageTestSet::ImageTestSet( void )
 {
   // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
   this->set_version( NOM_VERSION.version_string() + "-" + nom::revision() );
+  this->set_platform_stamp( current_platform_stamp() );
 
   // Should not be used; see documentation notes for why
   // this->set_timestamp( nom::timestamp() );
@@ -73,6 +106,7 @@ ImageTestSet::ImageTestSet  (
 
   // Auto-initialized variables
   this->set_version( NOM_VERSION.version_string() + "-" + nom::revision() );
+  this->set_platform_stamp( current_platform_stamp() );
 }
 
 bool ImageTestSet::operator ==( const self_type& rhs )
@@ -160,6 +194,11 @@ const std::string& ImageTestSet::directory( void ) const
   return this->directory_;
 }
 
+const PlatformStamp& ImageTestSet::platform_stamp( void ) const
+{
+  return this->platform_stamp_;
+}
+
 void ImageTestSet::set_test_set( const std::string& set )
 {
   this->test_set_ = set;
@@ -195,6 +234,11 @@ void ImageTestSet::set_directory( const std::string& path )
   this->directory_ = path;
 }
 
+void ImageTestSet::set_platform_stamp( const PlatformStamp& stamp )
+{
+  this->platform_stamp_ = stamp;
+}
+
 void ImageTestSet::append_image( const std::string& filename )
 {
   this->images_.push_back( filename );
@@ -212,6 +256,10 @@ bool ImageTestSet::save_file( IValueSerializer* cfg )
   os["batch"]["comment"] = this->comment();
   os["batch"]["resolution"]["width"] = this->resolution().w;
   os["batch"]["resolution"]["height"] = this->resolution().h;
+  os["batch"]["platform_stamp"]["os_name"] = this->platform_stamp().os_name;
+  os["batch"]["platform_stamp"]["os_version"] = this->platform_stamp().os_version;
+  os["batch"]["platform_stamp"]["architecture"] = this->platform_stamp().architecture;
+  os["batch"]["platform_stamp"]["hostname"] = this->platform_stamp().hostname;
 
   for( auto idx = 0; idx != this->images().size(); ++idx )
   {
@@ -237,6 +285,34 @@ bool ImageTestSet::load_file( IValueDeserializer* cfg )
   this->set_timestamp( info["batch"]["timestamp"].get_string() );
   this->set_comment( info["batch"]["comment"].get_string() );
   this->set_resolution( Size2i( info["batch"]["resolution"]["width"].get_int(), info["batch"]["resolution"]["height"].get_int() ) );
+
+  PlatformStamp stamp;
+  const Value& batch = info["batch"];
+  if( batch.object_type() )
+  {
+    const Value& stamp_val = batch.find( "platform_stamp" );
+    if( stamp_val.object_type() )
+    {
+      const Value& os_name = stamp_val.find( "os_name" );
+      const Value& os_version = stamp_val.find( "os_version" );
+      const Value& arch = stamp_val.find( "architecture" );
+      const Value& hostname = stamp_val.find( "hostname" );
+
+      if( os_name.string_type() ) {
+        stamp.os_name = os_name.get_string();
+      }
+      if( os_version.string_type() ) {
+        stamp.os_version = os_version.get_string();
+      }
+      if( arch.string_type() ) {
+        stamp.architecture = arch.get_string();
+      }
+      if( hostname.string_type() ) {
+        stamp.hostname = hostname.get_string();
+      }
+    }
+  }
+  this->set_platform_stamp( stamp );
 
   for( auto idx = 0; idx != info["batch"]["images"].size(); ++idx )
   {

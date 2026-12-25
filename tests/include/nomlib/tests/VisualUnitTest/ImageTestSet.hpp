@@ -43,6 +43,18 @@ namespace nom {
 class IValueDeserializer;
 class IValueSerializer;
 
+/// \brief Host platform metadata recorded alongside an image test batch.
+struct PlatformStamp
+{
+  std::string os_name;
+  std::string os_version;
+  std::string architecture;
+  std::string hostname;
+
+  bool operator ==( const PlatformStamp& rhs ) const;
+  bool operator !=( const PlatformStamp& rhs ) const;
+};
+
 /// \brief An object representing screen-shots from a test case
 class ImageTestSet
 {
@@ -137,6 +149,9 @@ class ImageTestSet
     /// \brief Get the directory path prefix.
     const std::string& directory( void ) const;
 
+    /// \brief Get the recorded platform metadata stamp.
+    const PlatformStamp& platform_stamp( void ) const;
+
     /// \brief Set the name of the test set.
     void set_test_set( const std::string& set );
 
@@ -165,6 +180,9 @@ class ImageTestSet
     /// \remarks This path is a prefix that is used for saving and loading
     /// configuration files and its associated image files from.
     void set_directory( const std::string& path );
+
+    /// \brief Set the platform metadata stamp.
+    void set_platform_stamp( const PlatformStamp& stamp );
 
     /// \brief Insert an image into the batch collection.
     ///
@@ -215,6 +233,9 @@ class ImageTestSet
     /// \brief The absolute directory path used for saving and loading the
     /// configuration file from.
     std::string directory_;
+
+    /// \brief Host platform metadata captured for this test set.
+    PlatformStamp platform_stamp_;
 };
 
 typedef std::vector<ImageTestSet> ImageTestSetBatch;

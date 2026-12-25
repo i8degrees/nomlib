@@ -33,12 +33,31 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "nomlib/tests/VisualUnitTest/ImageTestSet.hpp"
 
+#include "nomlib/core/platforms.hpp"
 #include "nomlib/version.hpp"
 #include "nomlib/math.hpp"
 #include "nomlib/system.hpp"
 #include "nomlib/serializers.hpp"
 
 namespace nom {
+
+namespace {
+
+PlatformStamp expected_platform_stamp()
+{
+  PlatformStamp stamp;
+  SystemInfo sys_info;
+  if( nom::get_system_info( &sys_info ) == 0 ) {
+    stamp.os_name = sys_info.os_name;
+    stamp.os_version = sys_info.os_version;
+    stamp.architecture = sys_info.arch;
+    stamp.hostname = sys_info.hostname;
+  }
+
+  return stamp;
+}
+
+} // namespace
 
 TEST( ImageTestSetTest, DefaultConstructor )
 {
@@ -67,6 +86,9 @@ TEST( ImageTestSetTest, DefaultConstructor )
 
   EXPECT_EQ( "", obj.directory() )
   << "Image file directory should be a null-terminated string";
+
+  EXPECT_EQ( expected_platform_stamp(), obj.platform_stamp() )
+  << "Platform stamp should match the current host system info";
 }
 
 TEST( ImageTestSetTest, InitializeConstructor )
@@ -106,6 +128,9 @@ TEST( ImageTestSetTest, InitializeConstructor )
 
   EXPECT_EQ( fp.currentPath(), obj.directory() )
   << "Image file directory should be the current path";
+
+  EXPECT_EQ( expected_platform_stamp(), obj.platform_stamp() )
+  << "Platform stamp should match the current host system info";
 }
 
 TEST( ImageTestSetTest, EqualityComparison )
@@ -284,6 +309,7 @@ TEST( ImageTestSetTest, LoadFile )
   Size2i resolution( 640, 480 );
 
   ImageTestSet obj;
+  obj.set_platform_stamp( PlatformStamp{ "stale", "stale", "stale", "stale" } );
   obj.set_directory( fp.currentPath() );
   EXPECT_TRUE( obj.load_file( serializer ) );
 
@@ -305,6 +331,14 @@ TEST( ImageTestSetTest, LoadFile )
   EXPECT_EQ( resolution, obj.resolution() )
   << "Resolution should match";
 
+  const PlatformStamp expected_stamp = expected_platform_stamp();
+  EXPECT_EQ( expected_stamp, obj.platform_stamp() )
+  << "Platform stamp should match the saved host system info";
+  EXPECT_FALSE( obj.platform_stamp().os_name.empty() );
+  EXPECT_FALSE( obj.platform_stamp().os_version.empty() );
+  EXPECT_FALSE( obj.platform_stamp().architecture.empty() );
+  EXPECT_FALSE( obj.platform_stamp().hostname.empty() );
+
   EXPECT_EQ( 4, obj.images().size() )
   << "Unexpected image file list size";
 
@@ -322,6 +356,44 @@ TEST( ImageTestSetTest, LoadFile )
 
   EXPECT_EQ( "FakeImageFile4_0.png", obj.image(3) )
   << "Unexpected image file path";
+}
+
+TEST( ImageTestSetTest, PlatformStampJsonSchemaAndLegacyLoad )
+{
+  Path p;
+  File fp;
+  const std::string info_path = fp.currentPath() + p.native() + "info.json";
+
+  JsonCppDeserializer deserializer;
+  Value raw;
+  ASSERT_TRUE( deserializer.load( info_path, raw ) );
+
+  const Value& stamp_val = raw["batch"].find( "platform_stamp" );
+  ASSERT_TRUE( stamp_val.object_type() );
+
+  const PlatformStamp expected = expected_platform_stamp();
+  EXPECT_EQ( expected.os_name, stamp_val.find( "os_name" ).get_string() );
+  EXPECT_EQ( expected.os_version, stamp_val.find( "os_version" ).get_string() );
+  EXPECT_EQ( expected.architecture, stamp_val.find( "architecture" ).get_string() );
+  EXPECT_EQ( expected.hostname, stamp_val.find( "hostname" ).get_string() );
+
+  // Verify loading an info.json without platform_stamp clears the stamp cleanly.
+  Value legacy;
+  legacy["batch"]["test_set"] = "LegacySet";
+  legacy["batch"]["test_name"] = "LegacyTest";
+  legacy["batch"]["version"] = "0.0.0";
+  legacy["batch"]["timestamp"] = "2020_01_01_00_00_00";
+  legacy["batch"]["comment"] = "";
+  legacy["batch"]["resolution"]["width"] = 320;
+  legacy["batch"]["resolution"]["height"] = 240;
+
+  JsonCppSerializer serializer;
+  ASSERT_TRUE( serializer.save( legacy, info_path ) );
+
+  ImageTestSet loaded;
+  loaded.set_directory( fp.currentPath() );
+  ASSERT_TRUE( loaded.load_file( &deserializer ) );
+  EXPECT_EQ( PlatformStamp(), loaded.platform_stamp() );
 }
 
 } // namespace nom

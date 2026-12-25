@@ -51,6 +51,7 @@ struct PlatformStamp
   std::string architecture;
   std::string hostname;
 
+  bool empty() const;
   bool operator ==( const PlatformStamp& rhs ) const;
   bool operator !=( const PlatformStamp& rhs ) const;
 };

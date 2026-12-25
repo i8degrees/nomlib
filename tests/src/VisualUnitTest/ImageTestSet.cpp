@@ -59,6 +59,14 @@ PlatformStamp current_platform_stamp()
 
 } // namespace
 
+bool PlatformStamp::empty() const
+{
+  return this->os_name.empty() &&
+         this->os_version.empty() &&
+         this->architecture.empty() &&
+         this->hostname.empty();
+}
+
 bool PlatformStamp::operator ==( const PlatformStamp& rhs ) const
 {
   return this->os_name == rhs.os_name &&

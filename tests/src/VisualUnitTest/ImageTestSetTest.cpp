@@ -32,6 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "gtest/gtest.h"
 
 #include "nomlib/tests/VisualUnitTest/ImageTestSet.hpp"
+#include "nomlib/tests/VisualUnitTest/HTMLTestResultWriter.hpp"
 
 #include "nomlib/core/platforms.hpp"
 #include "nomlib/version.hpp"
@@ -394,6 +395,64 @@ TEST( ImageTestSetTest, PlatformStampJsonSchemaAndLegacyLoad )
   loaded.set_directory( fp.currentPath() );
   ASSERT_TRUE( loaded.load_file( &deserializer ) );
   EXPECT_EQ( PlatformStamp(), loaded.platform_stamp() );
+  EXPECT_TRUE( loaded.platform_stamp().empty() );
+}
+
+TEST( ImageTestSetTest, HTMLInfoTableIncludesPlatformStampWhenFound )
+{
+  ImageTestSet ref_set;
+  ref_set.set_comment( "Legacy reference" );
+  ref_set.set_platform_stamp( PlatformStamp() );
+
+  ImageTestSet test_set;
+  test_set.set_comment( "Current run" );
+  test_set.set_platform_stamp( PlatformStamp{
+    "Linux",
+    "6.18.0-test",
+    "x86_64",
+    "build-host"
+  } );
+
+  ImageDiffResultBatch empty_results;
+  HTMLTestResultWriter writer( ref_set, test_set, empty_results );
+  const std::string html = writer.output();
+
+  const std::size_t ref_pos = html.find( "Reference Set:" );
+  const std::size_t test_pos = html.find( "Test Set:" );
+  ASSERT_NE( std::string::npos, ref_pos );
+  ASSERT_NE( std::string::npos, test_pos );
+
+  const std::string ref_section = html.substr( ref_pos, test_pos - ref_pos );
+  const std::string test_section = html.substr( test_pos );
+
+  // Legacy reference without platform_stamp omits the platform rows
+  EXPECT_EQ( std::string::npos, ref_section.find( "OS Name:" ) );
+  EXPECT_EQ( std::string::npos, ref_section.find( "OS Version:" ) );
+  EXPECT_EQ( std::string::npos, ref_section.find( "Architecture:" ) );
+  EXPECT_EQ( std::string::npos, ref_section.find( "Hostname:" ) );
+
+  // Test set with platform_stamp renders all four rows below Comment:
+  const std::size_t comment_pos = test_section.find( "Comment:" );
+  const std::size_t os_name_pos = test_section.find( "OS Name:" );
+  const std::size_t os_ver_pos = test_section.find( "OS Version:" );
+  const std::size_t arch_pos = test_section.find( "Architecture:" );
+  const std::size_t host_pos = test_section.find( "Hostname:" );
+
+  ASSERT_NE( std::string::npos, comment_pos );
+  ASSERT_NE( std::string::npos, os_name_pos );
+  ASSERT_NE( std::string::npos, os_ver_pos );
+  ASSERT_NE( std::string::npos, arch_pos );
+  ASSERT_NE( std::string::npos, host_pos );
+
+  EXPECT_LT( comment_pos, os_name_pos );
+  EXPECT_LT( os_name_pos, os_ver_pos );
+  EXPECT_LT( os_ver_pos, arch_pos );
+  EXPECT_LT( arch_pos, host_pos );
+
+  EXPECT_NE( std::string::npos, test_section.find( "<td>Linux</td>" ) );
+  EXPECT_NE( std::string::npos, test_section.find( "<td>6.18.0-test</td>" ) );
+  EXPECT_NE( std::string::npos, test_section.find( "<td>x86_64</td>" ) );
+  EXPECT_NE( std::string::npos, test_section.find( "<td>build-host</td>" ) );
 }
 
 } // namespace nom

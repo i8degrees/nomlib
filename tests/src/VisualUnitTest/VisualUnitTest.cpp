@@ -317,17 +317,34 @@ VisualUnitTest::~VisualUnitTest()
   if( VisualUnitTest::visual_test_.images().empty() == true ) {
 
     NOM_LOG_DEBUG( NOM_LOG_CATEGORY_APPLICATION, "output_dir:", output_dir );
-    NOM_LOG_DEBUG(  NOM_LOG_CATEGORY_APPLICATION, "num_files:",
-                    file.num_files( this->output_directory() ) );
 
     if( file.exists(output_dir) == true ) {
+      const nom::size_type num_files = file.num_files( output_dir );
+      NOM_LOG_DEBUG( NOM_LOG_CATEGORY_APPLICATION, "num_files:", num_files );
 
-      // NOTE: I don't **think** that there should ever be a case where there
-      // is an empty directory minus an info.json file, but bugs have had their
-      // way of sneaking in here before, so -- this hopefully this will catch
-      // any nasty surprises!
-      NOM_ASSERT(file.exists(output_dir + p.native() + "info.json") == false);
-      file.rmdir(output_dir);
+      const std::string info_file = output_dir + p.native() + "info.json";
+      const bool has_info_json = file.exists( info_file );
+
+      if( has_info_json == true ) {
+        if( NOM_TEST_FLAG(reference_screenshot) == true && num_files > 1 ) {
+          // Re-running with -r without -f/--force refuses to overwrite existing
+          // reference images, leaving visual_test_.images() empty even though
+          // Reference/ already holds a populated image set and info.json.
+          NOM_LOG_ERR( NOM_LOG_CATEGORY_APPLICATION,
+                       "Reference directory already contains an existing image set (use -f/--force to overwrite):",
+                       info_file );
+        } else {
+          // NOTE: There should never be a directory containing only an orphaned
+          // info.json file with no images, or a fresh comparison directory that
+          // already contains info.json when no images were captured.
+          NOM_LOG_ERR( NOM_LOG_CATEGORY_APPLICATION,
+                       "Unexpected info.json in output directory with no captured images:",
+                       info_file );
+          NOM_ASSERT( has_info_json == false );
+        }
+      } else if( num_files == 0 ) {
+        file.rmdir(output_dir);
+      }
     }
   }
 

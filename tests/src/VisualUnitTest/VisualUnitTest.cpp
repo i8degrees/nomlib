@@ -465,6 +465,8 @@ bool VisualUnitTest::on_frame_end( uint elapsed_frames )
     {
       if( NOM_TEST_FLAG( force_overwrite ) == true )  // --force command option
       {
+        std::cout << "Overwriting existing output image (-f/--force): "
+                  << absolute_file_path << std::endl;
         ret = this->render_window().save_png_file( absolute_file_path );
       }
       else

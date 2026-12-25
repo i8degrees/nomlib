@@ -28,6 +28,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ******************************************************************************/
 #include "nomlib/tests/UnitTest/UnitTest.hpp"
 
+#include <iostream>
+
 // Private headers (third-party)
 #include "tclap/CmdLine.h"    // TCLAP command line parser
 
@@ -225,6 +227,8 @@ void init_test(int argc, char** argv, const std::vector<TCLAP::Arg*>& add_args)
     if( force_overwrite.getValue() == true )
     {
       NOM_TEST_FLAG( force_overwrite ) = true;
+      std::cout << "Notice: -f/--force enabled; existing output files will be overwritten."
+                << std::endl;
     }
     else
     {

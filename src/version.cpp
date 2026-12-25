@@ -30,7 +30,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Private headers
 #include <ctype.h>
-#include "nomlib/revision.hpp"
 
 namespace nom {
 

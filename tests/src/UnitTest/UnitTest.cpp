@@ -32,9 +32,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <cstring>
 #include <sstream>
 
-// Private headers (third-party)
-#include "tclap/CmdLine.h"    // TCLAP command line parser
-
 // Private headers
 #include "nomlib/version.hpp"       // nom::revision
 #include "nomlib/system/Path.hpp"
@@ -85,7 +82,7 @@ void print_test_version( std::ostream& out )
 
 } // namespace
 
-void print_test_help( std::ostream& out, const TCLAPArgs& add_args )
+void print_test_help( std::ostream& out, const TestArgs& add_args )
 {
   out << "\n"
          "nom::UnitTest / nom::VisualUnitTest options (NOM_TEST_FLAG):\n"
@@ -104,245 +101,125 @@ void print_test_help( std::ostream& out, const TCLAPArgs& add_args )
   if( !add_args.empty() )
   {
     out << "\nTest-specific options:\n";
-    for( auto itr = add_args.begin(); itr != add_args.end(); ++itr )
-    {
-      if( *itr == nullptr )
-      {
-        continue;
-      }
-      const TCLAP::Arg* arg = *itr;
-      out << "  ";
-      if( !arg->getFlag().empty() )
-      {
-        out << "-" << arg->getFlag() << ", ";
-      }
-      else
-      {
-        out << "    ";
-      }
-      out << "--" << arg->getName();
-      if( arg->isValueRequired() )
-      {
-        out << " VALUE";
-      }
-      out << "\n";
-      if( !arg->getDescription().empty() )
-      {
-        out << "                                 " << arg->getDescription() << "\n";
-      }
-    }
+    nom::print_options_help( out, add_args );
   }
 }
 
 InitResult parse_test_command_line( int argc, char** argv,
                                     std::ostream& out,
                                     std::ostream& err,
-                                    const TCLAPArgs& add_args )
+                                    const TestArgs& add_args )
 {
-  if( argc < 0 || ( argc > 0 && argv == nullptr ) )
-  {
-    err << "Invalid command-line arguments.\n";
-    return InitResult::Error;
-  }
+  priv::UnitTestFlags parsed = default_test_flags();
 
-  bool wants_help = false;
-  bool wants_version = false;
+  TestArgs options;
+  options.reserve( 7 + add_args.size() );
 
-  std::vector<std::string> filtered_storage;
-  filtered_storage.reserve( static_cast<std::size_t>( argc > 0 ? argc : 1 ) );
-  if( argc > 0 && argv[0] != nullptr )
-  {
-    filtered_storage.push_back( argv[0] );
-  }
-  else
-  {
-    filtered_storage.push_back( "nom_unit_test" );
-  }
+  options.push_back( CommandLineOption{
+    'i',
+    "interactive",
+    "",
+    "Run test interactively; do not auto-terminate main loop.",
+    [&parsed]( const char*, std::ostream& ) {
+      parsed.interactive = true;
+      return true;
+    }
+  } );
 
-  for( int idx = 1; idx < argc; ++idx )
-  {
-    const char* argument = argv[idx];
-    if( argument == nullptr )
-    {
-      continue;
+  options.push_back( CommandLineOption{
+    'r',
+    "reference",
+    "",
+    "Generate a reference image set.",
+    [&parsed]( const char*, std::ostream& ) {
+      parsed.reference_screenshot = true;
+      return true;
     }
-    if( std::strcmp( argument, "--" ) == 0 )
-    {
-      break;
-    }
+  } );
 
-    if( std::strcmp( argument, "-h" ) == 0 ||
-        std::strcmp( argument, "--help" ) == 0 )
-    {
-      wants_help = true;
-      continue;
+  options.push_back( CommandLineOption{
+    'd',
+    "disable-comparison",
+    "",
+    "Suppress image set comparison and reference generation.",
+    [&parsed]( const char*, std::ostream& ) {
+      parsed.disable_comparison = true;
+      return true;
     }
-    if( std::strcmp( argument, "--version" ) == 0 )
-    {
-      wants_version = true;
-      continue;
-    }
+  } );
 
-    // Ignore engine-level flags already handled by nom::init() so both
-    // parsers compose cleanly on the same argv.
-    if( std::strcmp( argument, "--no-ratelimit" ) == 0 ||
-        std::strncmp( argument, "--priority=", 11 ) == 0 ||
-        std::strncmp( argument, "--ratelimit=", 12 ) == 0 )
-    {
-      continue;
+  options.push_back( CommandLineOption{
+    '\0',
+    "no-html",
+    "",
+    "Suppress HTML test results output.",
+    [&parsed]( const char*, std::ostream& ) {
+      parsed.no_html_output = true;
+      return true;
     }
-    if( std::strcmp( argument, "--priority" ) == 0 ||
-        std::strcmp( argument, "--ratelimit" ) == 0 )
-    {
-      if( idx + 1 < argc && argv[idx + 1] != nullptr &&
-          std::strcmp( argv[idx + 1], "--" ) != 0 )
+  } );
+
+  options.push_back( CommandLineOption{
+    'c',
+    "compare",
+    "DIR",
+    "Select image set directory to compare against (default: Reference; not yet implemented).",
+    [&parsed]( const char* value, std::ostream& err_out ) {
+      parsed.comparison_dir = value;
+      if( parsed.comparison_dir != "Reference" )
       {
-        ++idx;
+        err_out << "--compare is not implemented.\n";
+        return false;
       }
-      continue;
+      return true;
     }
+  } );
 
-    // Accept --option=value syntax for NOM_TEST_FLAG value arguments alongside
-    // TCLAP's space-delimited form.
-    if( std::strncmp( argument, "--compare=", 10 ) == 0 )
-    {
-      filtered_storage.push_back( "--compare" );
-      filtered_storage.push_back( argument + 10 );
-      continue;
+  options.push_back( CommandLineOption{
+    'm',
+    "message",
+    "TEXT",
+    "Add an optional comment to info.json and HTML results.",
+    [&parsed]( const char* value, std::ostream& ) {
+      parsed.test_comment = value;
+      return true;
     }
-    if( std::strncmp( argument, "--message=", 10 ) == 0 )
-    {
-      filtered_storage.push_back( "--message" );
-      filtered_storage.push_back( argument + 10 );
-      continue;
-    }
+  } );
 
-    filtered_storage.push_back( argument );
+  options.push_back( CommandLineOption{
+    'f',
+    "force",
+    "",
+    "Overwrite existing reference image set.",
+    [&parsed]( const char*, std::ostream& ) {
+      parsed.force_overwrite = true;
+      return true;
+    }
+  } );
+
+  for( const auto& extra : add_args )
+  {
+    options.push_back( extra );
   }
 
-  if( wants_help )
+  const InitResult result =
+    nom::parse_command_line_options( argc, argv, options, nullptr, err );
+
+  if( result == InitResult::Help )
   {
     print_test_help( out, add_args );
     return InitResult::Help;
   }
 
-  if( wants_version )
+  if( result == InitResult::Version )
   {
     print_test_version( out );
     return InitResult::Version;
   }
 
-  std::vector<char*> filtered_argv;
-  filtered_argv.reserve( filtered_storage.size() );
-  for( auto& item : filtered_storage )
+  if( result != InitResult::Ready )
   {
-    filtered_argv.push_back( &item[0] );
-  }
-
-  priv::UnitTestFlags parsed = default_test_flags();
-
-  try
-  {
-    // Documentation: http://tclap.sourceforge.net/manual.html
-    TCLAP::CmdLine cmd(
-      "nom::VisualUnitTest framework; a wrapper for Google Test integration",
-      ' ',
-      nom::revision(),
-      false // Help and version are handled directly above
-    );
-    cmd.setExceptionHandling( false );
-
-    TCLAP::SwitchArg interactive(
-      "i",
-      "interactive",
-      "Run test interactively; do not auto-terminate main loop",
-      cmd,
-      parsed.interactive
-    );
-
-    TCLAP::SwitchArg reference_screenshot(
-      "r",
-      "reference",
-      "Generate a reference image set",
-      cmd,
-      parsed.reference_screenshot
-    );
-
-    TCLAP::SwitchArg disable_comparison(
-      "d",
-      "disable-comparison",
-      "Suppress image set comparison",
-      cmd,
-      parsed.disable_comparison
-    );
-
-    TCLAP::SwitchArg no_html_output(
-      "",
-      "no-html",
-      "Suppress HTML test results output",
-      cmd,
-      parsed.no_html_output
-    );
-
-    TCLAP::ValueArg<std::string> comparison_dir(
-      "c",
-      "compare",
-      "Select which image set you wish to compare against this test run",
-      false,
-      parsed.comparison_dir,
-      "Image set to compare against",
-      cmd
-    );
-
-    TCLAP::ValueArg<std::string> test_comment(
-      "m",
-      "message",
-      "Add an optional comment to be associated with the generated image set",
-      false,
-      parsed.test_comment,
-      "message",
-      cmd
-    );
-
-    TCLAP::SwitchArg force_overwrite(
-      "f",
-      "force",
-      "Overwrite existing reference image set",
-      cmd,
-      parsed.force_overwrite
-    );
-
-    // Append additional arguments; conflicts will result in an err being
-    // thrown
-    for( auto itr = add_args.begin(); itr != add_args.end(); ++itr )
-    {
-      NOM_ASSERT( *itr != nullptr );
-      if( *itr != nullptr )
-      {
-        cmd.add( *itr );
-      }
-    }
-
-    cmd.parse( static_cast<int>( filtered_argv.size() ), filtered_argv.data() );
-
-    parsed.interactive = interactive.getValue();
-    parsed.reference_screenshot = reference_screenshot.getValue();
-    parsed.test_comment = test_comment.getValue();
-    parsed.comparison_dir = comparison_dir.getValue();
-    parsed.disable_comparison = disable_comparison.getValue();
-    parsed.no_html_output = no_html_output.getValue();
-    parsed.force_overwrite = force_overwrite.getValue();
-
-    if( parsed.comparison_dir != "Reference" )
-    {
-      err << "--compare is not implemented.\n";
-      return InitResult::Error;
-    }
-  }
-  catch( TCLAP::ArgException& e )
-  {
-    err << e.error() << " for arg " << e.argId() << '\n';
-    return InitResult::Error;
+    return result;
   }
 
   nom::priv::test_flags = parsed;
@@ -365,7 +242,7 @@ InitResult parse_test_command_line( int argc, char** argv,
 InitResult init_test_env( int argc, char** argv,
                           std::ostream& out,
                           std::ostream& err,
-                          const TCLAPArgs& add_args )
+                          const TestArgs& add_args )
 {
   std::ostringstream engine_out;
   const InitResult init_result = nom::init( argc, argv, engine_out, err );
@@ -389,7 +266,7 @@ InitResult init_test_env( int argc, char** argv,
 InitResult init_test( int argc, char** argv,
                       std::ostream& out,
                       std::ostream& err,
-                      const TCLAPArgs& add_args )
+                      const TestArgs& add_args )
 {
   const InitResult parsed =
     parse_test_command_line( argc, argv, out, err, add_args );
@@ -429,7 +306,7 @@ InitResult init_test( int argc, char** argv,
   return InitResult::Ready;
 }
 
-void init_test(int argc, char** argv, const std::vector<TCLAP::Arg*>& add_args)
+void init_test( int argc, char** argv, const TestArgs& add_args )
 {
   if( argc < 0 )
   {

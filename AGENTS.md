@@ -217,7 +217,7 @@ target if the LaTeX output is wanted.
 
 - CMake-managed dependencies are FetchContent'd in `vendor/CMakeLists.txt`:
   - `gtest` — required for unit tests, including `VisualUnitTest`.
-  - `jsoncpp`, `rapidxml`, `tclap` — header-only or near-header-only;
+  - `jsoncpp`, `rapidxml` — header-only or near-header-only;
     used by `nomlib-serializers`, examples, and unit tests.
   - `gamecontroller_db` (SDL_GameControllerDB) — downloaded on every
     configure; `NOM_INSTALL_GCDB` no longer gates the download.

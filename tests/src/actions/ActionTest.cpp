@@ -28,6 +28,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ******************************************************************************/
 #include "nomlib/tests/actions/ActionTest.hpp"
 
+#include <cerrno>
+#include <cmath>
+#include <cstdlib>
+#include <limits>
+
 namespace nom {
 
 // extern initialization
@@ -523,130 +528,145 @@ void ActionTest::append_frame_interval(uint32 fps)
 
 InitResult init_cmd_line_args(int argc, char** argv)
 {
-  // Append additional command line arguments for this test case
-  TCLAPArgs args;
+  float speed_value = NOM_ACTION_TEST_FLAG(speed);
+  std::string timing_mode_value = "linear_ease_in_out";
+  uint32 fps_value = NOM_ACTION_TEST_FLAG(fps);
+  bool vsync_value = NOM_ACTION_TEST_FLAG(enable_vsync);
+  nom::size_type num_objects_value = NOM_ACTION_TEST_FLAG(num_objects);
+  bool action_logging_value = NOM_ACTION_TEST_FLAG(enable_action_logging);
+  bool queue_logging_value = NOM_ACTION_TEST_FLAG(enable_queue_logging);
 
-  TCLAP::ValueArg<float> speed_modifier_arg(
-    // Option short form (not supported)
-    "",
-    // Option long form
+  const std::string timing_mode_desc =
+    "The timing mode used by every test.\n"
+    "Values: linear (default), quad_ease_in, quad_ease_out, quad_ease_in_out,\n"
+    "cubic_ease_in, cubic_ease_out, cubic_ease_in_out, quart_ease_in,\n"
+    "quart_ease_out, quart_ease_in_out, quint_ease_in, quint_ease_out,\n"
+    "quint_ease_in_out, back_ease_in, back_ease_out, back_ease_in_out,\n"
+    "bounce_ease_in, bounce_ease_out, bounce_ease_in_out, circ_ease_in,\n"
+    "circ_ease_out, circ_ease_in_out, elastic_ease_in, elastic_ease_out,\n"
+    "elastic_ease_in_out, expo_ease_in, expo_ease_out, expo_ease_in_out,\n"
+    "sine_ease_in, sine_ease_out, sine_ease_in_out.";
+
+  const std::string vsync_desc =
+    "Try to render during the monitor's VSYNC period (overrides --fps when\n"
+    "supported by display hardware).";
+
+  const std::string num_objects_desc =
+    "The number of objects to spawn (used in ActionTest.RainingRectsStressTest).";
+
+  TestArgs args;
+
+  args.push_back( CommandLineOption{
+    '\0',
     "speed",
-    // Option description
-    "The speed modifier used by each test",
-    // Not required
-    false,
-    // Option default
-    NOM_ACTION_TEST_FLAG(speed),
-    // Option example (part of description)
-    "32-bit floating-point number"
-  );
+    "FLOAT",
+    "The speed modifier used by each test.",
+    [&speed_value]( const char* value, std::ostream& err ) {
+      if( value == nullptr || *value == '\0' ) {
+        err << "Invalid --speed value: expected a floating-point number.\n";
+        return false;
+      }
+      char* end = nullptr;
+      errno = 0;
+      const float parsed = std::strtof( value, &end );
+      if( errno != 0 || end == value || *end != '\0' || !std::isfinite( parsed ) ) {
+        err << "Invalid --speed value: " << value << '\n';
+        return false;
+      }
+      speed_value = parsed;
+      return true;
+    }
+  } );
 
-  std::stringstream timing_mode_arg_desc;
-  timing_mode_arg_desc  << "One of the easing algorithms: linear (default), "
-                        << "quad_ease_in, quad_ease_out, quad_ease_in_out, "
-                        << "cubic_ease_in, cubic_ease_out, cubic_ease_in_out, "
-                        << "quart_ease_in, quart_ease_out, quart_ease_in_out, "
-                        << "quint_ease_in, quint_ease_out, quint_ease_in_out, "
-                        << "back_ease_in, back_ease_out, back_ease_in_out, "
-                        << "bounce_ease_in, bounce_ease_out, bounce_ease_in_out, "
-                        << "circ_ease_in, circ_ease_out, circ_ease_in_out, "
-                        << "elastic_ease_in, elastic_ease_out, elastic_ease_in_out, "
-                        << "expo_ease_in, expo_ease_out, expo_ease_in_out, "
-                        << "sine_ease_in, sine_ease_out, sine_ease_in_out";
-  TCLAP::ValueArg<std::string> timing_mode_arg(
-    // Option short form (not supported)
-    "",
-    // Option long form
+  args.push_back( CommandLineOption{
+    '\0',
     "timing-mode",
-    // Option description
-    "The timing mode used by every test",
-    // Not required
-    false,
-    // Option default
-    "linear_ease_in_out",
-    // Option example (part of description)
-    timing_mode_arg_desc.str().c_str()
-  );
+    "MODE",
+    timing_mode_desc,
+    [&timing_mode_value]( const char* value, std::ostream& ) {
+      timing_mode_value = value;
+      return true;
+    }
+  } );
 
-  TCLAP::ValueArg<uint32> fps_arg(
-    // Option short form (not supported)
-    "",
-    // Option long form
+  args.push_back( CommandLineOption{
+    '\0',
     "fps",
-    // Option description
-    "The frame interval to update by for every test",
-    // Not required
-    false,
-    // Option default
-    NOM_ACTION_TEST_FLAG(fps),
-    // Option example (part of description)
-    "30, 60, 90, 120, ..."
-  );
+    "UINT",
+    "The frame interval to update by for every test (e.g. 30, 60, 90, 120).",
+    [&fps_value]( const char* value, std::ostream& err ) {
+      if( value == nullptr || *value == '\0' || *value == '-' ) {
+        err << "Invalid --fps value: expected an unsigned integer.\n";
+        return false;
+      }
+      char* end = nullptr;
+      errno = 0;
+      const unsigned long parsed = std::strtoul( value, &end, 10 );
+      if( errno != 0 || end == value || *end != '\0' ||
+          parsed > std::numeric_limits<uint32>::max() ) {
+        err << "Invalid --fps value: " << value << '\n';
+        return false;
+      }
+      fps_value = static_cast<uint32>( parsed );
+      return true;
+    }
+  } );
 
-  std::stringstream vsync_arg_desc;
-  vsync_arg_desc  << "Try to always render the action during the monitor's "
-                  << "VSYNC period -- enabling this option will override any "
-                  << "end-user specified FPS value when a sensible value can "
-                  << "be determined from the display hardware.";
-  TCLAP::SwitchArg vsync_arg(
-    // Option short form (not supported)
-    "",
-    // Option long form
+  args.push_back( CommandLineOption{
+    '\0',
     "enable-vsync",
-    // Option description
-    vsync_arg_desc.str().c_str(),
-    // Option default
-    NOM_ACTION_TEST_FLAG(enable_vsync)
-  );
-
-  std::stringstream num_objects_arg_desc;
-  num_objects_arg_desc  << "The number of objects to spawn; this value is "
-                        << "currently only used in "
-                        << "ActionTest.RainingRectsStressTest";
-  TCLAP::ValueArg<nom::size_type> num_objects_arg(
-    // Option short form (not supported)
     "",
-    // Option long form
+    vsync_desc,
+    [&vsync_value]( const char*, std::ostream& ) {
+      vsync_value = true;
+      return true;
+    }
+  } );
+
+  args.push_back( CommandLineOption{
+    '\0',
     "num-objects",
-    // Option description
-    num_objects_arg_desc.str().c_str(),
-    // Not required
-    false,
-    // Option default
-    NOM_ACTION_TEST_FLAG(num_objects),
-    // Option example (part of description)
-    "100"
-  );
+    "COUNT",
+    num_objects_desc,
+    [&num_objects_value]( const char* value, std::ostream& err ) {
+      if( value == nullptr || *value == '\0' || *value == '-' ) {
+        err << "Invalid --num-objects value: expected an unsigned integer.\n";
+        return false;
+      }
+      char* end = nullptr;
+      errno = 0;
+      const unsigned long long parsed = std::strtoull( value, &end, 10 );
+      if( errno != 0 || end == value || *end != '\0' ||
+          parsed > std::numeric_limits<nom::size_type>::max() ) {
+        err << "Invalid --num-objects value: " << value << '\n';
+        return false;
+      }
+      num_objects_value = static_cast<nom::size_type>( parsed );
+      return true;
+    }
+  } );
 
-  TCLAP::SwitchArg action_logging_arg(
-    // Option short form (not supported)
-    "",
-    // Option long form
+  args.push_back( CommandLineOption{
+    '\0',
     "enable-action-logging",
-    // Option description
-    "Enable debug logging of actions",
-    // Option default
-    NOM_ACTION_TEST_FLAG(enable_action_logging)
-  );
-
-  TCLAP::SwitchArg queue_logging_arg(
-    // Option short form (not supported)
     "",
-    // Option long form
-    "enable-queue-logging",
-    // Option description
-    "Enable debug logging of the engine queues",
-    // Option default
-    NOM_ACTION_TEST_FLAG(enable_queue_logging)
-  );
+    "Enable debug logging of actions.",
+    [&action_logging_value]( const char*, std::ostream& ) {
+      action_logging_value = true;
+      return true;
+    }
+  } );
 
-  args.push_back(&speed_modifier_arg);
-  args.push_back(&timing_mode_arg);
-  args.push_back(&fps_arg);
-  args.push_back(&vsync_arg);
-  args.push_back(&num_objects_arg);
-  args.push_back(&action_logging_arg);
-  args.push_back(&queue_logging_arg);
+  args.push_back( CommandLineOption{
+    '\0',
+    "enable-queue-logging",
+    "",
+    "Enable debug logging of the engine queues.",
+    [&queue_logging_value]( const char*, std::ostream& ) {
+      queue_logging_value = true;
+      return true;
+    }
+  } );
 
   // nom::UnitTest framework integration (and nom::init)
   const InitResult test_result =
@@ -655,26 +675,19 @@ InitResult init_cmd_line_args(int argc, char** argv)
     return test_result;
   }
 
-  if( speed_modifier_arg.getValue() != NOM_ACTION_TEST_FLAG(speed) ) {
-    NOM_ACTION_TEST_FLAG(speed) = speed_modifier_arg.getValue();
-  }
+  NOM_ACTION_TEST_FLAG(speed) = speed_value;
 
   // nom::Linear is the default timing mode when none is given
   nom::IActionObject::timing_curve_func mode =
-    nom::make_timing_curve_from_string( timing_mode_arg.getValue() );
+    nom::make_timing_curve_from_string( timing_mode_value );
 
   NOM_ACTION_TEST_FLAG(timing_curve) = mode;
-  NOM_ACTION_TEST_FLAG(timing_mode_str) = timing_mode_arg.getValue();
-
-  uint32 fps = fps_arg.getValue();
-  if( fps != NOM_ACTION_TEST_FLAG(fps) ) {
-    NOM_ACTION_TEST_FLAG(fps) = fps;
-  }
-
-  NOM_ACTION_TEST_FLAG(enable_vsync) = vsync_arg.getValue();
-  NOM_ACTION_TEST_FLAG(num_objects) = num_objects_arg.getValue();
-  NOM_ACTION_TEST_FLAG(enable_action_logging) = action_logging_arg.getValue();
-  NOM_ACTION_TEST_FLAG(enable_queue_logging) = queue_logging_arg.getValue();
+  NOM_ACTION_TEST_FLAG(timing_mode_str) = timing_mode_value;
+  NOM_ACTION_TEST_FLAG(fps) = fps_value;
+  NOM_ACTION_TEST_FLAG(enable_vsync) = vsync_value;
+  NOM_ACTION_TEST_FLAG(num_objects) = num_objects_value;
+  NOM_ACTION_TEST_FLAG(enable_action_logging) = action_logging_value;
+  NOM_ACTION_TEST_FLAG(enable_queue_logging) = queue_logging_value;
 
   return InitResult::Ready;
 }

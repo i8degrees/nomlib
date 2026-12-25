@@ -32,9 +32,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <string>
 #include <vector>
 
-// Private headers (third-party)
-#include "tclap/CmdLine.h"
-
 // nom::VisualUnitTest framework
 #include "nomlib/tests/VisualUnitTest.hpp"
 

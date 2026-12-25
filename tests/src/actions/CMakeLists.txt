@@ -24,8 +24,6 @@ if( NOM_BUILD_ACTION_TESTS )
     PRIVATE
       ${GTEST_INCLUDE_DIR}
       ${SDL2_INCLUDE_DIR}
-      # TCLAP v1.2.1-release-final headers only distribution
-      ${TCLAP_INCLUDE_DIR}
   )
 
   target_link_libraries(ActionTest

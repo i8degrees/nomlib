@@ -36,19 +36,16 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "gtest/gtest.h"      // Google Test framework
 
 #include "nomlib/config.hpp"
+#include "nomlib/system/CommandLine.hpp"
 #include "nomlib/system/init.hpp"
 
 /// \brief Set or get a global state control flag.
 #define NOM_TEST_FLAG(var) nom::priv::test_flags.var
 
-// Forward declarations
-namespace TCLAP {
-  class Arg;
-} // namespace TCLAP
-
-typedef std::vector<TCLAP::Arg*> TCLAPArgs;
-
 namespace nom {
+
+/// \brief Additional test-specific command-line option descriptors.
+using TestArgs = std::vector<CommandLineOption>;
 
 namespace priv {
 
@@ -120,19 +117,19 @@ extern std::string test_output_directory;
 /// \brief Write help text for all NOM_TEST_FLAG parameters (and any extra
 /// test-specific arguments) to \p out.
 void print_test_help( std::ostream& out,
-                      const TCLAPArgs& add_args = TCLAPArgs() );
+                      const TestArgs& add_args = TestArgs() );
 
 /// \brief Parse nom::UnitTest command-line options without creating output
 /// directories.
 ///
 /// Handles `-h`/`--help`, `--version`, and all NOM_TEST_FLAG parameters (plus
-/// any extra TCLAP arguments in \p add_args). Engine-level flags handled by
+/// any extra option descriptors in \p add_args). Engine-level flags handled by
 /// nom::init (`--priority`, `--ratelimit`, `--no-ratelimit`) are ignored so
 /// both parsers can run on the same argv.
 InitResult parse_test_command_line( int argc, char** argv,
                                     std::ostream& out,
                                     std::ostream& err,
-                                    const TCLAPArgs& add_args = TCLAPArgs() );
+                                    const TestArgs& add_args = TestArgs() );
 
 /// \brief Initialize nomlib and nom::UnitTest in the standard order.
 ///
@@ -143,7 +140,7 @@ InitResult parse_test_command_line( int argc, char** argv,
 InitResult init_test_env( int argc, char** argv,
                           std::ostream& out,
                           std::ostream& err,
-                          const TCLAPArgs& add_args = TCLAPArgs() );
+                          const TestArgs& add_args = TestArgs() );
 
 /// \brief Initialize nomlib's unit testing framework and report command-line
 /// status.
@@ -153,13 +150,12 @@ InitResult init_test_env( int argc, char** argv,
 InitResult init_test( int argc, char** argv,
                       std::ostream& out,
                       std::ostream& err,
-                      const TCLAPArgs& add_args = TCLAPArgs() );
+                      const TestArgs& add_args = TestArgs() );
 
 /// \brief Initialize nomlib's unit testing framework.
 ///
-/// \param add_args A std::vector containing pointers to the additional
-/// arguments for TCLAP to parse. The ownership of the pointers is transferred
-/// to TCLAP.
+/// \param add_args Additional command-line option descriptors for test-specific
+/// parameters.
 ///
 /// \remarks This method parses the command line for state control options
 /// supported by the framework.
@@ -168,15 +164,8 @@ InitResult init_test( int argc, char** argv,
 /// and before the use of any other feature of the nom::UnitTest framework,
 /// generally within the main execution function.
 ///
-/// \note An err is thrown by TCLAP if an attempt to overwrite any existing
-/// arguments, such as those defined by nom::init_test. The responsibility to
-/// ensure that there are no conflicts is your burden. It is strongly
-/// recommended to **not** use short forms of the arguments in order to
-/// decrease the potential of collision.
-///
 /// \see nom::UnitTest, nom::UnitTestFlags, nom::VisualUnitTest
-/// \see http://tclap.sourceforge.net/html/classTCLAP_1_1Arg.html
-void init_test(int argc, char** argv, const TCLAPArgs& add_args = TCLAPArgs() );
+void init_test( int argc, char** argv, const TestArgs& add_args = TestArgs() );
 
 /// \brief Base class interface for unit testing within Google Test
 class UnitTest: public ::testing::Test

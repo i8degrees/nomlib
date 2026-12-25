@@ -27,11 +27,13 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
 
-#include <iostream>
+#include <cerrno>
 #include <cstdlib>
+#include <iostream>
+#include <limits>
+#include <sstream>
 #include <string>
-
-#include "tclap/CmdLine.h"
+#include <vector>
 
 #include <nomlib/math.hpp>
 #include <nomlib/graphics.hpp>
@@ -332,118 +334,143 @@ filesystem::path resolve_font_path( const std::string& filename )
   return filesystem::current_path() / p;
 }
 
+void print_font_usage( std::ostream& out,
+                       const std::vector<CommandLineOption>& options )
+{
+  out << "Usage: nom_font [options] <font>.[png|fnt|ttf] [pt size]\n"
+         "Options:\n";
+  nom::print_options_help( out, options );
+}
+
 // ./renderfont --text 'Hello, World!' ~/Projects/nomlib.git/Resources/tests/graphics/BitmapFontTest/VIII.png 72
 // ./renderfont --text 'Hello, World!' ~/Projects/nomlib.git/Resources/tests/graphics/TrueTypeFontTest/OpenSans-Regular.ttf 72
 // ./renderfont --text 'Hello, World!' ~/Projects/nomlib.git/Resources/tests/graphics/BMFontTest/gameover.fnt 72
 // ./renderfont --text 'WAV' --no-kerning ~/Library/Fonts/OpenSans-Regular.ttf 72
 nom::int32 main ( nom::int32 argc, char* argv[] )
 {
-  using namespace TCLAP;
-
   AppFlags opts;
 
   if( argc < 0 ) {
     return NOM_EXIT_FAILURE;
   }
 
-  try
-  {
-    CmdLine cmd( APP_NAME, ' ', nom::NOM_VERSION.version_string() );
-
-    std::string kerning_desc = "Enable use of font kerning; defaults to TRUE";
-    // std::string hinting_desc = "Enable use of font hinting; defaults to FALSE";
-    std::string hinting_desc = "FIXME: Enable use of font hinting; defaults to FALSE";
-
-    SwitchArg bold_arg( "b", "bold", "Render bold text", cmd, 0);
-    SwitchArg italics_arg( "i", "italics", "Render italicized text", cmd, 0);
-    SwitchArg underline_arg( "u", "underline", "Render underlined text", cmd, 0);
-    SwitchArg strikethrough_arg(  "s", "strikethrough", "Render strikethrough text",
-                                  cmd, 0);
-
-    SwitchArg use_kerning("", "no-kerning", kerning_desc, cmd, true);
-    SwitchArg use_hinting("", "hinting", hinting_desc, cmd, opts.use_hinting);
-
-    // std::string type_arg_desc =
-      // "Override the file extension with explicit font type";
-
-    // ValueArg<std::string> type_arg( "", "type", type_arg_desc, false, opts.type,
-                                    // "bitmap|truetype|bm", cmd );
-
-    ValueArg<std::string> text_arg( "", "text", "Text string to render", false,
-                                    opts.text, "Rendered string", cmd );
-
-    // NOTE: These must always be added to the command parser last
-    UnlabeledMultiArg<std::string> font_args( "font",
-                                              "The font file path to use", true,
-                                              "<font>.[png|fnt|ttf] [pt size]",
-                                              cmd, false );
-
-    cmd.parse(argc, argv);
-
-    if( bold_arg.getValue() == true ) {
-      opts.style |= nom::Text::Style::Bold; // 0x2
+  std::vector<CommandLineOption> options;
+  options.push_back( CommandLineOption{
+    'b',
+    "bold",
+    "",
+    "Render bold text.",
+    [&opts]( const char*, std::ostream& ) {
+      opts.style |= nom::Text::Style::Bold;
+      return true;
     }
-
-    if( italics_arg.getValue() == true ) {
-      opts.style |= nom::Text::Style::Italic; // 0x4
+  } );
+  options.push_back( CommandLineOption{
+    'i',
+    "italics",
+    "",
+    "Render italicized text.",
+    [&opts]( const char*, std::ostream& ) {
+      opts.style |= nom::Text::Style::Italic;
+      return true;
     }
-
-    if( underline_arg.getValue() == true ) {
-      opts.style |= nom::Text::Style::Underline;  // 0x8
+  } );
+  options.push_back( CommandLineOption{
+    'u',
+    "underline",
+    "",
+    "Render underlined text.",
+    [&opts]( const char*, std::ostream& ) {
+      opts.style |= nom::Text::Style::Underline;
+      return true;
     }
-
-    if( strikethrough_arg.getValue() == true ) {
-      opts.style |= nom::Text::Style::Strikethrough; // 0x16
+  } );
+  options.push_back( CommandLineOption{
+    's',
+    "strikethrough",
+    "",
+    "Render strikethrough text.",
+    [&opts]( const char*, std::ostream& ) {
+      opts.style |= nom::Text::Style::Strikethrough;
+      return true;
     }
-
-    opts.use_kerning = use_kerning.getValue();
-    opts.use_hinting = use_hinting.getValue();
-
-    // Use explicitly defined font type instead of file name extension
-    // if( type_arg.getValue() != "" ) {
-    //   std::string type_val = type_arg.getValue();
-
-    //   if( type_val == "bitmap" || type_val == "BITMAP" ) {
-    //     opts.font_type = nom::IFont::FontType::BitmapFont; // 1
-
-    //   } else if( type_val == "truetype" || type_val == "TRUETYPE" ) {
-    //     opts.font_type = nom::IFont::FontType::TrueTypeFont; // 2
-
-    //   } else if( type_val == "bm" || type_val == "BM" ) {
-    //     opts.font_type = nom::IFont::FontType::BMFont; // 3
-    //   }
-
-    //   // Leave font_type as-is (default value)
-    // }
-
-    if( text_arg.getValue() != "" ) {
-      opts.text = text_arg.getValue();
+  } );
+  options.push_back( CommandLineOption{
+    '\0',
+    "no-kerning",
+    "",
+    "Disable font kerning (enabled by default).",
+    [&opts]( const char*, std::ostream& ) {
+      opts.use_kerning = false;
+      return true;
     }
-
-    StringList args = font_args.getValue();
-
-    int pt_size_arg = 0;
-    nom::size_type next_to_last = args.size() - 1;
-    for( auto i = 0; i != args.size(); ++i ) {
-
-      if( i == 0 ) {
-        opts.filename = args[i];
-      } else if( i == next_to_last ) {
-        pt_size_arg = std::atoi( args[i].c_str() );
-
-        if( pt_size_arg != 0 ) {
-          opts.pt_size = pt_size_arg;
-        }
+  } );
+  options.push_back( CommandLineOption{
+    '\0',
+    "hinting",
+    "",
+    "FIXME: Enable use of font hinting (disabled by default).",
+    [&opts]( const char*, std::ostream& ) {
+      opts.use_hinting = true;
+      return true;
+    }
+  } );
+  options.push_back( CommandLineOption{
+    '\0',
+    "text",
+    "TEXT",
+    "Text string to render.",
+    [&opts]( const char* value, std::ostream& ) {
+      if( value != nullptr && *value != '\0' ) {
+        opts.text = value;
       }
+      return true;
     }
+  } );
 
+  StringList positionals;
+  const InitResult cli_result =
+    nom::parse_command_line_options( argc, argv, options, &positionals, std::cerr );
+
+  if( cli_result == InitResult::Help ) {
+    print_font_usage( std::cout, options );
+    std::ostringstream engine_out;
+    nom::parse_command_line( argc, argv, engine_out, std::cerr );
+    if( !engine_out.str().empty() ) {
+      std::cout << '\n' << engine_out.str();
+    }
+    return NOM_EXIT_SUCCESS;
   }
-  catch( TCLAP::ArgException &e )
-  {
-    NOM_LOG_ERR(  NOM_LOG_CATEGORY_APPLICATION,
-                  e.error(), "for arg", e.argId() );
 
-    exit(NOM_EXIT_FAILURE);
+  if( cli_result == InitResult::Version ) {
+    nom::parse_command_line( argc, argv, std::cout, std::cerr );
+    return NOM_EXIT_SUCCESS;
+  }
+
+  if( cli_result != InitResult::Ready ) {
+    print_font_usage( std::cerr, options );
+    return NOM_EXIT_FAILURE;
+  }
+
+  if( positionals.empty() ) {
+    std::cerr << "Required argument missing: <font>.[png|fnt|ttf]\n";
+    print_font_usage( std::cerr, options );
+    return NOM_EXIT_FAILURE;
+  }
+
+  opts.filename = positionals[0];
+  if( positionals.size() >= 2 ) {
+    const std::string& size_str = positionals.back();
+    char* end = nullptr;
+    errno = 0;
+    const long pt_size_arg = std::strtol( size_str.c_str(), &end, 10 );
+    if( errno != 0 || end == size_str.c_str() || *end != '\0' ||
+        pt_size_arg <= 0 || pt_size_arg > std::numeric_limits<int>::max() ) {
+      std::cerr << "Invalid font point size: " << size_str << '\n';
+      print_font_usage( std::cerr, options );
+      return NOM_EXIT_FAILURE;
+    }
+    opts.pt_size = static_cast<int>( pt_size_arg );
   }
 
   // Resolve relative paths before nom::init changes the working directory.

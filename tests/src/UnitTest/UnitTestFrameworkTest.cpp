@@ -270,6 +270,45 @@ TEST_F( UnitTestFrameworkTest, InitTestEnvOrdersTestHelpBeforeEngineHelp )
   EXPECT_LT( test_help_pos, engine_help_pos );
 }
 
+TEST_F( UnitTestFrameworkTest, CustomTestArgsParseAndAppearInHelp )
+{
+  std::string custom_mode;
+  TestArgs extra;
+  extra.push_back( CommandLineOption{
+    '\0',
+    "custom-mode",
+    "MODE",
+    "Select custom test mode.",
+    [&custom_mode]( const char* value, std::ostream& ) {
+      custom_mode = value;
+      return true;
+    }
+  } );
+
+  {
+    std::vector<std::string> storage{ "unit-test", "--help" };
+    std::vector<char*> argv{ &storage[0][0], &storage[1][0] };
+    std::ostringstream out;
+    std::ostringstream err;
+    EXPECT_EQ( InitResult::Help,
+               nom::parse_test_command_line( 2, argv.data(), out, err, extra ) );
+    EXPECT_NE( std::string::npos, out.str().find( "--custom-mode MODE" ) );
+    EXPECT_NE( std::string::npos, out.str().find( "Select custom test mode." ) );
+  }
+
+  {
+    std::vector<std::string> storage{ "unit-test", "-r", "--custom-mode=fast" };
+    std::vector<char*> argv{ &storage[0][0], &storage[1][0], &storage[2][0] };
+    std::ostringstream out;
+    std::ostringstream err;
+    EXPECT_EQ( InitResult::Ready,
+               nom::parse_test_command_line( 3, argv.data(), out, err, extra ) );
+    EXPECT_TRUE( err.str().empty() );
+    EXPECT_TRUE( NOM_TEST_FLAG(reference_screenshot) );
+    EXPECT_EQ( "fast", custom_mode );
+  }
+}
+
 } // namespace nom
 
 int main( int argc, char** argv )

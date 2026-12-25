@@ -95,8 +95,6 @@ if(NOM_BUILD_UNIT_TEST_UNIT)
     PRIVATE
     ${SDL2_INCLUDE_DIR}
     ${GTEST_INCLUDE_DIR}
-    # TCLAP v1.2.1-release-final headers only distribution
-    ${TCLAP_INCLUDE_DIR}
   )
 
   target_compile_features(nomlib-unit-test
@@ -197,8 +195,6 @@ if(NOM_BUILD_VISUAL_UNIT_TEST_UNIT)
     PRIVATE
     ${SDL2_INCLUDE_DIR}
     ${GTEST_INCLUDE_DIR}
-    # TCLAP v1.2.1-release-final headers only distribution
-    ${TCLAP_INCLUDE_DIR}
   )
 
   set_target_properties(nomlib-visual-unit-test

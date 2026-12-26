@@ -30,6 +30,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define NOMLIB_SDL2_TRUETYPE_FONT_HEADERS
 
 #include <iostream>
+#include <map>
 #include <string>
 #include <memory>
 
@@ -238,6 +239,8 @@ class NOM_EXPORT TrueTypeFont: public IFont
 
     const GlyphPage& pages ( void ) const;
 
+    TTF_Font* font_for_size( uint32 character_size ) const;
+
     sint sheet_width ( void ) const;
     sint sheet_height ( void ) const;
 
@@ -265,6 +268,11 @@ class NOM_EXPORT TrueTypeFont: public IFont
 
     /// Font file data, used by SDL_ttf extension
     std::shared_ptr<TTF_Font> font_;
+
+    /// Cached SDL_ttf font handles keyed by point size so multiple nom::Text
+    /// instances sharing one nom::Font do not clobber each other's metrics or
+    /// kerning.
+    std::map<uint32, std::shared_ptr<TTF_Font>> fonts_;
 
     /// Table mapping a character size to its page -- a texture atlas combined
     /// with corresponding glyphs data.

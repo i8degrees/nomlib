@@ -33,6 +33,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "export.hpp"
 #include "nomlib/config.hpp"
+#include "nomlib/graphics/fonts/FontMetrics.hpp"
 #include "nomlib/graphics/fonts/Glyph.hpp"
 #include "nomlib/graphics/fonts/FontRow.hpp"
 
@@ -66,6 +67,9 @@ struct NOM_EXPORT FontPage
 
   /// Positioning of all the existing rows
   PageRow rows;
+
+  /// Per-point-size font metrics (line spacing, height, ascent, descent)
+  FontMetrics metrics;
 };
 
 /// Table mapping glyph data with its corresponding texture

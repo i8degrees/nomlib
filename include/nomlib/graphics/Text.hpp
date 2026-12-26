@@ -31,6 +31,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <iostream>
 #include <string>
+#include <vector>
 
 #include "export.hpp"
 #include "nomlib/config.hpp"
@@ -166,6 +167,38 @@ class NOM_EXPORT Text: public Transformable
     /// Get text character size (in pixels?)
     uint text_size ( void ) const;
 
+    /// \brief Query whether printf(1)-style escape sequences (such as "\\n",
+    /// "\\r\\n", "\\t", "\\v", "\\NNN", "\\xHH", "\\uHHHH", "\\UHHHHHHHH", and
+    /// "\\\\") are interpreted when measuring and rendering text.
+    ///
+    /// \returns Boolean TRUE when escape sequences are interpreted, and FALSE
+    /// when backslashes are rendered literally (the default).
+    bool interpret_escapes() const;
+
+    /// \brief Translate printf(1)-style escape sequences in a text string into
+    /// their corresponding bytes or UTF-8 encoded Unicode characters.
+    ///
+    /// \remarks Supported sequences (per POSIX / GNU printf(1)):
+    ///   - '\"', '\\', '\a', '\b', '\c' (stop output), '\e', '\f', '\n', '\r',
+    ///     '\t', '\v'
+    ///   - '\NNN' (1-3 octal digits, byte value)
+    ///   - '\xHH' (1-2 hexadecimal digits, byte value)
+    ///   - '\uHHHH' (4 hexadecimal digits, ISO/IEC 10646 Unicode -> UTF-8)
+    ///   - '\UHHHHHHHH' (8 hexadecimal digits, ISO/IEC 10646 Unicode -> UTF-8)
+    /// Unrecognized, incomplete, or out-of-range sequences and a trailing
+    /// backslash are preserved verbatim.
+    static std::string unescape(const std::string& text);
+
+    /// \brief Format a string in a shell-reusable form matching printf(1) %q,
+    /// escaping non-printable characters with POSIX $'...' syntax.
+    static std::string shell_quote(const std::string& text);
+
+    /// \brief Format a printf(1)-style format string with string arguments,
+    /// interpreting backslash escapes in \p fmt along with '%%', '%s', '%b',
+    /// and '%q' conversion specifiers.
+    static std::string format(const std::string& fmt,
+                              const std::vector<std::string>& args);
+
     /// \brief Set the font to use in rendering text.
     ///
     /// \remarks You must ensure that you are passing a valid nom::Font object
@@ -206,6 +239,16 @@ class NOM_EXPORT Text: public Transformable
     /// when supported by the underlying font type.
     void set_text_kerning(bool state);
 
+    /// \brief Enable or disable interpretation of printf(1)-style escape
+    /// sequences ("\\n", "\\r\\n", "\\r", "\\t", "\\v", "\\NNN", "\\xHH",
+    /// "\\uHHHH", "\\UHHHHHHHH", "\\\\") during text layout and rendering.
+    ///
+    /// \remarks Disabled (false) by default for backward compatibility with
+    /// strings containing literal backslashes. Actual control characters
+    /// ('\n', "\r\n", '\r', '\v', '\f', '\t') are always handled regardless of
+    /// this setting.
+    void set_interpret_escapes(bool state);
+
     /// Render text to a target
     ///
     /// \todo Test horizontal tabbing '\t'
@@ -231,9 +274,6 @@ class NOM_EXPORT Text: public Transformable
 
     bool update_cache();
 
-    int
-    multiline_width(const std::string& text_buffer, nom::size_type pos) const;
-
     Font font_;
 
     /// \brief A texture atlas created from the nom::Font instance that is
@@ -254,6 +294,9 @@ class NOM_EXPORT Text: public Transformable
 
     /// Current text effect set
     uint32 style_;
+
+    /// Whether C-style backslash escape sequences are interpreted
+    bool interpret_escapes_;
 
     /// \see nom::Text::update
     bool dirty_;

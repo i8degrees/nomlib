@@ -2,6 +2,26 @@
 
 ## Unreleased ##
 
+* Replaced all direct SDL2 usage in `examples/nom_paint/paint.cpp` with
+  `nom::` APIs and added missing engine wrappers and fixes:
+  - Added `nom::Key` and `nom::KeyMod` key/modifier definitions to
+    `nomlib/system/Event.hpp` (compile-time verified against SDL2) and
+    `nom::start_text_input()`, `nom::stop_text_input()`, and
+    `nom::is_text_input_active()` to `nomlib/system/EventHandler.hpp`.
+  - Added `nom::WindowFlags` (`WINDOW_RESIZABLE`, `WINDOW_HIDDEN`, etc.) to
+    `nomlib/graphics/RenderWindow.hpp`, `Renderer::read_pixels(Image&)` to
+    `nom::Renderer`, and `Image::blit(Image&)` to `nom::Image`.
+  - Fixed a heap memory leak (`new SDL_Rect`) in `Renderer::set_clip_bounds()`
+    and a null-dereference / double-free bug in `Image::set_colorkey()`.
+  - Migrated `examples/nom_paint/paint.cpp` off `#include <SDL.h>` to
+    `nom::PIXEL_FORMAT_ARGB8888`, `nom::WINDOW_RESIZABLE`, `nom::Key`,
+    `nom::KeyMod`, `nom::start_text_input()` / `stop_text_input()`,
+    `nom::sleep()`, `Image::blit()`, `Texture::Access::RenderTarget`, and
+    `Renderer::read_pixels()`.
+  - Added unit tests in `RenderWindowTest` (`RendererReadPixelsIntoImage`,
+    `ImageBlit`, `SetClipBounds`, `TextInputHelpers`) and `TextTest`
+    (`TextShellQuoteTest.ExclamationMarkQuoting`).
+
 * Fixed `nom::TrueTypeFont` shared-font point-size clobbering and added
   UTF-8 / `printf(1)`-style escape support to `nom::Text`:
   - Stored per-point-size `FontMetrics` in `nom::FontPage` and cached

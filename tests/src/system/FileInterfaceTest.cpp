@@ -274,6 +274,46 @@ TEST_F( FileInterfaceTest, UserDocumentsPathRespectsEnvironmentAndHomeFallback )
   ::unsetenv( "HOME" );
   EXPECT_TRUE( fp.user_documents_path().empty() );
 }
+
+TEST_F( FileInterfaceTest, UnixPlatformPathsRespectEnvironmentAndFallbacks )
+{
+  struct SavedEnvironment
+  {
+    std::string name;
+    bool present;
+    std::string value;
+    explicit SavedEnvironment( const char* key ) :
+      name( key ), present( std::getenv( key ) != nullptr ),
+      value( present ? std::getenv( key ) : "" ) {}
+    ~SavedEnvironment()
+    {
+      if( present ) { ::setenv( name.c_str(), value.c_str(), 1 ); }
+      else { ::unsetenv( name.c_str() ); }
+    }
+  } saved_home( "HOME" ),
+    saved_state( "XDG_STATE_HOME" ),
+    saved_runtime( "XDG_RUNTIME_DIR" ),
+    saved_tmpdir( "TMPDIR" );
+
+  ::setenv( "HOME", "/example/home", 1 );
+  ::setenv( "TMPDIR", "/example/tmp", 1 );
+  ::setenv( "XDG_STATE_HOME", "/example/state", 1 );
+  ::setenv( "XDG_RUNTIME_DIR", "/example/runtime", 1 );
+
+  EXPECT_EQ( "/example/home", fp.user_home_path() );
+  EXPECT_EQ( "/example/state", fp.user_app_support_path() );
+  EXPECT_EQ( "/example/runtime", fp.system_path() );
+
+  ::unsetenv( "XDG_STATE_HOME" );
+  EXPECT_EQ( "/example/home/.config", fp.user_app_support_path() );
+
+  ::unsetenv( "HOME" );
+  EXPECT_EQ( "/example/tmp", fp.user_home_path() );
+  EXPECT_TRUE( fp.user_app_support_path().empty() );
+
+  ::unsetenv( "XDG_RUNTIME_DIR" );
+  EXPECT_EQ( p.native(), fp.system_path() );
+}
 #endif
 
 TEST_F( FileInterfaceTest, CreateRemoveDirectory )

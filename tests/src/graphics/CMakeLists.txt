@@ -1,6 +1,7 @@
 # nomlib-graphics module tests
 
 set( NOM_BUILD_RENDERWINDOW_TESTS ON )
+set( NOM_BUILD_TEXT_TESTS ON )
 set( NOM_BUILD_GRADIENT_TESTS ON )
 set( NOM_BUILD_BITMAP_FONT_TEST ON )
 set( NOM_BUILD_TRUETYPE_FONT_TEST ON )
@@ -46,6 +47,44 @@ if( NOM_BUILD_RENDERWINDOW_TESTS )
     $<TARGET_FILE_DIR:RenderWindowTest>
   )
 endif( NOM_BUILD_RENDERWINDOW_TESTS )
+
+if( NOM_BUILD_TEXT_TESTS )
+
+  add_executable(TextTest
+    TextTest.cpp
+  )
+
+  add_dependencies(TextTest gtest)
+
+  target_include_directories(TextTest
+    PUBLIC
+      ${PROJECT_SOURCE_DIR}/include
+      ${PROJECT_SOURCE_DIR}/tests/include
+    PRIVATE
+      ${GTEST_INCLUDE_DIR}
+      ${SDL2_INCLUDE_DIR}
+  )
+
+  target_link_libraries(TextTest
+    PUBLIC
+      nomlib-core
+      nomlib-graphics
+    PRIVATE
+      Threads::Threads
+      ${GTEST_LIBRARY}
+      $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
+  )
+
+  GTEST_ADD_TESTS ( ${TESTS_INSTALL_DIR}/TextTest
+                    "" # args
+                    "TextTest.cpp" )
+
+  add_custom_command(TARGET TextTest POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    "${PROJECT_SOURCE_DIR}/Resources/tests/graphics/TrueTypeFontTest/OpenSans-Regular.ttf"
+    $<TARGET_FILE_DIR:TextTest>
+  )
+endif( NOM_BUILD_TEXT_TESTS )
 
 if( NOM_BUILD_GRADIENT_TESTS )
 

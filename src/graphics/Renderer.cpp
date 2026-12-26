@@ -29,6 +29,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "nomlib/graphics/Renderer.hpp"
 
 // Forward declarations
+#include "nomlib/graphics/Image.hpp"
 #include "nomlib/graphics/Texture.hpp"
 
 // Private headers
@@ -39,12 +40,12 @@ namespace nom {
 Renderer::Renderer ( void ) :
   renderer_{ std::unique_ptr<SDL_Renderer, void(*)(SDL_Renderer*)> ( nullptr, priv::FreeRenderTarget ) }
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_GRAPHICS, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Renderer::~Renderer ( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_GRAPHICS, NOM_LOG_PRIORITY_DEBUG);
 
   // Thanks for all the fish!
 }
@@ -53,7 +54,7 @@ bool
 Renderer::create( SDL_WINDOW::RawPtr window, int rendering_driver,
                   uint32 renderer_flags )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_GRAPHICS, NOM_LOG_PRIORITY_DEBUG);
 
   auto render_driver =
     SDL_CreateRenderer(window, rendering_driver, renderer_flags);
@@ -113,7 +114,7 @@ SDL_BlendMode Renderer::blend_mode ( void ) const
 
   if ( SDL_GetRenderDrawBlendMode ( this->renderer(), &blend ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return blend;
   }
 
@@ -126,7 +127,7 @@ Size2i Renderer::output_size( void ) const
 
   if( SDL_GetRendererOutputSize ( this->renderer(), &size.w, &size.h ) != 0 )
   {
-    NOM_LOG_ERR( NOM, SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return Size2i::null;
   }
 
@@ -154,7 +155,7 @@ const RendererInfo Renderer::caps ( SDL_Renderer* target )
 
   if ( SDL_GetRendererInfo ( target, &info ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return renderer_info;
   }
 
@@ -218,7 +219,7 @@ bool Renderer::clear ( void ) const
 {
   if ( SDL_RenderClear ( this->renderer() ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return false;
   }
 
@@ -244,7 +245,7 @@ bool Renderer::set_logical_size( int width, int height )
 {
   if( SDL_RenderSetLogicalSize ( this->renderer(), width, height ) != 0 )
   {
-    NOM_LOG_ERR( NOM, SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return false;
   }
 
@@ -260,7 +261,7 @@ bool Renderer::set_scale( const Point2f& scale_factor )
 {
   if( SDL_RenderSetScale( this->renderer(), scale_factor.x, scale_factor.y ) != 0 )
   {
-    NOM_LOG_ERR( NOM, SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return false;
   }
 
@@ -274,7 +275,7 @@ bool Renderer::set_viewport ( const IntRect& bounds )
   {
     if ( SDL_RenderSetViewport ( this->renderer(), nullptr ) != 0 )
     {
-      NOM_LOG_ERR ( NOM, SDL_GetError() );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
       return false;
     }
 
@@ -285,7 +286,7 @@ bool Renderer::set_viewport ( const IntRect& bounds )
   SDL_Rect clip = SDL_RECT(bounds);
   if ( SDL_RenderSetViewport ( this->renderer(), &clip ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return false;
   }
 
@@ -296,7 +297,7 @@ bool Renderer::set_color ( const Color4i& color )
 {
   if ( SDL_SetRenderDrawColor ( this->renderer(), color.r, color.g, color.b, color.a ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return false;
   }
   return true;
@@ -306,7 +307,7 @@ bool Renderer::set_blend_mode ( const SDL_BlendMode mode )
 {
   if ( SDL_SetRenderDrawBlendMode ( this->renderer(), mode ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     return false;
   }
   return true;
@@ -314,12 +315,12 @@ NOM_LOG_ERR ( NOM, SDL_GetError() );
 
 bool Renderer::set_clip_bounds(const IntRect& bounds)
 {
-  SDL_Rect* clip = nullptr;
+  SDL_Rect clip_rect;
+  const SDL_Rect* clip = nullptr;
 
   if( bounds != IntRect::null ) {
-    clip = new SDL_Rect( SDL_RECT(bounds) );
-  } else {
-    // Disable clipping bounds
+    clip_rect = SDL_RECT(bounds);
+    clip = &clip_rect;
   }
 
   if( SDL_RenderSetClipRect(this->renderer(), clip) != 0 ) {
@@ -333,39 +334,33 @@ bool Renderer::set_clip_bounds(const IntRect& bounds)
 
 void* Renderer::pixels() const
 {
+  return this->pixels(nullptr);
+}
+
+void* Renderer::pixels(Size2i* out_size) const
+{
   SDL_Rect clip;
   void* pixels = nullptr;
 
-  // In order to accurately capture our window, with respect to aspect ratio,
-  // such as the case of us using device independent scaling [1], we must
-  // calculate the true bounding dimensions of our rendering target.
-  //
-  // We did not need to do this previously [2], due to the fact that we were
-  // only setting the device independent resolution *after* toggling the full
-  // screen state to true.
-  //
-  // I *think* that the changes are more accurate because of the greater
-  // resolutions screen captured from [3], *with* regard to the aspect ratio.
-  // Since the screen capture dumps are intended primarily for debugging
-  // purposes, the more gory details we can glean, generally the better.
-  //
-  // Note that what we see is still after the "device independent resolution" is
-  // taken into consideration.
-  //
-  // 1. nom::Renderer::set_logical_size
-  // 2. Before changes made in git commit SHA:
-  //    155628b8dcc47187bf6f03aa760e5aede728ac09
-  // 3. nom::RenderWindow::save_screenshot
+  // Query output_size() once so allocation, SDL_RenderReadPixels, and the
+  // caller's surface dimensions stay consistent even if the window is resized
+  // asynchronously by a window manager.
+  Size2i size = this->output_size();
+  if( size.w <= 0 || size.h <= 0 ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, "Could not obtain valid output size for screen dump.");
+    return nullptr;
+  }
+
   clip.x = 0;
   clip.y = 0;
-  clip.w = this->output_size().w;
-  clip.h = this->output_size().h;
+  clip.w = size.w;
+  clip.h = size.h;
 
-  pixels = static_cast<uint32*> ( malloc( clip.w * clip.h * 4 ) );
+  pixels = static_cast<uint32*> ( malloc( static_cast<std::size_t>(clip.w) * static_cast<std::size_t>(clip.h) * 4 ) );
 
   if( pixels == nullptr ) {
     // Out of memory???
-    NOM_LOG_ERR( NOM, "Could not allocate pixel buffer for screen dump." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, "Could not allocate pixel buffer for screen dump." );
     return nullptr;
   }
 
@@ -384,12 +379,52 @@ void* Renderer::pixels() const
                               // Pitch of our pixels pointer
                               clip.w * 4 ) != 0 )
   {
-    NOM_LOG_ERR( NOM, SDL_GetError() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
     std::free(pixels);
     return nullptr;
   }
 
+  if( out_size != nullptr ) {
+    *out_size = size;
+  }
+
   return pixels;
+}
+
+bool Renderer::read_pixels(Image& destination, const IntRect& bounds) const
+{
+  if( !this->renderer_valid() || !destination.valid() ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS,
+                "Could not read pixels: invalid renderer or destination image.");
+    return false;
+  }
+
+  SDL_Rect clip_rect;
+  const SDL_Rect* clip = nullptr;
+  if( bounds != IntRect::null ) {
+    clip_rect = SDL_RECT(bounds);
+    clip = &clip_rect;
+  }
+
+  if( !destination.lock() ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS,
+                "Could not lock destination image for pixel readback.");
+    return false;
+  }
+
+  const int rc = SDL_RenderReadPixels(this->renderer(),
+                                      clip,
+                                      destination.pixel_format()->format,
+                                      destination.pixels(),
+                                      destination.pitch());
+  destination.unlock();
+
+  if( rc != 0 ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError());
+    return false;
+  }
+
+  return true;
 }
 
 } // namespace nom

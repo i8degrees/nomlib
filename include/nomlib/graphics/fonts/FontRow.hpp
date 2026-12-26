@@ -45,13 +45,13 @@ struct NOM_EXPORT FontRow
     top ( 0 ),
     height ( 0 )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// Destructor
   ~FontRow ( void )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   FontRow ( uint top, uint height ) :
@@ -59,7 +59,7 @@ struct NOM_EXPORT FontRow
     top ( top ),
     height ( height )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// Current width of the row

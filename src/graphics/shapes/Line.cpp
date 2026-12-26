@@ -32,17 +32,17 @@ namespace nom {
 
 Line::Line ( void )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Line::~Line ( void )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Line::Line ( const IntRect& bounds, const Color4i& outline )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
   this->set_position ( Point2i( bounds.x, bounds.y ) );
   this->set_size ( Size2i( bounds.w, bounds.h ) );
   this->set_outline_color ( outline );
@@ -67,13 +67,13 @@ void Line::draw ( RenderTarget& target ) const
 {
   if ( SDL_SetRenderDrawColor ( target.renderer(), this->outline_color().r, this->outline_color().g, this->outline_color().b, this->outline_color().a ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return;
   }
 
   if ( SDL_RenderDrawLine ( target.renderer(), this->position().x, this->position().y, this->size().w, this->size().h ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return;
   }
 }

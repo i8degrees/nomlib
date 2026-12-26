@@ -31,12 +31,15 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Public header file
 
+#include "nomlib/core/platforms.hpp"
 #include "nomlib/core/unique_ptr.hpp"
 #include "nomlib/core/strings.hpp"
 #include "nomlib/core/clock.hpp"
 #include "nomlib/core/ObjectTypeInfo.hpp"
 #include "nomlib/core/IObject.hpp"
+#include "nomlib/core/LogTypes.hpp"
 #include "nomlib/core/SDL2Logger.hpp"
+#include "nomlib/core/ConsoleLogger.hpp"
 #include "nomlib/core/ConsoleOutput.hpp"
 #include <nomlib/core/err.hpp>
 

@@ -52,13 +52,13 @@ struct ImageDiffResult
     psnr{ 0 },
     ssim{ 0 }
   {
-    // NOM_LOG_TRACE( NOM );
+    // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// \brief Destructor.
   ~ImageDiffResult( void )
   {
-    // NOM_LOG_TRACE( NOM );
+    // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// \brief The test result.

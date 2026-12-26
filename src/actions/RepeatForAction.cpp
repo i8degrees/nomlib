@@ -45,7 +45,7 @@ RepeatForAction::RepeatForAction( const std::shared_ptr<IActionObject>& action,
                                   nom::size_type num_repeats ) :
   num_repeats_(num_repeats)
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 
   this->action_ = action;
@@ -54,7 +54,7 @@ RepeatForAction::RepeatForAction( const std::shared_ptr<IActionObject>& action,
 
 RepeatForAction::~RepeatForAction()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 

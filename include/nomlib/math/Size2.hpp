@@ -61,13 +61,13 @@ struct NOM_EXPORT Size2
     w ( -1 ),
     h ( -1 )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// Destructor
   ~Size2 ( void )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// Constructor variant for initializing width & height at construction
@@ -75,7 +75,7 @@ struct NOM_EXPORT Size2
     w ( w ),
     h ( h )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// \brief Copy constructor

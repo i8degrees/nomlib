@@ -1,5 +1,527 @@
 # Change Log #
 
+## v0.15.1 (2026-12-25) ##
+
+* Merged `feature/StateMachine-v2` into `dev` for the `0.15.1` release.
+
+* Cleaned up `.github/commit.md` formatting (heading casing, fenced template
+  with `<type>[optional scope]:` prefix, and standard `-` list spacing).
+
+* Replaced all direct SDL2 usage in `examples/nom_paint/paint.cpp` with
+  `nom::` APIs and added missing engine wrappers and fixes:
+  - Added `nom::Key` and `nom::KeyMod` key/modifier definitions to
+    `nomlib/system/Event.hpp` (compile-time verified against SDL2) and
+    `nom::start_text_input()`, `nom::stop_text_input()`, and
+    `nom::is_text_input_active()` to `nomlib/system/EventHandler.hpp`.
+  - Added `nom::WindowFlags` (`WINDOW_RESIZABLE`, `WINDOW_HIDDEN`, etc.) to
+    `nomlib/graphics/RenderWindow.hpp`, `Renderer::read_pixels(Image&)` to
+    `nom::Renderer`, and `Image::blit(Image&)` to `nom::Image`.
+  - Fixed a heap memory leak (`new SDL_Rect`) in `Renderer::set_clip_bounds()`
+    and a null-dereference / double-free bug in `Image::set_colorkey()`.
+  - Migrated `examples/nom_paint/paint.cpp` off `#include <SDL.h>` to
+    `nom::PIXEL_FORMAT_ARGB8888`, `nom::WINDOW_RESIZABLE`, `nom::Key`,
+    `nom::KeyMod`, `nom::start_text_input()` / `stop_text_input()`,
+    `nom::sleep()`, `Image::blit()`, `Texture::Access::RenderTarget`, and
+    `Renderer::read_pixels()`.
+  - Added unit tests in `RenderWindowTest` (`RendererReadPixelsIntoImage`,
+    `ImageBlit`, `SetClipBounds`, `TextInputHelpers`) and `TextTest`
+    (`TextShellQuoteTest.ExclamationMarkQuoting`).
+
+* Fixed `nom::TrueTypeFont` shared-font point-size clobbering and added
+  UTF-8 / `printf(1)`-style escape support to `nom::Text`:
+  - Stored per-point-size `FontMetrics` in `nom::FontPage` and cached
+    `std::shared_ptr<TTF_Font>` handles per size in `nom::TrueTypeFont`, so
+    `newline(character_size)`, `kerning(..., character_size)`, and on-demand
+    Unicode glyph rasterization no longer get overwritten when multiple
+    `nom::Text` instances share one `nom::Font` at different sizes.
+  - Updated `TrueTypeFont::glyph_rect()` to treat `Texture::maximum_size() <= 0`
+    (e.g. SDL2's software renderer) as uncapped up to 16384px, and fixed
+    `Text::update()` to check actual `glyphs_texture_` width/height instead
+    of the last-glyph `size()` to avoid recreating the atlas texture on
+    every update.
+  - Added opt-in `printf(1)` escape interpretation
+    (`Text::set_interpret_escapes()`, `Text::unescape()`,
+    `Text::shell_quote()`, `Text::format()`) and on-demand UTF-8 / Unicode
+    glyph rasterization (`\uHHHH`, `\UHHHHHHHH`), with unit test coverage
+    in `TextTest` (including `SharedFontIndependentPointSizes`).
+
+* Updated `nom_paint` and `nom_font` text handling:
+  - Raised `MAX_TOOL_SIZE` in `examples/nom_paint/paint.cpp` from `40` to
+    `96`, mapped text point size directly (`8..96pt`), added live
+    `Ctrl+-`/`Ctrl+=` text resizing and `Shift+Enter` newlines while typing,
+    enabled escape interpretation, cached HUD `Text` instances, and hardened
+    the brush, rectangle outline, and circle outline tools/previews for
+    sizes up to `96`.
+  - Enabled escape interpretation and added `-q`/`--shell-quote` (`%q`) to
+    `examples/nom_font/renderfont.cpp`.
+
+## v0.15.0 (2026-12-25) ##
+
+* Added GIMP palette (`.gpl`) importing and JSON exporting to
+  `nom::ColorDatabase`:
+  - Implemented `load_gpl()` (filename and `std::istream` overloads) with
+    `GIMP Palette` header validation, `Name:` and `Columns:` metadata,
+    comment/whitespace/CRLF handling, unnamed `#rrggbb` fallback, and
+    duplicate-key disambiguation while preserving existing entries on failure.
+  - Added insertion-order preservation (`entries()`), `clear()`, `size()`,
+    `empty()`, `colors()`, `name()`, `columns()`, and `color_to_hex()`.
+  - Implemented `export_json()` (`std::string`, `std::ostream`, and filename
+    overloads) emitting `{"color": "#rrggbb", ...}` with RFC 8259 string
+    escaping, plus unit test coverage in `ColorDatabaseTest`.
+
+* Overhauled the `nom_paint` example (`examples/nom_paint`):
+  - Added `--palette=<file.gpl>` CLI loading and JSON palette export via
+    `--export-palette=<file.json>` or the `E` hotkey (`palette.json`), with
+    dynamic swatch grid layout, color-name tooltips, and active color display.
+  - Fixed undo/redo deep-copy snapshots and history count tracking, live
+    pencil/eraser texture updates, canvas alignment and pixel format
+    consistency, `nom::Line`/`nom::Rectangle` drawing helpers, hollow thick
+    circle outlines, flood-fill visited/gradient region tracking, text tool
+    input isolation and offscreen render-target stamping onto the canvas,
+    non-overlapping status panel layout, 256 unique default swatches, resize
+    logical scaling, window close handling, and frame pacing.
+  - Cleaned up `examples/nom_paint/CMakeLists.txt` (fixed `CURR_YEAR`,
+    version string, duplicate `POST_BUILD`, `set_rpath()`, and
+    `copy_framework_dep()`).
+
+* Replaced the third-party TCLAP dependency with a shared internal C++14
+  command-line parser in `nomlib-system` (`CommandLineOption`,
+  `parse_command_line_options()`, `print_options_help()`,
+  `skip_init_option()`):
+  - Migrated `nom::UnitTest` / `nom::VisualUnitTest` (`TestArgs`),
+    `ActionTest`, and `examples/nom_font` (`renderfont.cpp`) off TCLAP,
+    preserving pre-init relative font path resolution, strict numeric
+    validation, and combined `--help`/`--version` output.
+  - Added parser unit tests to `InitTest` and `TestArgs` coverage to
+    `UnitTestFrameworkTest`.
+  - Removed TCLAP from `vendor/CMakeLists.txt`, all target CMake files,
+    `README.md`, `LICENSES.md`, `third-party/README.md`, and `AGENTS.md`.
+
+* Implemented `--help`/`-h`/`--version` and `InitResult`-based CLI parsing
+  for all `NOM_TEST_FLAG` parameters in `nom::UnitTest` /
+  `nom::VisualUnitTest` (modeled after `src/system/init.cpp`):
+  - Added `print_test_help()`, `parse_test_command_line()`, `InitResult`-
+    returning `init_test()`, and `init_test_env()` (preserving the legacy
+    `void init_test()` wrapper), listing every `NOM_TEST_FLAG` option plus
+    any test-specific `TCLAPArgs` (such as `ActionTest`'s flags).
+  - Placed the `NOM_TEST_FLAG` help section directly below Google Test's
+    usage output and above `nom::init()`'s `Usage: nomlib` output.
+  - Added `--compare=DIR` / `--message=TEXT` support and ignored engine
+    flags (`--priority`, `--ratelimit`, `--no-ratelimit`) in the test parser
+    so engine and test flags compose cleanly.
+  - Updated `main()` across all unit and visual test executables to use
+    `nom::init_test_env()` and exit `0` on `--help`/`--version`, with unit
+    test coverage in `UnitTestFrameworkTest`.
+
+* Hardened visual unit test screenshot capture, image diffing, and overwrite
+  logging:
+  - `VisualUnitTest::on_run()` now renders frames into a fixed-size off-screen
+    `SDL_TEXTUREACCESS_TARGET` texture matching `this->resolution()` (when
+    supported) before capturing screenshots and blits the result to the
+    window, preventing tiling window managers from resizing captured PNGs.
+  - Added `Renderer::pixels(Size2i* out_size)` and updated
+    `RenderWindow::save_png_file()` / `save_screenshot()` to capture the
+    pixel buffer and output dimensions atomically in one `output_size()`
+    query.
+  - `ImageDiff::comparison_algorithm()` now logs mismatched or invalid image
+    dimensions and fails the test cleanly (`results.passed = false`) instead
+    of aborting on `NOM_ASSERT`, with regression coverage in `ImageDiffTest`.
+  - Switched `-f`/`--force` overwrite notices in `UnitTest.cpp` and
+    `VisualUnitTest.cpp` from `std::cout` to
+    `NOM_LOG_INFO(NOM_LOG_CATEGORY_TEST, ...)`, ensuring INFO priority and
+    disabling console rate-limiting so every overwrite notice is printed.
+
+* Added `platform_stamp` metadata rows (`OS Name`, `OS Version`,
+  `Architecture`, `Hostname`) below `Comment` in `HTMLTestResultWriter` info
+  tables whenever a loaded `ImageTestSet` includes a non-empty stamp (omitting
+  them for legacy `info.json` files), with unit test coverage in
+  `ImageTestSetTest`.
+
+* Fixed a static initialization order fiasco where `NOM_VERSION` evaluated to
+  `0.0.0` during static construction (such as `VisualUnitTest::visual_test_`,
+  causing `0.0.0-<sha>` in `info.json` and HTML reports): made `VersionInfo`
+  constructors `constexpr` with a defaulted destructor so `NOM_VERSION` is
+  constant-initialized, and backed `nom::revision()` with `constexpr`
+  `priv::short_git_revision`.
+
+* Added console notices when `-f`/`--force` is used in visual unit tests:
+  `nom::init_test()` prints a startup notice that existing output files will
+  be overwritten, and `VisualUnitTest::on_frame_end()` prints each existing
+  output image path as it is overwritten.
+
+* Fixed `VisualUnitTest::~VisualUnitTest()` aborting on the `info.json`
+  assertion when re-running visual unit tests with `-r` against an already
+  populated `Reference/` directory without `-f`/`--force`. It now logs an
+  error instructing the user to pass `-f`/`--force` and reserves the
+  assertion for genuinely orphaned `info.json` files or unexpected `info.json`
+  files in comparison runs.
+
+* Added a `platform_stamp` object (`os_name`, `os_version`, `architecture`,
+  `hostname`) to `ImageTestSet` so every saved `info.json` (including `-r`
+  reference image sets) records host platform metadata via
+  `nom::get_system_info()`, with backward-compatible loading for legacy
+  `info.json` files and unit test coverage in `ImageTestSetTest`.
+
+* Moved `include/nomlib/platforms.hpp` to `include/nomlib/core/platforms.hpp`
+  and `src/platforms.cpp` to `src/core/platforms.cpp`, and implemented
+  `nom::SystemInfo` / `nom::get_system_info()` backed by split platform
+  translation units (`src/core/platforms/{windows,darwin,unix}/sys_info.cpp`).
+  Updated `nom_devinfo` to print the new OS name, OS version, architecture,
+  and hostname fields under system RAM, and added `PlatformsTest`.
+
+* Finished removing the legacy `revision.hpp` / `revision.cpp` setup: deleted
+  `include/nomlib/revision.hpp`, removed its redundant `#include` from
+  `src/version.cpp` (`GIT_REVISION` is generated directly in
+  `include/nomlib/version.hpp`), updated the stale comment in
+  `src/CMakeLists.txt`, and cleaned up remaining entries in `.gitignore`,
+  `nomlib.sublime-project`, and `AGENTS.md`.
+
+* Added positional file-path CLI support to `nom_astream`
+  (`nom_astream [options] [path/file.ogg]`) and `nom_aplay`
+  (`nom_aplay [options] [path/file.wav]`), displaying the active filename in
+  the window title, validating file existence/format, and printing usage and
+  controls on `--help` while preserving the default bundled demo tracks when
+  no path is given. Gave `nom_aplay` full interactive control parity with
+  `nom_astream` (`k` pause/resume, `m` mute, `UP`/`DOWN` volume, `LEFT`/`j`
+  and `RIGHT`/`l` seek, `Shift+N`/`Shift+P` jump with EOF replay), skipped
+  caching failed opens in `SoundManager::add_sound()`, and preserved
+  pre-attach seek offsets in `ALSoundSource::attach_source()`.
+
+* Added master mute (`mute()`, `unmute()`, `muted()`) and playback state /
+  pause controls (`SoundSourceState`, `playback_state()`,
+  `set_playback_state()`, `pause()`, `paused()`) to `nomlib-audio`, wired into
+  `nom_astream` (`m` mute, `k` pause/resume, `Shift+N`/`Shift+P` jump to
+  start/end, `j`/`l` seek, with EOF replay). Also hardened `nomlib-audio` by
+  initializing `SoundFileReader::fp_` and `OggSound::sfp_`, removing
+  `OggSound::stream__()`, fixing non-streaming `AL_SEC_OFFSET` and duplicate
+  `alSourcePlay()`, fixing `ALAudioRenderer` source-priority slicing,
+  `alGenSources` error checking, and the `AL_FORMAT_MONO16` typo, reducing
+  sample buffer over-allocation in `Sound`/`StreamSound`, freeing sounds in
+  `SoundManager::remove_sound()`, and adding mute and pause/resume tests to
+  `Audio2Test`.
+
+* Hardened the logging subsystem across `ConsoleLogger`, `SDL2Logger`,
+  `ConsoleOutput`, `NOM_LOG_*` macros, and CLI initialization:
+  - `--priority DEBUG` and `--priority VERBOSE` now automatically disable
+    console rate limiting unless `--ratelimit` is explicitly given, so debug
+    and verbose logs are no longer silently dropped. Added `--no-ratelimit` to
+    disable rate limiting for any priority level.
+  - Messages at `ERROR` and `CRITICAL` priority now write to `std::cerr`
+    instead of `std::cout` in both `ConsoleLogger` and `SDL2Logger`.
+  - Made category priorities atomic and serialized console output writes
+    across threads; guarded `SDL2Logger::initialize()` with `std::call_once`.
+  - Added bounds checks on priority prefix lookups, null-string guards,
+    positive window validation in `LogRateLimiter`, and removed the duplicate
+    newline in `SDL2Logger`.
+  - Short-circuited `NOM_LOG_MESSAGE` on priority before evaluating arguments
+    and wrapped logging macros in `do { ... } while (0)`.
+  - Fixed `ConsoleOutput` default construction, stream-matched ANSI/console
+    color output and TTY detection on Unix and Windows, and skipped backend
+    allocation when color is disabled.
+
+* Added source-aware seeking (`playback_position()` and `seek()` on
+  `ISoundSource`/`ALSoundSource`, `playback_position()` and `seek_sound()` on
+  `IAudioDevice`/`ALAudioRenderer`) that flushes queued OpenAL stream buffers,
+  refills from the new offset, and keeps `stream_pos_`/`time_left_` in sync.
+  Updated `nom_astream` to filter `KEY_PRESS` events, use true frame-delta
+  audio updates, refresh on window expose/resize, print clamped master volume,
+  and bind `UP`/`k`, `DOWN`/`j`, `LEFT`/`a`, and `RIGHT`/`d`. Added seek
+  regression coverage to `Audio2Test`.
+
+* Added virtual `position()` and `seek()` methods to `nom::audio::Sound`,
+  implemented for `OggSound` and `StreamSound`. Updated `nom_astream` with
+  playback seek controls (`LEFT`/`a` rewinds 4 seconds, `RIGHT`/`s` seeks
+  forward 4 seconds) and `j`/`k` volume shortcuts.
+
+* Fixed OpenAL teardown errors on `Sound` destruction at exit in `nom_aplay`,
+  `nom_astream`, and `Audio2Test`. `nom::audio::shutdown_audio()` now releases
+  audio sources first, frees cached `Sound` buffers while the OpenAL context
+  is still active, and destroys the context and device last. Also fixed
+  `ALAudioRenderer::release()` / `ALAudioContext::release()` idempotency,
+  removed the null-context `AL_CLEAR_ERR()` before `alcCloseDevice()`, fixed
+  mismatched `delete` vs `delete[]` for `Sound::samples_`, and added
+  `AudioDeviceLocator::initialized()` plus shutdown regression tests.
+
+* Add getter to master gain level on audio device so we can implement basic
+volume control actions in the `nom_astream` example. The `UP` and `DOWN` arrow
+keys will let you adjust the gain level by its normal, `0.0f` to `1.0f`.
+
+* Fix resource path use in `JsonConfigFileTest` by updating its file API use
+to nom::filesystem era. This test can now be ran to completion. This grants
+me being able to remove copy of resources to the test dir on every cmake 
+build.
+
+* `nom_aplay` and `nom_astream` open windows titled with their example names.
+  Close the window or press Ctrl+C in the terminal to end playback.
+
+* Added `--ratelimit SECONDS` and `--ratelimit=SECONDS` to configure the
+  shared console-log rolling window from 1 to 999 seconds. The default is 60
+  seconds; the existing message cap is unchanged. Invalid values are rejected
+  before initialization.
+
+* Fixed JSON serialization of top-level object members, including scalar and
+  null values.
+
+* Added `SerializerOptions::HumanInline` for readable JSON with source-order
+  object members, inline openings, and no whitespace-only lines.
+
+* Moved `nom_cursors` cursor and mouse state diagnostics to INFO level.
+
+* Fixed visual-test output directory initialization on Unix. The Documents
+  path now honors `XDG_DOCUMENTS_DIR` and falls back to `$HOME/Documents`;
+  missing output directories are created by the test framework.
+
+* Fixed a shutdown crash with verbose logging, including in
+  `nom_state_transition`. Console rate limiting remains available to traces
+  emitted by global destructors.
+
+* Limited console logging, including traces through WARN, to three messages
+  per rolling minute across categories and console backends. ERROR and
+  CRITICAL bypass the cap. Configure it with `ConsoleLogger::set_rate_limit`
+  or `SDL2Logger::set_rate_limit`; zero disables limiting.
+
+* Updated `nom_state_transition` to render its fade overlay with nomlib's
+  `Rectangle` and `Color4i` APIs and handle controls through nomlib events.
+  Removed the direct SDL header and API calls. The example measures elapsed
+  frame time, presents after drawing, dispatches events once, and reports
+  application initialization failures. Space and Return retain their green
+  and magenta screen transitions.
+
+* Added a board image resource and two fade-transition destinations to
+  `nom_state_transition`. The `return` and `space` keys select black and white 
+  screens; resource lookup is relative to the executable.
+
+* Restored the existing numeric logging category IDs and appended the new
+  categories after the legacy custom-category value. State-machine traces now
+  use the dedicated state-tracing category for independent filtering.
+
+* Added a status-returning engine initialization interface for help, version,
+  and errors. Command-line parsing completes before directory changes or
+  third-party initialization, and help/version requests return control to the
+  application. Application-specific arguments remain available to their own
+  parsers.
+
+* Refactored `nom::StateMachine` onto an explicit stack model. Stack
+  operations are now queued and applied when the pending changes are flushed,
+  so a state may request a transition from within its own event or update
+  handler without destroying itself while its handler is still running. Added
+  `nom::StateMachine::push`, `replace`, `pop`, `clear` and `replace_underlying`,
+  plus the `push<T>(args...)` and `replace_underlying<T>(args...)` factory
+  templates. Events are dispatched from the top-most state downwards and stop
+  at the first state that consumes the event; updates are dispatched from the
+  top-most state downwards and stop at the first state that returns `FALSE`;
+  every state of the stack is drawn from the bottom-most state upwards, so the
+  top-most state covers the states beneath it.
+
+  Removed the deferred-state API (`nom::StateMachine::set_deferred_state`,
+  `nom::StateMachine::next_state_id`), the `nom::IState::Flags::OpaqueUpdate`
+  and `nom::IState::Flags::OpaqueRender` flags and their `BackUpdate` and
+  `BackRender` aliases, and the `nom::IState::Type` slot types.
+  `nom::IState::on_update` now returns `BOOL`.
+
+  Added the `nom_state_transition` example, which demonstrates a fade
+  transition overlay that replaces the screens beneath itself at the midpoint
+  of the animation.
+
+* Added `nom::ConsoleLogger`, an SDL-independent category and priority based
+  console logger that derives from `nom::ConsoleOutput` and mirrors SDL2's
+  logging API. Categories and priorities now live in the SDL-free
+  `LogTypes.hpp`, with values matching SDL2's enums and compile-time parity
+  checks in `SDL2Logger.hpp`. `ConsoleLogger` owns its own category priority
+  table, so nomlib's custom categories are not limited by SDL's fixed-size
+  table. `NOM_LOG_*` macros now use `ConsoleLogger` by default; define
+  `NOM_USE_SDL2_LOGGER` to keep using `SDL2Logger`. Added
+  `ConsoleLoggerTest` with six tests covering default priorities, per-category
+  and global priority changes, reset, prefix output, filtering and `uint8_t`
+  handling. `nom::init` now accepts `--priority LEVEL` or `--priority=LEVEL`
+  to set every category's logging priority.
+
+* Replaced the compile-time `DEBUG` and `VERBOSE` guards in `src/audio` and
+  their direct `std::cout` / `std::cerr` debug output with `NOM_LOG_DEBUG` and
+  `NOM_LOG_VERBOSE` calls under `NOM_LOG_CATEGORY_AUDIO`. Removed the
+  corresponding `target_compile_definitions` from `src/audio/CMakeLists.txt`;
+  filtering is now controlled at runtime through the logger's category
+  priorities. `Sound::filename_` is no longer conditional on `DEBUG`.
+
+* Unified function tracing under `NOM_LOG_TRACE(category, priority)`, replacing
+  `NOM_LOG_TRACE_PRIO` and converting all one-argument call sites to pass
+  `NOM_LOG_PRIORITY_DEBUG` explicitly. Audio tracing uses
+  `NOM_LOG_CATEGORY_AUDIO`, so it follows the audio category's runtime
+  filtering.
+
+* Disabled internal logging in `examples/nom_astream` by setting all logger
+  category priorities to `NOM_LOG_PRIORITY_CRITICAL`.
+
+* Migrated example and test call sites from `SDL2Logger::set_logging_priority`
+  to `ConsoleLogger::set_priority` so runtime filtering applies to the default
+  backend. `SDL2LoggerTest` remains unchanged and continues to exercise the
+  SDL2 path.
+
+* Added repository-root `.clang-format` and `.clang-tidy` specifications
+  derived from `.github/cpp_style_guide.md`, and un-ignored both files in
+  `.gitignore`. The formatter encodes the 78-column limit, two-space indent,
+  brace and parenthesis spacing, left-bound pointer alignment and access
+  modifier indentation. The tidy config enables the guide's mechanical checks
+  and treats warnings as errors. Neither is run by CI; apply them to new code
+  and to files you already touch.
+
+* Lowered the documented line length limit from 80 to 78 characters.
+
+* Documented the project's commit conventions and versioning policy in
+  `AGENTS.md`: the 50/72 rule for commit messages, the commit template, the
+  conventional commit types and how to mark breaking changes, and the
+  Semantic Versioning specification along with the rule that MAJOR, MINOR, and
+  PATCH increments follow incompatible API changes, new backward compatible
+  functionality, and backward compatible bug fixes respectively.
+
+* Documented in `AGENTS.md` how to set up a Python virtual environment for
+  the `nom_gamecontroller_ev` example: the harness at
+  `scripts/virtual_gamepad.py` needs the `evdev` package (the PyPI
+  distribution name; the upstream project is `python-evdev`) and nothing else
+  outside the standard library. The instructions note that the environment
+  must be active when CMake configures, because the check that registers the
+  `GameControllerVirtualInput` test runs at configure time.
+
+* Corrected the project instructions in `AGENTS.md`: the public API
+  documentation section now shows the `docs` target build step, and notes that
+  Doxygen creates `build/<preset>/docs/html` itself while LaTeX output is
+  disabled; the C++17 convention now records that the library targets are
+  built as C++14 unless `-DNOM_USE_CXX17=ON` is given.
+
+* Added `.venv/` and `venv/` to `.gitignore`.
+
+* Fixed `examples/nom_devinfo/device_info.cpp`. The SDL2 version string was
+  assembled with the comma operator and an omitted `+`, which assigned an `int`
+  to `std::string` and broke the build. The OpenGL version was printed as a
+  single character read through `*glGetString()` without a null check; it is
+  now reported as the full string. The platform report labeled the CPU cache
+  line size as an L1 size and SDL's MiB system-RAM value as bytes. The example
+  also includes the standard library headers it uses (`<iostream>`, `<string>`,
+  `<cstdlib>`) instead of relying on transitive includes, and no longer has an
+  unused `SDL_revision.h` include or an empty `#else` branch.
+
+* Corrected the project instructions in `AGENTS.md`: `export.hpp` is generated
+  into `build/<preset>/src/core/export.hpp` and installed to
+  `<prefix>/include/nomlib/export.hpp`, so it no longer appears in the list of
+  hand-editable source files; `src/revision.cpp` was added to that list.
+
+* Renamed the `nom::StateMachine` PDA transition methods: `pop_to_parent()` is
+  now `pop()`, `push_child()` is now `push()`, `replace_state()` is now
+  `replace()`, and the private `can_push_child()` helper is now `can_push()`.
+  The behavior of each method is unchanged. The
+  `nom::TransitionAction::PopToParent` enumeration member is unchanged, as it
+  names a distinct action from `TransitionAction::Pop` (which pops a single
+  state). Updated the call sites in
+  `examples/nom_gamecontroller_ev/gamecontroller_events.cpp` and
+  `tests/src/system/StateMachineTest.cpp`.
+
+* Fixed `cmake --install` failing due to a missing `licenses` directory by
+  installing `LICENSES.md` from the project root instead.
+
+* Fixed the installed header layout for `nomlib-audio`. The `FILE_SET HEADERS`
+  `BASE_DIRS` entries for the OpenAL and OggSound headers now use
+  `${HDR_BASE}` instead of `${HDR_BASE}/audio`, so the headers install under
+  the correct `nomlib/` prefix. `include/nomlib/system/filesystem.hpp` now
+  includes the generated `export.hpp` as `"export.hpp"`, matching every other
+  public header.
+
+* Corrected the example- and test-related instructions in `AGENTS.md`: the
+  CTest `GameControllerVirtualInput` registration requires `BUILD_EXAMPLES=ON`
+  and `BUILD_TESTS=ON` on Linux with `python-evdev` and `/dev/uinput` access;
+  new tests should target the bundled Google Test v1.11.0 rather than v10.x;
+  and the `nom_jsonpp` example's input files are scoped to the build tree's
+  `bin` directory (e.g. `build/<preset>/bin/*.json`) so the third-party
+  fixtures fetched into `_deps` are not part of the check.
+
+* Documented in `AGENTS.md` that the dependencies declared in
+  `vendor/CMakeLists.txt` are fetched with CMake's FetchContent, including the
+  `gamecontroller_db` (SDL_GameControllerDB) download that happens on every
+  configure — `NOM_INSTALL_GCDB` no longer gates it.
+
+* Pointed the `VCPKG_ROOT` environment variable at the `vendor/vcpkg` git
+  submodule in `CMakePresets.json`.
+
+* Fixed `nom::StateMachine` stack-predecessor semantics and state id queries.
+  The predecessor update/render flags are now named `OpaqueUpdate` and
+  `OpaqueRender` and still target the immediate predecessor state
+  (`states_[size() - 2]`). The old `BackUpdate` and `BackRender` names remain
+  as deprecated aliases for source compatibility. Added
+  `StateMachine::empty()` and made `current_state_id()` return `0` on an empty
+  stack instead of asserting. `next_state_id()` now reports the deferred
+  transition target while one is queued.
+
+* Extended `tests/src/system/StateMachineTest.cpp` with regression tests for
+  the predecessor update/render behavior, empty-stack id accessors, and
+  `next_state_id()` deferred transitions. Replaced the wall-clock sleeps in
+  `SixConcurrentStates` with deterministic `update(1.0f)` calls.
+
+* Added event-driven pushdown-automaton support to `nom::StateMachine`.
+  Introduced `StateSymbol`, `EventSymbol`, `TransitionAction`, `Transition`,
+  `StateDescriptor`, `TransitionTable`, and `IState::symbol()` / `set_type()`.
+  Added `register_state()`, `push_state()`, `push()`, `pop_state()`,
+  `pop()`, `replace()`, `current_state_symbol()`, and
+  overloads for event-driven transitions with
+  `on_event(EventSymbol, const Event*)`. Implemented hierarchy validation
+  for `push()`, exact/wildcard transition lookups, optional fallback
+  resolver, and multi-pop `pop()` in `update()`.
+
+* Extended `tests/src/system/StateMachineTest.cpp` with PDA regression tests
+  covering replace/push/pop transitions, multi-pop `pop()`,
+  hierarchy-validated `push()`, and wildcard transitions.
+
+* Changed `StateDescriptor::factory` to `std::function<IState::unique_ptr(void*)>`
+  so registered state factories can receive per-instance data from
+  `push_state()`, `push()`, and `replace()`.
+
+* Refactored `examples/nom_gamecontroller_ev/gamecontroller_events.cpp` to
+  use the new PDA API. `WaitingState` and `PlayingState` are now registered
+  via `register_state()` and transitioned with `push_state()`,
+  `push()`, `pop()`, and `replace()`. Device IDs are
+  passed to the `PlayingState` factory through the user-data pointer. Added a
+  `PauseState` overlay pushed by the start button from `PlayingState` and
+  popped back to `PlayingState` with the start button, demonstrating the
+  `push`/`pop` stack pattern.
+
+* Fixed `examples/nom_gamecontroller_ev` pause/resume overlay. Merged
+  `PlayingState` input actions into a single `input_context()` ("playing")
+  so the state machine disables all action bindings when `PauseState` is
+  pushed, preventing the start button from re-triggering the pause overlay.
+  Also made `PlayingState` and `PauseState` bind their actions for every
+  connected game controller instead of just the active one.
+
+* Fixed `examples/nom_gamecontroller_ev` controller reconnection when a
+  controller is removed while another remains. `Run()` now queues the
+  reconnect until after `pop(STATE_WAITING)` completes, rather
+  than calling `on_game_controller_add()` directly from the removal event.
+
+* Added per-game-controller colors to `examples/nom_gamecontroller_ev`.
+  `App` now stores a color per button and axis rectangle; the input callbacks
+  update the color based on the joystick instance ID that produced the event,
+  so each player's input is visually distinct.
+
+* Added `NOM_GC_VERBOSE` environment variable to
+  `examples/nom_gamecontroller_ev/gamecontroller_events.cpp`. When set to `1`,
+  the example logs every game controller button press and axis motion event
+  for end-to-end verification.
+
+* Added `scripts/virtual_gamepad.py`, a python-evdev harness that creates a
+  virtual Logitech F310 controller and exercises pause/resume, each button,
+  each analog axis, and the d-pad in `nom_gamecontroller_ev`.
+
+* Added an optional CTest integration test `GameControllerVirtualInput` in
+  `tests/CMakeLists.txt` that runs `scripts/virtual_gamepad.py` against the
+  built `nom_gamecontroller_ev` executable on Linux systems with
+  python-evdev installed.
+
+* Fixed `release-dynamic` and install generation missing CMake resource helpers.
+  Added `install_resource_dir()` and `install_resource_file()` to
+  `cmake/functions.cmake`, defined `NOMLIB_RESOURCES_DIR` and
+  `NOM_EXAMPLES_RESOURCES_DIR` in `CMakeLists.txt`, and corrected a typo in
+  `examples/nom_jsonpp/CMakeLists.txt` (`list(SET SHARED_ASSETS ...)` →
+  `set(SHARED_ASSETS ...)`). `cmake --install` now succeeds and emits
+  `libnomlib-*.so.0.14.0` plus headers, resources, pkg-config and CMake
+  config files.
+
 ## v0.14.0 (2026-11-18) ##
 
 * Merged `feature/AudioEngine-v2` into `dev` for the `0.14.0` release.
@@ -185,6 +707,10 @@
 * Updated `AGENTS.md` to document installing a preset with `cmake --install`
   and to note that `examples/nom_font` accepts both relative and absolute
   font file paths.
+
+* Updated `AGENTS.md` to document `scripts/virtual_gamepad.py` for testing
+  `nom_gamecontroller_ev`, and moved subagent artifact-reporting instructions
+  into a new `AI Runtime Artifacts` section.
 
 * Added symlink-aware filesystem query functions to `nom::filesystem`:
   `is_symlink`, `exists_symlink`, `is_symlink_directory`,

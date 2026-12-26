@@ -28,8 +28,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ******************************************************************************/
 #include "nomlib/tests/UnitTest/UnitTest.hpp"
 
-// Private headers (third-party)
-#include "tclap/CmdLine.h"    // TCLAP command line parser
+#include <cstdlib>
+#include <cstring>
+#include <sstream>
 
 // Private headers
 #include "nomlib/version.hpp"       // nom::revision
@@ -48,229 +49,286 @@ UnitTestFlags test_flags = UnitTestFlags();
 // Static initializations
 std::string test_output_directory = "\0";
 
-void init_test(int argc, char** argv, const std::vector<TCLAP::Arg*>& add_args)
+namespace {
+
+priv::UnitTestFlags default_test_flags()
 {
+  priv::UnitTestFlags flags;
+  flags.interactive = false;
+  flags.disable_comparison = false;
+  flags.reference_screenshot = false;
+  flags.test_comment = "";
+  flags.comparison_dir = "Reference";
+  flags.no_html_output = false;
+  flags.force_overwrite = false;
+  return flags;
+}
+
+void print_test_version( std::ostream& out )
+{
+  std::string build_version = nom::NOM_VERSION.version_string();
+  std::string build_vcs = nom::revision();
+  std::string build_type = "DYNAMIC";
+  std::string postfix = "RELEASE";
+#if !defined(NDEBUG)
+  postfix = "DEBUG";
+#endif
+#if defined(NOM_STATIC_DEFINE)
+  build_type = "STATIC";
+#endif
+  out << "nomlib v" << build_version << " git #" << build_vcs << ' '
+      << postfix << '|' << build_type << "\n";
+}
+
+} // namespace
+
+void print_test_help( std::ostream& out, const TestArgs& add_args )
+{
+  out << "\n"
+         "nom::UnitTest / nom::VisualUnitTest options (NOM_TEST_FLAG):\n"
+         "  -h, --help                     Show this help and exit successfully.\n"
+         "      --version                  Show version information and exit successfully.\n"
+         "  -i, --interactive              Run test interactively; do not auto-terminate main loop.\n"
+         "  -r, --reference                Generate a reference image set.\n"
+         "  -d, --disable-comparison       Suppress image set comparison and reference generation.\n"
+         "      --no-html                  Suppress HTML test results output.\n"
+         "  -c, --compare DIR              Select image set directory to compare against\n"
+         "      --compare=DIR              (default: Reference; not yet implemented).\n"
+         "  -m, --message TEXT             Add an optional comment to info.json and HTML results.\n"
+         "      --message=TEXT\n"
+         "  -f, --force                    Overwrite existing reference image set.\n";
+
+  if( !add_args.empty() )
+  {
+    out << "\nTest-specific options:\n";
+    nom::print_options_help( out, add_args );
+  }
+}
+
+InitResult parse_test_command_line( int argc, char** argv,
+                                    std::ostream& out,
+                                    std::ostream& err,
+                                    const TestArgs& add_args )
+{
+  priv::UnitTestFlags parsed = default_test_flags();
+
+  TestArgs options;
+  options.reserve( 7 + add_args.size() );
+
+  options.push_back( CommandLineOption{
+    'i',
+    "interactive",
+    "",
+    "Run test interactively; do not auto-terminate main loop.",
+    [&parsed]( const char*, std::ostream& ) {
+      parsed.interactive = true;
+      return true;
+    }
+  } );
+
+  options.push_back( CommandLineOption{
+    'r',
+    "reference",
+    "",
+    "Generate a reference image set.",
+    [&parsed]( const char*, std::ostream& ) {
+      parsed.reference_screenshot = true;
+      return true;
+    }
+  } );
+
+  options.push_back( CommandLineOption{
+    'd',
+    "disable-comparison",
+    "",
+    "Suppress image set comparison and reference generation.",
+    [&parsed]( const char*, std::ostream& ) {
+      parsed.disable_comparison = true;
+      return true;
+    }
+  } );
+
+  options.push_back( CommandLineOption{
+    '\0',
+    "no-html",
+    "",
+    "Suppress HTML test results output.",
+    [&parsed]( const char*, std::ostream& ) {
+      parsed.no_html_output = true;
+      return true;
+    }
+  } );
+
+  options.push_back( CommandLineOption{
+    'c',
+    "compare",
+    "DIR",
+    "Select image set directory to compare against (default: Reference; not yet implemented).",
+    [&parsed]( const char* value, std::ostream& err_out ) {
+      parsed.comparison_dir = value;
+      if( parsed.comparison_dir != "Reference" )
+      {
+        err_out << "--compare is not implemented.\n";
+        return false;
+      }
+      return true;
+    }
+  } );
+
+  options.push_back( CommandLineOption{
+    'm',
+    "message",
+    "TEXT",
+    "Add an optional comment to info.json and HTML results.",
+    [&parsed]( const char* value, std::ostream& ) {
+      parsed.test_comment = value;
+      return true;
+    }
+  } );
+
+  options.push_back( CommandLineOption{
+    'f',
+    "force",
+    "",
+    "Overwrite existing reference image set.",
+    [&parsed]( const char*, std::ostream& ) {
+      parsed.force_overwrite = true;
+      return true;
+    }
+  } );
+
+  for( const auto& extra : add_args )
+  {
+    options.push_back( extra );
+  }
+
+  const InitResult result =
+    nom::parse_command_line_options( argc, argv, options, nullptr, err );
+
+  if( result == InitResult::Help )
+  {
+    print_test_help( out, add_args );
+    return InitResult::Help;
+  }
+
+  if( result == InitResult::Version )
+  {
+    print_test_version( out );
+    return InitResult::Version;
+  }
+
+  if( result != InitResult::Ready )
+  {
+    return result;
+  }
+
+  nom::priv::test_flags = parsed;
+
+  if( NOM_TEST_FLAG( force_overwrite ) == true )
+  {
+    if( ConsoleLogger::priority( NOM_LOG_CATEGORY_TEST ) > NOM_LOG_PRIORITY_INFO )
+    {
+      ConsoleLogger::set_priority( NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_INFO );
+    }
+    ConsoleLogger::set_rate_limit( 0 );
+
+    NOM_LOG_INFO( NOM_LOG_CATEGORY_TEST,
+                  "Notice: -f/--force enabled; existing output files will be overwritten." );
+  }
+
+  return InitResult::Ready;
+}
+
+InitResult init_test_env( int argc, char** argv,
+                          std::ostream& out,
+                          std::ostream& err,
+                          const TestArgs& add_args )
+{
+  std::ostringstream engine_out;
+  const InitResult init_result = nom::init( argc, argv, engine_out, err );
+  if( init_result == InitResult::Help )
+  {
+    nom::print_test_help( out, add_args );
+    out << "\n" << engine_out.str();
+    return InitResult::Help;
+  }
+
+  out << engine_out.str();
+  if( init_result != InitResult::Ready )
+  {
+    return init_result;
+  }
+
+  std::atexit( nom::quit );
+  return nom::init_test( argc, argv, out, err, add_args );
+}
+
+InitResult init_test( int argc, char** argv,
+                      std::ostream& out,
+                      std::ostream& err,
+                      const TestArgs& add_args )
+{
+  const InitResult parsed =
+    parse_test_command_line( argc, argv, out, err, add_args );
+  if( parsed != InitResult::Ready )
+  {
+    return parsed;
+  }
+
   Path p;
   File fp;
+  Path user_docs_path = fp.user_documents_path();
 
-  // NOM_LOG_TRACE( NOM );
+  if( user_docs_path.path().empty() )
+  {
+    err << "Could not determine the user's documents directory path.\n";
+    err << "Please fix this issue before running these tests.\n";
+    return InitResult::Error;
+  }
 
-  // Initialize test state flags to their respective defaults; these values are
-  // used for the defaults in the command line processing below.
-  NOM_TEST_FLAG(interactive) = false;
-  NOM_TEST_FLAG(disable_comparison) = false;
-  NOM_TEST_FLAG(reference_screenshot) = false;
-  NOM_TEST_FLAG(test_comment) = "\0";
-  NOM_TEST_FLAG(comparison_dir) = "Reference";
-  NOM_TEST_FLAG(no_html_output) = false;
-  NOM_TEST_FLAG(force_overwrite) = false;
+  Path nomlib_tests_path = user_docs_path.path() + p.native() + "nomlib" + p.native() + "tests";
 
+  if( fp.exists( nomlib_tests_path.path() ) == false )
+  {
+    if( fp.recursive_mkdir( nomlib_tests_path.path() ) == false )
+    {
+      err << "Could not create directory path for tests: " << nomlib_tests_path.path() << '\n';
+      err << "Please create these directories before running these tests.\n";
+      return InitResult::Error;
+    }
+  }
+
+  // OSX: /Users/jeff/Documents/nomlib/tests
+  // Windows: C:\Users\jeff\Documents\nomlib\tests
+  // POSIX: /home/jeff/Documents/nomlib/tests
+  nom::test_output_directory = nomlib_tests_path.path();
+
+  return InitResult::Ready;
+}
+
+void init_test( int argc, char** argv, const TestArgs& add_args )
+{
   if( argc < 0 )
   {
+    nom::priv::test_flags = default_test_flags();
     return;
   }
 
-  try
+  const InitResult result = init_test( argc, argv, std::cout, std::cerr, add_args );
+  if( result == InitResult::Help || result == InitResult::Version )
   {
-    // Documentation: http://tclap.sourceforge.net/manual.html
-    TCLAP::CmdLine cmd  (
-                           // Program description
-                          "nom::VisualUnitTest framework; a wrapper for Google Test integration",
-                          ' ',
-                          // Engine version number used
-                          nom::revision()
-                        );
-
-    TCLAP::SwitchArg interactive  (
-                                    // Short option form; -i
-                                    "i",
-                                    // Long option form; --interactive
-                                    "interactive",
-                                    // Option description
-                                    "Run test interactively; do not auto-terminate main loop",
-                                    cmd,
-                                    // Option default
-                                    NOM_TEST_FLAG(interactive)
-                                  );
-
-    TCLAP::SwitchArg reference_screenshot (
-                                            "r",
-                                            "reference",
-                                            "Generate a reference image set",
-                                            cmd,
-                                            NOM_TEST_FLAG(reference_screenshot)
-                                          );
-
-    TCLAP::SwitchArg disable_comparison
-        (
-          // Option short form; -d
-          "d",
-          // Option long form; --disable-comparison
-          "disable-comparison",
-          // Option description
-          "Supress image set comparison",
-          cmd,
-          // Option default
-          NOM_TEST_FLAG(disable_comparison)
-        );
-
-    TCLAP::SwitchArg no_html_output (
-                                      // Option short form is disabled
-                                      "",
-                                      // Option long form; --no-html
-                                      "no-html",
-                                      // Option description
-                                      "Supress HTML test results output",
-                                      cmd,
-                                      // Option default
-                                      NOM_TEST_FLAG(no_html_output)
-                                    );
-
-    TCLAP::ValueArg<std::string> comparison_dir (
-                                                   // Option short form; -c
-                                                  "c",
-                                                  // Option long form; --compare
-                                                  "compare",
-                                                  // Option description
-                                                  "Select which image set you wish to compare against this test run",
-                                                  // Not required
-                                                  false,
-                                                  // Option default
-                                                  NOM_TEST_FLAG(comparison_dir),
-                                                  // Option example (part of description)
-                                                  "Image set to compare against",
-                                                  cmd
-                                                );
-
-    TCLAP::ValueArg<std::string> test_comment (
-                                                // Option short form; -m
-                                                "m",
-                                                // Option long form; --message
-                                                "message",
-                                                // Option description
-                                                "Add an optional comment to be associated with the generated image set",
-                                                // Not required
-                                                false,
-                                                // Option default
-                                                NOM_TEST_FLAG(test_comment),
-                                                // Option example (part of description)
-                                                "message",
-                                                cmd
-                                              );
-
-    TCLAP::SwitchArg force_overwrite  (
-                                        // Option short form; -f
-                                        "f",
-                                        // Option long form; --force
-                                        "force",
-                                        // Option description
-                                        "Overwrite existing reference image set",
-                                        cmd,
-                                        // Option default
-                                        NOM_TEST_FLAG(force_overwrite)
-                                      );
-
-    // Append additional arguments; conflicts will result in an err being
-    // thrown
-    for( auto itr = add_args.begin(); itr != add_args.end(); ++itr ) {
-      NOM_ASSERT( *itr != nullptr );
-      if( *itr != nullptr ) {
-        cmd.add(*itr);
-      }
-    }
-
-    cmd.parse( argc, argv );
-
-    if( interactive.getValue() == true )
-    {
-      NOM_TEST_FLAG( interactive ) = true;
-    }
-
-    if( reference_screenshot.getValue() == true )
-    {
-      NOM_TEST_FLAG( reference_screenshot ) = true;
-    }
-
-    if( test_comment.getValue() != "" )
-    {
-      NOM_TEST_FLAG( test_comment ) = test_comment.getValue();
-    }
-
-    if( comparison_dir.getValue() != "Reference" )
-    {
-      NOM_TEST_FLAG( comparison_dir ) = comparison_dir.getValue();
-
-      NOM_LOG_ERR( NOM, "This option is not implemented." );
-      exit( NOM_EXIT_FAILURE );
-    }
-
-    if( disable_comparison.getValue() == true )
-    {
-      NOM_TEST_FLAG( disable_comparison ) = true;
-    }
-    else
-    {
-      NOM_TEST_FLAG( disable_comparison ) = false;
-    }
-
-    if( no_html_output.getValue() == true )
-    {
-      NOM_TEST_FLAG( no_html_output ) = true;
-    }
-    else
-    {
-      NOM_TEST_FLAG( no_html_output ) = false;
-    }
-
-    if( force_overwrite.getValue() == true )
-    {
-      NOM_TEST_FLAG( force_overwrite ) = true;
-    }
-    else
-    {
-      NOM_TEST_FLAG( force_overwrite ) = false;
-    }
+    std::exit( NOM_EXIT_SUCCESS );
   }
-  catch( TCLAP::ArgException &e )
+  if( result == InitResult::Error )
   {
-    NOM_LOG_ERR( NOM, e.error(), " for arg ", e.argId() );
-    exit( NOM_EXIT_FAILURE );
-  }
-
-  // if( this->output_directory() == "" )
-  {
-    Path user_docs_path = fp.user_documents_path();
-
-    if( fp.exists( user_docs_path.path() ) == false )
-    {
-      NOM_LOG_ERR( NOM, "Could not determine the user's documents directory path." );
-      NOM_LOG_ERR( NOM, "Please fix this issue before running these tests." );
-      exit( NOM_EXIT_FAILURE );
-    }
-
-    Path nomlib_tests_path = user_docs_path.path() + p.native() + "nomlib" + p.native() + "tests";
-
-    if( fp.exists( nomlib_tests_path.path() ) == false )
-    {
-      if( fp.recursive_mkdir( nomlib_tests_path.path() ) == false )
-      {
-        NOM_LOG_ERR( NOM, "Could not create directory path for tests: ", nomlib_tests_path.path() );
-        NOM_LOG_ERR( NOM, "Please create these directories before running these tests." );
-        exit( NOM_EXIT_FAILURE );
-      }
-    }
-
-    // OSX: /Users/jeff/Documents/nomlib/tests
-    // Windows: C:\Users\jeff\Documents\nomlib\tests
-    // POSIX: /home/jeff/Documents/nomlib/tests
-    nom::test_output_directory = nomlib_tests_path.path();
+    std::exit( NOM_EXIT_FAILURE );
   }
 }
 
 UnitTest::UnitTest( void ) :
   app_state_{ true }
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
   // Ensure that nom::init_test has been called before using nomlib's
   // integration framework. Otherwise, we crash if any of our code tries to
@@ -310,7 +368,7 @@ UnitTest::UnitTest( void ) :
 
 UnitTest::~UnitTest( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 bool UnitTest::app_state( void ) const

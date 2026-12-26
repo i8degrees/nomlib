@@ -43,12 +43,12 @@ namespace nom {
 
 WinFile::WinFile( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 WinFile::~WinFile( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 const std::string WinFile::extension ( const std::string& file )
@@ -100,7 +100,7 @@ std::string WinFile::currentPath( void )
   std::string pwd = filesystem::current_path().native();
   if( pwd.empty() )
   {
-    NOM_LOG_ERR( NOM, "Could not get the current working directory path." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not get the current working directory path." );
   }
   return pwd;
 }
@@ -109,7 +109,7 @@ bool WinFile::set_path ( const std::string& path )
 {
   if ( ::_chdir ( path.c_str() ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, "Unknown error on attempt to change working directory to: " + path );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Unknown error on attempt to change working directory to: " + path );
     return false;
   }
 
@@ -138,7 +138,7 @@ std::vector<std::string> WinFile::read_dir( const std::string& dir_path )
 
   if( length_of_arg > ( PATH_MAX - 3 ) )
   {
-    NOM_LOG_ERR( NOM, "Directory path is too long." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Directory path is too long." );
     return files;
   }
 
@@ -152,7 +152,7 @@ std::vector<std::string> WinFile::read_dir( const std::string& dir_path )
 
   if( INVALID_HANDLE_VALUE == hFind )
   {
-    NOM_LOG_ERR( NOM, "Could not read file in directory." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not read file in directory." );
     FindClose( hFind );
     return files;
   }
@@ -185,7 +185,7 @@ std::vector<std::string> WinFile::read_dir( const std::string& dir_path )
   dwError = GetLastError();
   if( dwError != ERROR_NO_MORE_FILES )
   {
-    NOM_LOG_ERR( NOM, "File listing is not EOF." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "File listing is not EOF." );
   }
 
   FindClose( hFind );
@@ -206,7 +206,7 @@ const std::string WinFile::resource_path( const std::string& identifier )
   // name (including extension).
   if( ret == ERROR_INSUFFICIENT_BUFFER )
   {
-    NOM_LOG_ERR( NOM, "Could not return resource path: insufficient PATH_MAX buffer: " + PATH_MAX );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not return resource path: insufficient PATH_MAX buffer: " + PATH_MAX );
     return pwd; // NULL
   }
 

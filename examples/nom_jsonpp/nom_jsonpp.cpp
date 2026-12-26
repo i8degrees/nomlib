@@ -25,9 +25,7 @@ struct ProgramOpts {
   bool input_diag_print = true;
   // FIXME(JEFF):...
   bool output_overwrite_filename = true;
-  nom::SerializerOptions output_options =
-    nom::SerializerOptions::HumanFriendly;
-    //nom::SerializerOptions::Compact;
+  nom::SerializerOptions output_options = nom::SerializerOptions::HumanInline;
 };
 
 // NOM_EXPORT
@@ -88,28 +86,29 @@ int main(int argc, char** argv) {
     std::cout << opts.output_filename << endl;
   }
 
-  fp = new JsonCppDeserializer(opts.output_options);
+  fp = new JsonCppDeserializer();
   if(!fp) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_APPLICATION, "Failed to initialize deserializer. Out of memory?");
     return(ENOMEM);
   }
 
-  fpout = new JsonCppSerializer(nom::SerializerOptions::HumanFriendly);
+  fpout = new JsonCppSerializer( opts.output_options );
   if(!fpout) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_APPLICATION, "Failed to initialize serializer. Out of memory?");
     return(ENOMEM);
   }
   // !! If we do not set the logging priority and trace priority in the next two
   // !! calls below, our execution time doubles; from ~10s to ~18s or more!
-  nom::SDL2Logger::set_logging_priority(  NOM_LOG_CATEGORY_TRACE,
+  nom::ConsoleLogger::set_priority(  NOM_LOG_CATEGORY_TRACE,
                                           nom::NOM_LOG_PRIORITY_INFO );
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_INFO);
+  //nom::NewConsoleLogger::set_logging_priority(NOM_LOG_CATEGORY_DEBUG, nom::NOM_LOG_PRIORITY_INFO);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_INFO);
   bool res;
   std::cout << nom::timestamp() << "\n\t hires_ticks: " << hires_ticks() << endl;
   auto d00 = nom::timestamp();
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_DEBUG);
   res = fp->load(opts.input_filename, json);
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_DEBUG);
   auto d01 = nom::timestamp();
   std::cout << "d1: " << d00 << " " << "d2: " << d01;
 
@@ -123,7 +122,7 @@ int main(int argc, char** argv) {
   }
 
   auto d10 = nom::timestamp();
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_DEBUG);
   if(opts.output_overwrite_filename) {
     if(opts.output_filename != "") {
       res = fpout->save(json, opts.output_filename);
@@ -134,7 +133,7 @@ int main(int argc, char** argv) {
   }
 
   auto d11 = nom::timestamp();
-  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_DEBUG);
   std::cout << "d1: " << d10 << " " << "d2: " << d11;
 
   if(!res) {

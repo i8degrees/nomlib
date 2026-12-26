@@ -37,7 +37,7 @@ const char* ReversedAction::DEBUG_CLASS_NAME = "[ReversedAction]:";
 
 ReversedAction::ReversedAction(const std::shared_ptr<IActionObject>& action)
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 
   this->action_ = action;
@@ -45,7 +45,7 @@ ReversedAction::ReversedAction(const std::shared_ptr<IActionObject>& action)
 
 ReversedAction::~ReversedAction()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 

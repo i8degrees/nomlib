@@ -66,13 +66,13 @@ struct NOM_EXPORT Color4
       b ( -1 ),
       a ( Color4<T>::ALPHA_OPAQUE )
     {
-      //NOM_LOG_TRACE(NOM);
+      //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// Destructor
     ~Color4 ( void )
     {
-      //NOM_LOG_TRACE(NOM);
+      //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \brief Copy constructor.
@@ -87,7 +87,7 @@ struct NOM_EXPORT Color4
       b{ static_cast<T> ( rhs.b ) },
       a{ static_cast<T> ( rhs.a ) }
     {
-      //NOM_LOG_TRACE(NOM);
+      //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \brief Copy constructor.
@@ -101,7 +101,7 @@ struct NOM_EXPORT Color4
       b{ static_cast<float> ( rhs.b ) },
       a{ static_cast<float> ( rhs.a ) }
     {
-      //NOM_LOG_TRACE(NOM);
+      //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// Constructor variant for setting a color using RGB values
@@ -111,7 +111,7 @@ struct NOM_EXPORT Color4
       b ( b ),
       a ( Color4<T>::ALPHA_OPAQUE )
     {
-      //NOM_LOG_TRACE(NOM);
+      //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// Constructor variant for setting a color using RGBA values
@@ -121,7 +121,7 @@ struct NOM_EXPORT Color4
       b ( blue ),
       a ( alpha )
     {
-      //NOM_LOG_TRACE(NOM);
+      //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \brief 100% transparent alpha channel value

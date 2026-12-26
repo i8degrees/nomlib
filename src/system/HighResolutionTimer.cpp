@@ -43,7 +43,7 @@ HighResolutionTimer::HighResolutionTimer() :
   elapsed_ticks_(0),
   paused_ticks_(0)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 
   // TODO: This should probably be taken care of in nom::init or so??
   // if( SDL_WasInit( SDL_INIT_TIMER ) == false ) {
@@ -56,7 +56,7 @@ HighResolutionTimer::HighResolutionTimer() :
 
 HighResolutionTimer::~HighResolutionTimer()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 bool HighResolutionTimer::started() const

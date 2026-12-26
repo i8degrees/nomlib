@@ -217,12 +217,12 @@ class App: public nom::SDLApp
       selected_font_size(nom::DEFAULT_FONT_SIZE),  // Font's size (in pixels)
       selected_text_string(2)  // "Yeah Buddy!!!"
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::LogPriority::NOM_LOG_PRIORITY_INFO );
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::LogPriority::NOM_LOG_PRIORITY_INFO );
     } // App
 
     ~App ( void )
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::LogPriority::NOM_LOG_PRIORITY_INFO );
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::LogPriority::NOM_LOG_PRIORITY_INFO );
 
       this->desktop.shutdown();
       nom::shutdown_librocket();
@@ -892,16 +892,15 @@ nom::int32 main ( nom::int32 argc, char* argv[] )
 
   // nom::init sets the working directory to this executable's directory
   // path
-  if ( nom::init ( argc, argv ) == false )
-  {
-    nom::DialogMessageBox ( APP_NAME, "Could not initialize nomlib." );
-    exit ( NOM_EXIT_FAILURE );
+  const auto init_result = nom::init( argc, argv, std::cout, std::cerr );
+  if( init_result != nom::InitResult::Ready ) {
+    return init_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
 
   atexit(nom::quit);
 
-  // nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_INFO );
-  // nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_INFO );
+  // nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_INFO );
+  // nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_INFO );
 
   App game ( argc, argv );
 

@@ -31,7 +31,6 @@ target_include_directories(nom_astream
     ${PROJECT_SOURCE_DIR}/include
   PRIVATE
     ${SDL2_INCLUDE_DIR}
-    ${TCLAP_INCLUDE_DIR} # tclap.h
 )
 
 if(TARGET SDL2::SDL2main)
@@ -50,6 +49,7 @@ target_link_libraries(nom_astream
     nomlib-serializers
     nomlib-system
   PRIVATE
+    nomlib-graphics
     Threads::Threads
     $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
     $<IF:$<TARGET_EXISTS:SDL2_image::SDL2_image>,SDL2_image::SDL2_image,SDL2_image::SDL2_image-static>

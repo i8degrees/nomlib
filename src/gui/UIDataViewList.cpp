@@ -37,12 +37,12 @@ namespace nom {
 
 UIDataViewList::UIDataViewList()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 
 UIDataViewList::~UIDataViewList()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 
 std::string UIDataViewList::column_title( int col ) const

@@ -37,18 +37,18 @@ namespace nom {
 RapidXmlSerializer::RapidXmlSerializer( void ) :
   options_{ SerializerOptions::HumanFriendly }
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 RapidXmlSerializer::~RapidXmlSerializer( void )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 RapidXmlSerializer::RapidXmlSerializer( enum SerializerOptions options ) :
   options_{ options }
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 std::string RapidXmlSerializer::serialize ( const Value& source )
@@ -63,7 +63,7 @@ std::string RapidXmlSerializer::serialize ( const Value& source )
   // Output the XML document to a buffer for further processing.
   if( this->write( source, buffer ) == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not serialize the source object." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not serialize the source object." );
     return "\0";
   }
 
@@ -102,7 +102,7 @@ bool RapidXmlSerializer::save ( const Value& source, const std::string& filename
 
   if ( ! fp.is_open() || ! fp.good() )
   {
-    NOM_LOG_ERR ( NOM, "Could not save output to file: " + filename );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not save output to file: " + filename );
     return false;
   }
 
@@ -146,7 +146,7 @@ bool RapidXmlSerializer::write( const Value& source, rapidxml::xml_document<char
 
     if( this->write_object( itr->ref(), key, dest, root_node ) == false )
     {
-      NOM_LOG_ERR( NOM, "Could not serialize values; invalid object???" );
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid object???" );
       return false;
     }
 
@@ -279,7 +279,7 @@ bool RapidXmlSerializer::write_array( const Value& object, const std::string& ke
 
       case Value::ValueType::ArrayValues:
       {
-        NOM_LOG_ERR( NOM, "Could not serialize values; an array cannot exist within another array." );
+        NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; an array cannot exist within another array." );
         return false;
 
         break;
@@ -289,7 +289,7 @@ bool RapidXmlSerializer::write_array( const Value& object, const std::string& ke
       {
         if( this->write_object( itr->ref(), key, doc, parent ) == false )
         {
-          NOM_LOG_ERR( NOM, "Could not serialize values; invalid object???" );
+          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid object???" );
           return false;
         }
 
@@ -345,7 +345,7 @@ bool RapidXmlSerializer::write_object( const Value& object, const std::string& k
       //
       // if( this->write_array( object, "", doc, parent ) == false )
       // {
-      //   NOM_LOG_ERR( NOM, "Could not serialize values; invalid array???" );
+      //   NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid array???" );
       //   return false;
       // }
 

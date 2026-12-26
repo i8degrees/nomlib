@@ -32,7 +32,9 @@
   OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
+#include <iostream>
 #include <climits>
+#include <cstdint>
 #include <cstdlib>
 #include <limits.h>
 
@@ -48,12 +50,32 @@ using namespace nom;
 /// \brief Application state identifiers.
 enum StateID {
   STATE_WAITING = 1,
-  STATE_PLAYING = 2
+  STATE_PLAYING = 2,
+  STATE_PAUSE = 3
 };
 
 constexpr nom::size_type MAX_BUTTONS =
   nom::GameController::BUTTON_MAX;
 constexpr nom::size_type MAX_AXES = 2;
+
+/// \brief Map a joystick instance identifier to a player color.
+nom::Color4i player_color( nom::JoystickID id )
+{
+  static const nom::Color4i palette[] = {
+    nom::Color4i::Blue,
+    nom::Color4i::Red,
+    nom::Color4i::Green,
+    nom::Color4i::Orange,
+    nom::Color4i::Magenta,
+    nom::Color4i::Cyan,
+    nom::Color4i::Yellow,
+    nom::Color4i::White
+  };
+
+  auto idx = static_cast<size_t>( id ) %
+             ( sizeof(palette) / sizeof(palette[0]) );
+  return palette[idx];
+}
 
 /// Resolve the SharedSupport resource directory relative to the executable.
 ///
@@ -107,6 +129,21 @@ class App;
 ///
 /// Holds onto a non-owning pointer back to App so that input callbacks can
 /// mutate the rendering state (joystick axis & button positions).
+/// \brief Encode a non-negative JoystickID as a void pointer.
+///
+/// JoystickID is a small integer; this lets it pass through StateMachine's
+/// user-data pointer for per-instance construction arguments.
+nom::void_ptr encode_joystick_id( nom::JoystickID id )
+{
+  return reinterpret_cast<nom::void_ptr>( static_cast<intptr_t>( id ) );
+}
+
+/// \brief Decode a JoystickID from a void pointer encoded by encode_joystick_id.
+nom::JoystickID decode_joystick_id( nom::void_ptr data )
+{
+  return static_cast<nom::JoystickID>( reinterpret_cast<intptr_t>( data ) );
+}
+
 class AppState: public nom::IState
 {
   public:
@@ -138,9 +175,11 @@ class WaitingState: public AppState
 
 /// \brief State shown when at least one game controller is connected.
 ///
-/// Installs keyboard, game controller button and game controller axis input
-/// contexts. The StateMachine disables the contexts when the controller is
-/// disconnected and erases them when the state exits.
+/// Installs a single "playing" input context containing keyboard, game
+/// controller button and game controller axis bindings. The StateMachine
+/// activates and disables that context as the state is entered and paused,
+/// so the start button cannot re-trigger the pause overlay while it is
+/// already active.
 class PlayingState: public AppState
 {
   public:
@@ -148,9 +187,6 @@ class PlayingState: public AppState
 
     std::string input_context() const override;
 
-    /// \remarks Each PlayingState owns three distinct input context keys.
-    /// The state machine only activates the primary key returned here; the
-    /// on_init callback activates the companion keys explicitly.
     void on_init( nom::void_ptr data ) override;
     void on_exit( nom::void_ptr data ) override;
     void on_draw( nom::RenderWindow& target ) override;
@@ -163,6 +199,25 @@ class PlayingState: public AppState
                                 nom::InputActionMapper& map );
 
     nom::JoystickID dev_id_;
+};
+
+/// \brief Pause overlay pushed on top of PlayingState.
+///
+/// Pressing the start button pops back to PlayingState. The example uses
+/// push/pop so the PlayingState remains on the stack and
+/// resumes automatically.
+class PauseState: public AppState
+{
+  public:
+    PauseState( App* app );
+
+    std::string input_context() const override;
+    void on_init( nom::void_ptr data ) override;
+    void on_exit( nom::void_ptr data ) override;
+    void on_draw( nom::RenderWindow& target ) override;
+
+  private:
+    void insert_start_button_binding( nom::InputActionMapper& map );
 };
 
 class App: public nom::SDLApp
@@ -189,6 +244,7 @@ class App: public nom::SDLApp
     nom::event_callback x_axis_action;
     nom::event_callback y_axis_action;
     nom::event_callback button_action;
+    nom::event_callback pause_action;
 
     // State machine integration
     nom::StateMachine& state_machine() { return this->state_machine_; }
@@ -198,6 +254,15 @@ class App: public nom::SDLApp
 
     /// \brief Store the executable path for runtime resource discovery.
     void set_program_path( const char* argv0 );
+
+    /// \brief Device ID of the currently active controller.
+    nom::JoystickID current_controller_id() const { return this->current_controller_id_; }
+
+    /// \brief Set the window title for the active application mode.
+    void set_window_title(const std::string& title) { this->window_.set_window_title(title); this->title_ = title; }
+
+    /// \brief Title shown when no pause overlay is active.
+    const std::string& active_title() const { return this->title_; }
 
     // Layout constants used by state rendering
     const nom::Size2i AXIS_X_RECT_DIMS = nom::Size2i(16, 16);
@@ -209,6 +274,11 @@ class App: public nom::SDLApp
     nom::Point2i axis_rectangle_pos[MAX_AXES];
     nom::Point2i button_rectangle_pos[MAX_BUTTONS];
     nom::Point2i hat_rectangle_pos = nom::Point2i::zero;
+
+    // Color used to draw each rectangle; encodes which controller last
+    // updated it.
+    nom::Color4i axis_rectangle_color[MAX_AXES];
+    nom::Color4i button_rectangle_color[MAX_BUTTONS];
 
   private:
     std::string program_path_;
@@ -223,6 +293,15 @@ class App: public nom::SDLApp
     nom::StateMachine state_machine_;
 
     nom::GameControllerEventHandler joystick_evt;
+    nom::JoystickID current_controller_id_ = -1;
+
+    /// Index to reconnect after a deferred pop.
+    nom::JoystickIndex pending_reconnect_index_ = -1;
+
+    std::string title_;
+
+    /// If true, log every game controller button/axis event for harness tests.
+    bool verbose_input_ = false;
 };
 
 // AppState implementation is header-only above.
@@ -274,59 +353,53 @@ PlayingState::PlayingState( App* app, nom::JoystickID dev_id ) :
 
 std::string PlayingState::input_context() const
 {
-  return "keyboard";
+  return "playing";
 }
 
 void PlayingState::on_init( nom::void_ptr data )
 {
-  // Insert contexts here, after the previous state's on_exit has erased its
-  // keys. Inserting in the constructor would fail because the old state's
-  // contexts are still present until the next update().
-  nom::InputActionMapper key;
-  this->insert_keyboard_bindings(key);
-  this->app_->input_mapper().insert("keyboard", key, false);
+  // Insert the context here, after the previous state's on_exit has erased
+  // its keys. Inserting in the constructor would fail because the old state's
+  // context is still present until the next update().
+  nom::InputActionMapper map;
+  this->insert_keyboard_bindings(map);
 
-  nom::InputActionMapper buttons;
-  this->insert_button_bindings(this->dev_id_, buttons);
+  // Listener mappings cover all currently connected game controllers, so
+  // switching controllers or adding a second one does not break the overlay.
+  const auto num_joysticks = nom::Joystick::num_joysticks();
+  for( auto idx = 0; idx != num_joysticks; ++idx ) {
+    const auto dev_id = nom::GameController::device_id(idx);
+    this->insert_button_bindings(dev_id, map);
+    this->insert_axis_bindings(dev_id, map);
+  }
+
   this->app_->input_mapper().insert(
-    "game_controller_buttons", buttons, false );
+    this->input_context(), map, false );
 
-  nom::InputActionMapper axes;
-  this->insert_axis_bindings(this->dev_id_, axes);
-  this->app_->input_mapper().insert(
-    "game_controller_axes", axes, false );
-
-  // Activate the companion contexts alongside the primary "keyboard" context
-  // that the state machine already activated.
-  this->app_->input_mapper().activate("game_controller_buttons");
-  this->app_->input_mapper().activate("game_controller_axes");
+  this->app_->set_window_title("Gamecontroller is connected");
 }
 
 void PlayingState::on_exit( nom::void_ptr data )
 {
-  // Diagnostics-only: the StateMachine already erases the primary context.
-  // The companion contexts are erased automatically by the machine because
-  // they share this state's input_context() key? No -- they have distinct keys
-  // and were inserted in the constructor. They will be erased by on_exit
-  // because we erase all three keys here explicitly to keep the example tidy.
-  this->app_->input_mapper().erase("game_controller_buttons");
-  this->app_->input_mapper().erase("game_controller_axes");
+  // Diagnostics-only: the StateMachine erases the "playing" context after
+  // this returns.
 }
 
 void PlayingState::on_draw( nom::RenderWindow& target )
 {
+  (void)target;
   App* app = this->app_;
 
   for( auto axis_idx = 0; axis_idx != MAX_AXES; ++axis_idx ) {
     if( axis_idx == 0 ) {
       app->render_rectangle(  app->axis_rectangle_pos[axis_idx],
                               app->AXIS_X_RECT_DIMS,
-                              nom::Color4i::Green );
+                              app->axis_rectangle_color[axis_idx] );
     }
     if( axis_idx != 0 ) {
       app->render_rectangle(  app->axis_rectangle_pos[axis_idx],
                               app->AXIS_Y_RECT_DIMS,
-                              nom::Color4i::Orange );
+                              app->axis_rectangle_color[axis_idx] );
     }
   }
 
@@ -337,7 +410,7 @@ void PlayingState::on_draw( nom::RenderWindow& target )
   for( auto button_idx = 0; button_idx != MAX_BUTTONS; ++button_idx ) {
     app->render_rectangle(  app->button_rectangle_pos[button_idx],
                             app->BUTTON_RECT_DIMS,
-                            nom::Color4i::Blue );
+                            app->button_rectangle_color[button_idx] );
   }
 }
 
@@ -360,6 +433,12 @@ void PlayingState::insert_button_bindings(  nom::JoystickID dev_id,
 {
   nom::InputAction action;
 
+  // Start button pauses the game by pushing the pause overlay.
+  action = nom::GameControllerButtonAction(
+              dev_id, nom::GameController::BUTTON_START,
+              nom::InputState::PRESSED );
+  map.insert("pause", action, this->app_->pause_action);
+
   for( auto button_idx = 0; button_idx != MAX_BUTTONS; ++button_idx ) {
 
     std::stringstream desc;
@@ -374,6 +453,65 @@ void PlayingState::insert_button_bindings(  nom::JoystickID dev_id,
     action = nom::GameControllerButtonAction(
                 dev_id, button, nom::InputState::RELEASED );
     map.insert(desc.str(), action, this->app_->button_action);
+  }
+}
+
+// PauseState implementation
+
+PauseState::PauseState( App* app ) :
+  AppState(STATE_PAUSE, app)
+{
+}
+
+std::string PauseState::input_context() const
+{
+  return "paused";
+}
+
+void PauseState::on_init( nom::void_ptr data )
+{
+  nom::InputActionMapper map;
+  this->insert_start_button_binding(map);
+
+  this->app_->input_mapper().insert(
+    this->input_context(), map, false );
+
+  this->app_->set_window_title("Paused...");
+
+  NOM_LOG_INFO( NOM_LOG_CATEGORY_APPLICATION, "Paused" );
+}
+
+void PauseState::on_exit( nom::void_ptr data )
+{
+  // Restore the previous active title when the pause overlay is popped.
+  this->app_->window().set_window_title(this->app_->active_title());
+
+  NOM_LOG_INFO( NOM_LOG_CATEGORY_APPLICATION, "Resumed from pause" );
+}
+
+void PauseState::on_draw( nom::RenderWindow& target )
+{
+  // PauseState intentionally leaves the visual feedback from PlayingState
+  // untouched; the PlayingState renders behind the pause context.
+  (void)target;
+}
+
+void PauseState::insert_start_button_binding( nom::InputActionMapper& map )
+{
+  // Resume by popping back to the PlayingState parent. Bind for every
+  // connected controller so any controller can dismiss the overlay.
+  const auto num_joysticks = nom::Joystick::num_joysticks();
+  for( auto idx = 0; idx != num_joysticks; ++idx ) {
+    nom::InputAction action = nom::GameControllerButtonAction(
+                nom::GameController::device_id(idx),
+                nom::GameController::BUTTON_START,
+                nom::InputState::PRESSED );
+
+    nom::event_callback resume = nom::event_callback( [this](const nom::Event&) {
+      this->app_->state_machine().pop( STATE_PLAYING );
+    });
+
+    map.insert("resume", action, resume);
   }
 }
 
@@ -425,9 +563,58 @@ void PlayingState::insert_axis_bindings(  nom::JoystickID dev_id,
 
 App::App()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+
+  for( auto i = 0u; i != MAX_AXES; ++i ) {
+    this->axis_rectangle_color[i] = ( i == 0 ? nom::Color4i::Green
+                                            : nom::Color4i::Orange );
+  }
+
+  for( auto i = 0u; i != MAX_BUTTONS; ++i ) {
+    this->button_rectangle_color[i] = nom::Color4i::Blue;
+  }
+
+  const char* verbose_env = std::getenv("NOM_GC_VERBOSE");
+  if( verbose_env != nullptr && std::string(verbose_env) == "1" ) {
+    this->verbose_input_ = true;
+  }
 
   this->state_machine_.set_input_mapper(&this->input_mapper_);
+
+  // Register the two application states with the StateMachine. The Playing
+  // state is constructed with the device ID supplied via the user data pointer
+  // at transition time.
+  this->state_machine_.register_state(
+    {
+      STATE_WAITING,
+      NO_STATE,
+      [this]( nom::void_ptr ) {
+        return std::make_unique<WaitingState>( this );
+      }
+    }
+  );
+
+  this->state_machine_.register_state(
+    {
+      STATE_PLAYING,
+      STATE_WAITING,
+      [this]( nom::void_ptr data ) {
+        auto dev_id = static_cast<nom::JoystickID>(
+          reinterpret_cast<intptr_t>( data ) );
+        return std::make_unique<PlayingState>( this, dev_id );
+      }
+    }
+  );
+
+  this->state_machine_.register_state(
+    {
+      STATE_PAUSE,
+      STATE_PLAYING,
+      [this]( nom::void_ptr ) {
+        return std::make_unique<PauseState>( this );
+      }
+    }
+  );
 
   // quit_app
   this->quit_app = nom::event_callback( [=](const nom::Event& evt) {
@@ -473,16 +660,20 @@ App::App()
 
       if( axis < 2 ) {
         this->axis_rectangle_pos[0].x = rect_pos.x;
+        this->axis_rectangle_color[0] = player_color( evt.caxis.id );
       } else {
         this->axis_rectangle_pos[1].x = rect_pos.x;
+        this->axis_rectangle_color[1] = player_color( evt.caxis.id );
       }
     } else {
       if( axis < 2 ) {
         this->axis_rectangle_pos[0].x =
           (WINDOW_RESOLUTION.w - AXIS_X_RECT_DIMS.w) / 2;
+        this->axis_rectangle_color[0] = player_color( evt.caxis.id );
       } else {
         this->axis_rectangle_pos[1].x =
           (WINDOW_RESOLUTION.w - AXIS_X_RECT_DIMS.w) / 2;
+        this->axis_rectangle_color[1] = player_color( evt.caxis.id );
       }
     }
   });
@@ -516,16 +707,20 @@ App::App()
 
       if( axis < 2 ) {
         this->axis_rectangle_pos[0].y = rect_pos.y;
+        this->axis_rectangle_color[0] = player_color( evt.caxis.id );
       } else {
         this->axis_rectangle_pos[1].y = rect_pos.y;
+        this->axis_rectangle_color[1] = player_color( evt.caxis.id );
       }
     } else {
       if( axis < 2 ) {
         this->axis_rectangle_pos[0].y =
           (WINDOW_RESOLUTION.h - AXIS_Y_RECT_DIMS.h) / 2;
+        this->axis_rectangle_color[0] = player_color( evt.caxis.id );
       } else {
         this->axis_rectangle_pos[1].y =
           (WINDOW_RESOLUTION.h - AXIS_Y_RECT_DIMS.h) / 2;
+        this->axis_rectangle_color[1] = player_color( evt.caxis.id );
       }
     }
   });
@@ -549,13 +744,22 @@ App::App()
 
     if( button < MAX_BUTTONS ) {
       this->button_rectangle_pos[button] = rect_pos;
+
+      if( button_state == nom::InputState::PRESSED ) {
+        this->button_rectangle_color[button] = player_color( evt.cbutton.id );
+      }
     }
+  });
+
+  // Pause / resume via the controller start button.
+  this->pause_action = nom::event_callback( [=](const nom::Event& evt) {
+    this->state_machine_.push( STATE_PAUSE );
   });
 }
 
 App::~App()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 void App::set_program_path( const char* argv0 )
@@ -677,16 +881,35 @@ bool App::on_init()
   nom::SDLApp::set_event_handler(this->evt_handler);
   this->input_mapper_.set_event_handler(this->evt_handler);
 
+  if( this->verbose_input_ ) {
+    this->evt_handler.append_event_watch(
+      nom::event_filter([](const nom::Event& ev, void*) {
+        if( ev.type == nom::Event::GAME_CONTROLLER_BUTTON_PRESS ) {
+          NOM_LOG_INFO( NOM_LOG_CATEGORY_APPLICATION,
+                        "GC button event",
+                        static_cast<int>(ev.cbutton.button) );
+        } else if( ev.type == nom::Event::GAME_CONTROLLER_AXIS_MOTION ) {
+          NOM_LOG_INFO( NOM_LOG_CATEGORY_APPLICATION,
+                        "GC axis event",
+                        static_cast<int>(ev.caxis.axis),
+                        ev.caxis.value );
+        }
+        return false;
+      }), nullptr );
+  }
+
   // Begin in the waiting state. If a controller is already connected, the
   // first GAME_CONTROLLER_ADDED event will transition us to PlayingState.
-  this->state_machine_.set_state(
-    std::make_unique<WaitingState>(this), nullptr );
+  this->state_machine_.push_state( STATE_WAITING );
   this->state_machine_.update(0.f);
 
   if( nom::Joystick::num_joysticks() < 1 ) {
     NOM_LOG_INFO( NOM_LOG_CATEGORY_APPLICATION,
                   "No joystick devices are available!" );
-    this->window_.set_window_title("Waiting on a gamecontroller to be connected...");
+    this->set_window_title("Waiting on a gamecontroller to be connected...");
+  } else {
+    this->on_game_controller_add(0);
+    this->state_machine_.update(0.f);
   }
 
   return true;
@@ -717,8 +940,6 @@ int App::Run()
           this->on_game_controller_add(device_index);
 
           this->test_simulated_events();
-
-          this->window_.set_window_title("Gamecontroller is connected");
         } break;
 
         case nom::Event::GAME_CONTROLLER_REMOVED:
@@ -727,12 +948,13 @@ int App::Run()
           this->on_game_controller_remove(device_index);
 
           if( nom::Joystick::num_joysticks() > 0 ) {
-            this->on_game_controller_add(0);
+            this->pending_reconnect_index_ = 0;
           } else {
             NOM_LOG_INFO( NOM_LOG_CATEGORY_APPLICATION,
                           "No joystick devices are available!" );
 
-            this->window_.set_window_title("Waiting on a gamecontroller to be connected...");
+            this->state_machine_.pop( STATE_WAITING );
+            this->set_window_title("Waiting on a gamecontroller to be connected...");
           }
         } break;
       }
@@ -742,12 +964,33 @@ int App::Run()
     // updates and renders the frame.
     this->state_machine_.update(0.f);
 
+    // A controller was removed while another remains: rejoin PlayingState
+    // after the pop(STATE_WAITING) completed.
+    if( this->state_machine_.current_state_symbol() == STATE_WAITING &&
+        nom::Joystick::num_joysticks() > 0 ) {
+      this->on_game_controller_add(0);
+    }
+
+    // Reconnect to a remaining controller after a deferred pop completed.
+    if( this->pending_reconnect_index_ != -1 ) {
+      if( this->state_machine_.current_state_symbol() == STATE_PLAYING ||
+          this->state_machine_.current_state_symbol() == STATE_PAUSE ) {
+        // A new controller was added while already active; the on_add handler
+        // already replaced the active state. Nothing to do.
+      } else if( this->state_machine_.current_state_symbol() == STATE_WAITING ) {
+        this->on_game_controller_add(this->pending_reconnect_index_);
+      }
+      this->pending_reconnect_index_ = -1;
+    }
+
     this->window_.update();
 
     this->window_.fill(nom::Color4i::SkyBlue);
 
-    // Only render controller feedback when a controller is connected.
-    if( this->state_machine_.current_state_id() == STATE_PLAYING ) {
+    // Render the state stack. PlayingState draws the visual feedback; if
+    // PauseState is active, PlayingState renders behind the pause overlay.
+    if( this->state_machine_.current_state_symbol() == STATE_PLAYING ||
+        this->state_machine_.current_state_symbol() == STATE_PAUSE ) {
       this->state_machine_.draw(this->window_);
     }
   } // end outer while
@@ -760,13 +1003,17 @@ void App::on_game_controller_add( nom::JoystickIndex dev_index )
   auto dev_name = nom::Joystick::name(dev_index);
   auto dev_id = nom::GameController::device_id(dev_index);
 
-  if( this->state_machine_.current_state_id() == STATE_PLAYING ) {
-    // Already in playing state; just update the active context's device id.
-    // For simplicity, we insert a fresh PlayingState so mappings are rebound.
-  }
+  this->current_controller_id_ = dev_id;
 
-  this->state_machine_.set_state(
-    std::make_unique<PlayingState>(this, dev_id), nullptr );
+  const auto active = this->state_machine_.current_state_symbol();
+  if( active == STATE_PLAYING || active == STATE_PAUSE ) {
+    // A different controller has been plugged in while already playing. Pop
+    // back to Waiting so the main loop will push a fresh Playing state for
+    // the new controller.
+    this->state_machine_.pop( STATE_WAITING );
+  } else {
+    this->state_machine_.push( STATE_PLAYING, encode_joystick_id(dev_id) );
+  }
 
   NOM_LOG_INFO( NOM_LOG_CATEGORY_APPLICATION,
                 "Initialized game controller bindings for",
@@ -777,6 +1024,8 @@ void App::on_game_controller_remove( nom::JoystickIndex dev_index )
 {
   auto dev_name = nom::Joystick::name(dev_index);
   auto dev_id = nom::GameController::device_id(dev_index);
+
+  this->current_controller_id_ = -1;
 
   NOM_LOG_INFO( NOM_LOG_CATEGORY_APPLICATION,
                 "Removed game controller", dev_name,
@@ -827,15 +1076,14 @@ void App::test_simulated_events()
 
 int main(nom::int32 argc, char* argv[])
 {
-  if( nom::init(argc, argv) == false ) {
-    NOM_LOG_CRIT( NOM_LOG_CATEGORY_APPLICATION,
-                  "Could not initialize nomlib." );
-    return NOM_EXIT_FAILURE;
+  const auto init_result = nom::init( argc, argv, std::cout, std::cerr );
+  if( init_result != nom::InitResult::Ready ) {
+    return init_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
 
   atexit(nom::quit);
 
-  nom::SDL2Logger::set_logging_priority(  NOM_LOG_CATEGORY_EVENT,
+  nom::ConsoleLogger::set_priority(  NOM_LOG_CATEGORY_EVENT,
                                           NOM_LOG_PRIORITY_INFO );
 
   nom::set_hint(NOM_EVENT_QUEUE_STATISTICS, "1");

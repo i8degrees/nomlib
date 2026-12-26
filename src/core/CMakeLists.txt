@@ -1,13 +1,15 @@
 # nomlib-core library
 
 set(  NOM_CORE_SOURCE
-      ${SRC_DIR}/platforms.cpp
+      ${SRC_DIR}/core/platforms.cpp
       ${SRC_DIR}/version.cpp
       ${SRC_DIR}/core/strings.cpp
       ${SRC_DIR}/core/clock.cpp
       ${SRC_DIR}/core/ObjectTypeInfo.cpp
       ${SRC_DIR}/core/IObject.cpp
       ${SRC_DIR}/core/ConsoleOutput.cpp
+      ${SRC_DIR}/core/LogTypes.cpp
+      ${SRC_DIR}/core/ConsoleLogger.cpp
       ${SRC_DIR}/core/SDL2Logger.cpp
       ${SRC_DIR}/core/SDL_assertion_helpers.cpp
       ${SRC_DIR}/core/err.cpp
@@ -20,13 +22,15 @@ set(NOM_CORE_HDR
   ${HDR_BASE}/core/ConsoleOutput.hpp
   ${HDR_BASE}/core/err.hpp
   ${HDR_BASE}/core/IObject.hpp
+  ${HDR_BASE}/core/LogTypes.hpp
+  ${HDR_BASE}/core/ConsoleLogger.hpp
   ${HDR_BASE}/core/ObjectTypeInfo.hpp
   ${HDR_BASE}/core/SDL_assertion_helpers.hpp
   ${HDR_BASE}/core/SDL2Logger.hpp
+  ${HDR_BASE}/core/platforms.hpp
   ${HDR_BASE}/core/strings.hpp
   ${HDR_BASE}/core/unique_ptr.hpp
   ${HDR_BASE}/macros.hpp
-  ${HDR_BASE}/platforms.hpp
   ${HDR_BASE}/types.hpp
   ${HDR_BASE}/version.hpp    # auto-generated
 )
@@ -70,13 +74,24 @@ if(WIN32)
   target_sources(nomlib-core
     PRIVATE
       ${SRC_DIR}/core/WindowsConsoleOutput.cpp
+      ${SRC_DIR}/core/platforms/windows/sys_info.cpp
     PUBLIC
       FILE_SET HEADERS
       BASE_DIRS ${HDR_BASE}
       FILES
       ${HDR_BASE}/core/WindowsConsoleOutput.hpp
   )
-endif(WIN32)
+elseif(APPLE)
+  target_sources(nomlib-core
+    PRIVATE
+      ${SRC_DIR}/core/platforms/darwin/sys_info.cpp
+  )
+else()
+  target_sources(nomlib-core
+    PRIVATE
+      ${SRC_DIR}/core/platforms/unix/sys_info.cpp
+  )
+endif()
 
 # base unit
 target_sources(nomlib-core
@@ -140,6 +155,7 @@ target_compile_features(nomlib-core
 target_link_libraries(nomlib-core
   PRIVATE
     project_warnings
+    Threads::Threads
     $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
 )
 

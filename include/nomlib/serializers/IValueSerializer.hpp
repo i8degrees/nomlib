@@ -50,12 +50,12 @@ class NOM_EXPORT IValueSerializer
 
     IValueSerializer( void )
     {
-      //NOM_LOG_TRACE(NOM);
+      //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     virtual ~IValueSerializer( void )
     {
-      //NOM_LOG_TRACE(NOM);
+      //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     virtual std::string serialize( const Value& source ) = 0;

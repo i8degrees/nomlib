@@ -32,24 +32,24 @@ namespace nom {
 
 UIEventListener::UIEventListener(const callback_type& observer)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
 
   this->observer_ = observer;
 }
 
 UIEventListener::~UIEventListener()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
 }
 
 void UIEventListener::OnAttach( Rocket::Core::Element* element )
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
 }
 
 void UIEventListener::OnDetach( Rocket::Core::Element* element )
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
 }
 
 void UIEventListener::ProcessEvent(event_type& event)

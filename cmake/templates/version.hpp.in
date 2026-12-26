@@ -45,13 +45,21 @@ struct NOM_EXPORT VersionInfo
 {
   public:
     /// \brief Default constructor; initialize version fields to zero (0).
-    VersionInfo();
+    constexpr VersionInfo() :
+      major_(0),
+      minor_(0),
+      patch_(0)
+    {}
 
     /// \brief Destructor.
-    ~VersionInfo();
+    ~VersionInfo() = default;
 
     /// \brief Construct an object with specified version fields.
-    VersionInfo(int major, int minor, int patch );
+    constexpr VersionInfo(int major, int minor, int patch ) :
+      major_(major),
+      minor_(minor),
+      patch_(patch)
+    {}
 
     /// \brief Get the major version.
     ///
@@ -84,6 +92,10 @@ struct NOM_EXPORT VersionInfo
     /// \remarks This implementation derives from [version.cpp](http://www.ncbi.nlm.nih.gov/viewvc/v1/trunk/c%2B%2B/src/corelib/version.cpp?revision=51801&content-type=text%2Fplain&view=co), part of the [NCBI C++ Toolkit](http://www.ncbi.nlm.nih.gov/toolkit/).
     static bool convert_version_string( const std::string& ver_string,
                                         VersionInfo& info);
+
+    /// \brief Return the Git revision recorded at configure time.
+    /// \param flags Zero returns the full revision; nonzero returns seven characters.
+    static std::string git_revision( uint32 flags = 0 );
 
   private:
     int major_;
@@ -131,10 +143,17 @@ NOM_EXPORT const VersionInfo NOM_VERSION(@PROJECT_VERSION_MAJOR@, @PROJECT_VERSI
 /// \brief Get the current revision number build of nomlib.
 ///
 /// \returns A std::string containing the top git commit ID (SHA).
+///
+/// \deprecated Use VersionInfo::git_revision() in new code.
 NOM_EXPORT std::string revision();
 
 /// \brief Track version info from project's CMake build script
 static const std::string GIT_REVISION = "@GIT_REVISION@";
+
+namespace priv {
+constexpr char short_git_revision[] = "@GIT_REVISION@";
+constexpr char full_git_revision[] = "@GIT_REVISION_FULL@";
+}
 
 } // namespace nom
 

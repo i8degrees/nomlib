@@ -48,7 +48,7 @@ class TrueTypeFontTest: public nom::VisualUnitTest
     /// \remarks This method is called at the start of each unit test.
     TrueTypeFontTest()
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       // The frame image to compare against the reference image set
       this->append_screenshot_frame( 0 );
@@ -57,14 +57,14 @@ class TrueTypeFontTest: public nom::VisualUnitTest
     /// \remarks This method is called at the end of each unit test.
     virtual ~TrueTypeFontTest()
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \remarks This method is called after construction, at the start of each
     /// unit test.
     virtual void SetUp()
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       std::string res_file = nom::UnitTest::test_set() + ".json";
 
@@ -91,19 +91,19 @@ class TrueTypeFontTest: public nom::VisualUnitTest
     /// unit test.
     virtual void TearDown()
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \remarks This method is called at the start of each test case.
     static void SetUpTestCase()
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \remarks This method is called at the end of each test case.
     static void TearDownTestCase()
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     bool load_font( const std::string filename )
@@ -586,19 +586,15 @@ int main( int argc, char** argv )
   ::testing::InitGoogleTest( &argc, argv );
 
   // Set the current working directory path to the path leading to this
-  // executable file; used for unit tests that require file-system I/O.
-  if( nom::init( argc, argv ) == false )
+  // executable file and initialize the nom::UnitTest framework.
+  const auto test_result = nom::init_test_env( argc, argv, std::cout, std::cerr );
+  if( test_result != nom::InitResult::Ready )
   {
-    NOM_LOG_CRIT(NOM_LOG_CATEGORY_APPLICATION, "Could not initialize nomlib.");
-    return NOM_EXIT_FAILURE;
+    return test_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
-  atexit(nom::quit);
 
-  // nom::UnitTest framework integration
-  nom::init_test( argc, argv );
-
-  // nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_RENDER, nom::NOM_LOG_PRIORITY_VERBOSE );
-  // nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_TRACE_FONTS, nom::NOM_LOG_PRIORITY_VERBOSE );
+  // nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_RENDER, nom::NOM_LOG_PRIORITY_VERBOSE );
+  // nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_TRACE_FONTS, nom::NOM_LOG_PRIORITY_VERBOSE );
 
   return RUN_ALL_TESTS();
 }

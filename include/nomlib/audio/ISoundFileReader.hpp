@@ -43,13 +43,13 @@ class NOM_EXPORT ISoundFileReader
   public:
     ISoundFileReader()
     {
-      //NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_AUDIO,
+      //NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_AUDIO,
                          //NOM_LOG_PRIORITY_VERBOSE);
     }
 
     virtual ~ISoundFileReader()
     {
-      //NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_AUDIO,
+      //NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_AUDIO,
                          //NOM_LOG_PRIORITY_VERBOSE);
     }
 

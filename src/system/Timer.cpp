@@ -35,13 +35,13 @@ namespace nom {
 
 Timer::Timer ( void )
 {
-//NOM_LOG_TRACE ( NOM );
+//NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   if ( SDL_WasInit( SDL_INIT_TIMER ) == false )
   {
     if ( SDL_InitSubSystem ( SDL_INIT_TIMER ) == -1 )
     {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
       return;
     }
   }
@@ -54,7 +54,7 @@ NOM_LOG_ERR ( NOM, SDL_GetError() );
 
 Timer::~Timer ( void )
 {
-//NOM_LOG_TRACE ( NOM );
+//NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   SDL_QuitSubSystem ( SDL_INIT_TIMER );
 }

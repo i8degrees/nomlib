@@ -71,7 +71,7 @@ AnimateTexturesAction(  const std::shared_ptr<Sprite>& drawable,
                         const texture_frames& textures,
                         real32 frame_interval_seconds )
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 
   this->drawable_ = drawable;
@@ -80,7 +80,7 @@ AnimateTexturesAction(  const std::shared_ptr<Sprite>& drawable,
 
 AnimateTexturesAction::~AnimateTexturesAction()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 

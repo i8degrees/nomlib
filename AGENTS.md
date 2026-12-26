@@ -45,9 +45,26 @@ The test executables are written to `build/<preset>/opt`. Run them from that
 directory, for example:
 
 ```shell
-cd build/debug/opt
-./ActionTest
+./ColorDatabaseTest
+./ConsoleLoggerTest
+./ConsoleOutputTest
+./FileInterfaceTest
+./NewConsoleOutputTest
+./StateMachineTest
+./VersionInfoTest
 ./ptree
+```
+
+Visual Unit Tests:
+
+```shell
+./BMFontTest --no-html
+./BitmapFontTest --no-html
+./GradientTest --no-html
+./SpriteTest --no-html
+./TrueTypeFontTest --no-html
+./VisualUnitTestFrameworkTest -r --no-html
+./VisualUnitTestFrameworkTest --no-html
 ```
 
 To install the preset that you have built, `cmake --install <preset-build-dir>`:
@@ -59,12 +76,13 @@ cmake --install build/debug
 ### Example-specific testing
 
 - `nom_app_ex`: potentially needs `SDL_VIDEODRIVER=wayland`
-- `nom_jsonpp`: feed it every `.json` file in the build artifacts directory,
-  one per execution, except `auctions.json`. That file is 8 MB and on a
-  debug build takes roughly 30 s to read and output; the release build takes
-  about 10 s. Test `auctions.json` as a background task and report if the real
-  time exceeds 5 s. Report any non-zero exit from the other JSON files with the
-  full shell output.
+- `nom_jsonpp`: feed it every `.json` file copied into the build tree's `bin`
+  directory (e.g. `build/<preset>/bin/*.json`), one per execution, except
+  `auctions.json`. That file is 8 MB and on a debug build takes roughly 30 s
+  to read and output; the release build takes about 10 s. Test `auctions.json`
+  as a background task and report if the real time exceeds those figures.
+  Report any non-zero exit from the other JSON files with the full shell
+  output.
 
 - `nom_font`: minimum invocation is
   `--text "Hello, world!" $(pwd)/build/release-dynamic/bin/OpenSans-Regular.ttf`.
@@ -79,14 +97,70 @@ cmake --install build/debug
   ```shell
   ALSOFT_LOGLEVEL=3 ./build/debug/bin/nom_astream
   ```
+- `nom_gamecontroller_ev`: run `scripts/virtual_gamepad.py` to exercise
+  pause/resume, buttons, axes, and the d-pad using a virtual Logitech F310.
+  Requires the `evdev` Python package (PyPI name `evdev`; upstream project
+  `python-evdev`) and read/write access to `/dev/uinput` and the system input
+  event nodes (root or membership in the `input` group).
+  CTest registers this as `GameControllerVirtualInput` only when the test
+  target is configured with both `BUILD_TESTS=ON` and `BUILD_EXAMPLES=ON`
+  (presets such as `debug` set both), on Linux, with `evdev` importable and
+  `/dev/uinput` access available; otherwise it is not registered.
+
+  Set up a Python virtual environment from the repository root before
+  configuring, so that `FindPython3` picks up the interpreter that has
+  `evdev` installed:
+
+  ```shell
+  python3 -m venv .venv
+  .venv/bin/python -m pip install --upgrade pip
+  .venv/bin/python -m pip install evdev
+  ```
+
+  Activate the environment before configuring, so that CMake finds the
+  interpreter inside it:
+
+  ```shell
+  . .venv/bin/activate
+  cmake -S . --preset debug -DNOM_USE_CCACHE=on
+  ```
+
+  The only third-party dependency used by `scripts/virtual_gamepad.py` is
+  `evdev`; everything else it imports (`os`, `signal`, `subprocess`, `sys`,
+  `time`, `threading`) is in the standard library. `evdev` ships C extension
+  modules, so a wheel is required for the running interpreter; otherwise a
+  compiler and the Linux kernel headers are needed to build it from source.
+
+  Run the harness with the venv interpreter, from the repository root:
+
+  ```shell
+  .venv/bin/python scripts/virtual_gamepad.py build/debug-dynamic/bin/nom_gamecontroller_ev
+  ```
+
+  `FindPython3` uses the virtual environment first by default
+  (`Python3_FIND_VIRTUALENV=FIRST`), but the check that decides whether
+  CTest registers the test runs while CMake configures: the venv must be
+  active at configure time, not merely created. Verify the interpreter that
+  CMake will use, and that it can import `evdev`:
+
+  ```shell
+  .venv/bin/python -c "import evdev"
+  cd build/debug && ctest -R GameControllerVirtualInput
+  ```
+
 
 ### Public API documentation
 
 ```shell
 cmake -S . --preset <preset> -DBUILD_DOCS=1
+cmake --build build/<preset> --target docs
 ```
 
-Generated docs are in `build/<preset>/docs/html`.
+Generated docs are in `build/<preset>/docs/html`; Doxygen creates that
+directory itself, so it does not need to be created beforehand. LaTeX output
+is disabled in `cmake/templates/Doxyfile.in` (`GENERATE_LATEX = NO`); enable
+it there and create `build/<preset>/docs/latex` before building the `docs`
+target if the LaTeX output is wanted.
 
 ## Conventions
 
@@ -102,7 +176,9 @@ Generated docs are in `build/<preset>/docs/html`.
   toolchain on Linux, macOS, and Windows.
 
 - New source files may use C++17 without extensions, provided they do not break
-  existing contracts or downstream users.
+  existing contracts or downstream users. The library targets are compiled as
+  C++14 unless the build is configured with `-DNOM_USE_CXX17=ON`, which is
+  experimental and switches every target to `cxx_std_17`.
 
 - Windows 10 and 11 use Microsoft Visual C++ Build Tools 2022 with the
   `clang-cl` dialect. See `CMakePresets.json` for the general build environment.
@@ -111,8 +187,12 @@ Generated docs are in `build/<preset>/docs/html`.
 
 - Auto-generated files must never be edited by hand:
   - `include/nomlib/config.hpp`
-  - `include/nomlib/export.hpp`
   - `include/nomlib/version.hpp`
+
+- `include/nomlib/export.hpp` is generated by `generate_export_header` in
+  `src/core/CMakeLists.txt` into `build/<preset>/src/core/export.hpp` (core's
+  build tree) and installed to `<prefix>/include/nomlib/export.hpp`. There is
+  no source-tree copy to edit.
 
 - These paths are also off-limits:
   - `tmp`
@@ -121,16 +201,26 @@ Generated docs are in `build/<preset>/docs/html`.
   - `extra`
   - `build` / `build.*`
 
+## git commits style
+
+@.github/commit.md
+
+## semantic versioning
+
+@.github/version.md
+
 ## Third-party dependencies
 
-- vcpkg handles all nomlib dependencies. See `vcpkg.json` and
-  `vcpkg-configuration.json`. The `vcpkg_installed` directory is managed by
-  vcpkg and must not be edited manually.
+- The `vcpkg_installed` directory is managed by vcpkg and must not be edited
+  manually. Dependency manifests are `vcpkg.json` and
+  `vcpkg-configuration.json`; some dependencies are FetchContent'd (below).
 
-- CMake-managed dependencies are listed in `vendor/CMakeLists.txt`:
+- CMake-managed dependencies are FetchContent'd in `vendor/CMakeLists.txt`:
   - `gtest` — required for unit tests, including `VisualUnitTest`.
-  - `jsoncpp`, `rapidxml`, `tclap` — header-only or near-header-only;
+  - `jsoncpp`, `rapidxml` — header-only or near-header-only;
     used by `nomlib-serializers`, examples, and unit tests.
+  - `gamecontroller_db` (SDL_GameControllerDB) — downloaded on every
+    configure; `NOM_INSTALL_GCDB` no longer gates the download.
 
 - Third-party library details and historical notes are in `third-party/README.md`,
   or at https://nomlib.479831.xyz/frs/README.md if the local file is missing.
@@ -147,4 +237,37 @@ ideas, and experiments; treat it as read-only unless asked to review it.
 Before finishing a change, run the narrowest test or example that exercises
 it. If no existing test covers the new path, create one under `tests/src/<test_name>`
 and put headers under `tests/include/nomlib/<test_name>`. Tests must follow
-the Google Test v10.x API bundled with the project.
+the Google Test v1.11.0 API bundled with the project (see the `GTEST_TAG`
+setting in `vendor/CMakeLists.txt`).
+
+## AI Runtime Artifacts
+
+Whenever a subagent finishes or you complete a review pass, immediately
+write the output to disk using the `write` tool:
+
+- **Scout findings & observations:** Save to `.omp/reports/scout/<YYYY-MM-DD>-<topic>.md`
+- **Security reviews:** Save to `.omp/reports/security/<YYYY-MM-DD>-<scope>.md`
+- **General architectural observations:** Save to `.omp/reports/observations/<YYYY-MM-DD>-<topic>.md`
+
+These directories are gitignored runtime scratch; the artifacts are not
+expected to be committed.
+
+## vcpkg
+
+- This repository checks out the latest version of `vcpkg` via git submodule
+at `vendor/vcpkg`. Even if you find another existing copy of `vcpkg`, i.e.:
+`VCPKG_ROOT`, you must disregard this and use the vendored version supplied
+here.
+
+- bootstrap of vcpkg goes like this -- from this project's repository root:
+
+```bash
+git submodule sync
+git submodule update --init
+vendor/vcpkg/bootstrap-vcpkg.sh
+```
+Use vcpkg like this:
+
+```bash
+vendor/vcpkg/vcpkg version
+```

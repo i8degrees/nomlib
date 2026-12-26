@@ -45,7 +45,7 @@ class SpriteTest: public nom::VisualUnitTest
     /// \remarks This method is called at the start of each unit test.
     SpriteTest()
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
                           NOM_LOG_PRIORITY_VERBOSE );
 
       this->set_window_flags(SDL_WINDOW_RESIZABLE);
@@ -62,7 +62,7 @@ class SpriteTest: public nom::VisualUnitTest
     /// \remarks This method is called at the end of each unit test.
     virtual ~SpriteTest()
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
                           NOM_LOG_PRIORITY_VERBOSE );
     }
 
@@ -70,7 +70,7 @@ class SpriteTest: public nom::VisualUnitTest
     /// unit test.
     virtual void SetUp()
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
                           NOM_LOG_PRIORITY_VERBOSE );
 
       std::string res_file = nom::UnitTest::test_set() + ".json";
@@ -95,21 +95,21 @@ class SpriteTest: public nom::VisualUnitTest
     /// unit test.
     virtual void TearDown()
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
                           NOM_LOG_PRIORITY_VERBOSE );
     }
 
     /// \remarks This method is called at the start of each test case.
     static void SetUpTestCase()
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
                           NOM_LOG_PRIORITY_VERBOSE );
     }
 
     /// \remarks This method is called at the end of each test case.
     static void TearDownTestCase()
     {
-      NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
+      NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_UNIT_TEST,
                           NOM_LOG_PRIORITY_VERBOSE );
     }
 
@@ -413,20 +413,16 @@ int main(int argc, char** argv)
   ::testing::InitGoogleTest(&argc, argv);
 
   // Set the current working directory path to the path leading to this
-  // executable file; used for unit tests that require file-system I/O.
-  if( nom::init(argc, argv) == false )
+  // executable file and initialize the nom::UnitTest framework.
+  const auto test_result = nom::init_test_env(argc, argv, std::cout, std::cerr);
+  if( test_result != nom::InitResult::Ready )
   {
-    NOM_LOG_CRIT(NOM_LOG_CATEGORY_APPLICATION, "Could not initialize nomlib.");
-    return NOM_EXIT_FAILURE;
+    return test_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
-  atexit( nom::quit );
 
-  // nom::UnitTest framework integration
-  nom::init_test(argc, argv);
-
-  // nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_CRITICAL);
-  // nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
-  // nom::SDL2Logger::set_logging_priority(NOM_LOG_CATEGORY_APPLICATION, nom::NOM_LOG_PRIORITY_CRITICAL);
+  // nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_CRITICAL);
+  // nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
+  // nom::ConsoleLogger::set_priority(NOM_LOG_CATEGORY_APPLICATION, nom::NOM_LOG_PRIORITY_CRITICAL);
 
   return RUN_ALL_TESTS();
 }

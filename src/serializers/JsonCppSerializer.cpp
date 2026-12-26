@@ -33,33 +33,90 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Private headers (third-party)
 #include "json/json.h"
+
 namespace nom {
+
+bool JsonCppSerializer::write_human_inline_value( std::ostream& output,
+                                                  const Value& value,
+                                                  const std::string& indent ) const
+{
+  const bool object = value.object_type();
+  if( !object && !value.array_type() )
+  {
+    Json::Value scalar;
+    if( !this->write_value( value, scalar ) ) return false;
+    Json::FastWriter writer;
+    writer.omitEndingLineFeed();
+    output << writer.write( scalar );
+    return true;
+  }
+
+  output << ( object ? '{' : '[' );
+  if( !value.empty() )
+  {
+    const std::string child_indent = indent + JSONCPP_INDENTION_LEVEL;
+    const char* separator = "\n";
+    if( object )
+    {
+      for( const std::string& key : value.ordered_member_names() )
+      {
+        output << separator << child_indent
+               << Json::valueToQuotedString( key.c_str() ) << ": ";
+        if( !this->write_human_inline_value( output, value[key], child_indent ) ) return false;
+        separator = ",\n";
+      }
+    }
+    else
+    {
+      for( const Value& element : value )
+      {
+        output << separator << child_indent;
+        if( !this->write_human_inline_value( output, element, child_indent ) ) return false;
+        separator = ",\n";
+      }
+    }
+    output << '\n' << indent;
+  }
+  output << ( object ? '}' : ']' );
+  return true;
+}
 
 JsonCppSerializer::JsonCppSerializer( void ) :
   options_{ SerializerOptions::HumanFriendly }
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 JsonCppSerializer::~JsonCppSerializer( void )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 JsonCppSerializer::JsonCppSerializer( enum SerializerOptions options ) :
   options_{ options }
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 std::string JsonCppSerializer::serialize  ( const Value& source )
 {
   std::stringstream os;
-  Json::Value buffer;
 
+  if( this->options_ == SerializerOptions::HumanInline )
+  {
+    if( !this->write_human_inline_value( os, source, "" ) )
+    {
+      NOM_LOG_ERR( NOM_LOG_CATEGORY_SYSTEM, "Could not serialize the source object." );
+      return "";
+    }
+    os << "\n";
+    return os.str();
+  }
+
+  Json::Value buffer;
   if( this->write( source, buffer ) == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not serialize the source object." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not serialize the source object." );
     return "\0";
   }
 
@@ -81,11 +138,13 @@ bool JsonCppSerializer::save  ( const Value& source, const std::string& filename
 {
   std::ofstream fp;
 
-  fp.open( filename );
+  // HumanInline promises LF bytes even on platforms with text-mode translation.
+  fp.open( filename, this->options_ == SerializerOptions::HumanInline
+                     ? std::ios::out | std::ios::binary : std::ios::out );
 
   if ( ! fp.is_open() || ! fp.good() )
   {
-    NOM_LOG_ERR ( NOM, "Could not save output to file: " + filename );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not save output to file: " + filename );
     return false;
   }
 
@@ -141,13 +200,13 @@ bool JsonCppSerializer::write( const Value& source, Json::Value& dest ) const
 
           if( this->write_array( itr->ref(), dest[idx][key] ) == false )
           {
-            NOM_LOG_ERR( NOM, "Could not serialize values; invalid array???" );
+            NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid array???" );
             return false;
           }
 
           if( this->write_object( itr->ref(), dest[idx][key] ) == false )
           {
-            NOM_LOG_ERR( NOM, "Could not serialize values; invalid object?" );
+            NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid object?" );
             return false;
           }
         } // end for objects loop
@@ -182,14 +241,14 @@ bool JsonCppSerializer::write( const Value& source, Json::Value& dest ) const
         // Array within an object.
         if( this->write_array( itr->ref(), dest[root_key][key] ) == false )
         {
-          NOM_LOG_ERR( NOM, "Could not serialize values; invalid array???" );
+          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid array???" );
           return false;
         }
 
         // Object within an object.
         if( this->write_object( itr->ref(), dest[root_key][key] ) == false )
         {
-          NOM_LOG_ERR( NOM, "Could not serialize values; invalid object?" );
+          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid object?" );
           return false;
         }
       } // end for objects loop
@@ -210,16 +269,14 @@ bool JsonCppSerializer::write( const Value& source, Json::Value& dest ) const
         return false;
       }
     }
-    else // Non-array, non-object nom::Value type
+    else // Scalar value in a top-level object.
     {
-      #if defined( NOM_DEBUG_JSONCPP_SERIALIZER_VALUES )
-        NOM_DUMP( itr->type_name() );
-        NOM_DUMP( member.key() );
-        NOM_DUMP( itr->stringify() );
-      #endif
-
-      NOM_LOG_ERR( NOM, "Could not serialize values; not an array or an object?" );
-      // return false;
+      if( this->write_object( itr->ref(), dest[root_key] ) == false )
+      {
+        NOM_LOG_ERR( NOM_LOG_CATEGORY_SYSTEM,
+                     "Could not serialize a top-level object value." );
+        return false;
+      }
     }
 
     // EOF source node iteration
@@ -403,7 +460,7 @@ bool JsonCppSerializer::write_array( const Value& object, Json::Value& dest ) co
       {
         if( this->write_array( itr->ref(), dest ) == false )
         {
-          NOM_LOG_ERR( NOM, "Could not serialize values; invalid array???" );
+          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid array???" );
           return false;
         }
 
@@ -415,7 +472,7 @@ bool JsonCppSerializer::write_array( const Value& object, Json::Value& dest ) co
       {
         if( this->write_object( itr->ref(), dest[index] ) == false )
         {
-          NOM_LOG_ERR( NOM, "Could not serialize values; invalid object???" );
+          NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid object???" );
           return false;
         }
 
@@ -473,7 +530,7 @@ bool JsonCppSerializer::write_object( const Value& object, Json::Value& dest ) c
       //
       // if( this->write_array( object, dest ) == false )
       // {
-      //   NOM_LOG_ERR( NOM, "Could not serialize values; invalid array???" );
+      //   NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not serialize values; invalid array???" );
       //   return false;
       // }
 

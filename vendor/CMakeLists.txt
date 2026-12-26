@@ -57,17 +57,6 @@ FetchContent_Declare(
   COMMAND         patch <SOURCE_DIR>/src/lib_json/CMakeLists.txt "${PATCHES_DIR}/jsoncpp_no-install.patch"
 )
 
-# >> tclap v1.2.1 by ...
-# >> headers only library
-set(TCLAP_TAG "tclap-1-2-1-release-final")
-set(TCLAP_URL "https://github.com/mirror/tclap/archive/refs/tags/${TCLAP_TAG}.zip")
-set(TCLAP_SHA512 "9e771f4e4a0cd9426bc8754d77a26a2c84de0c1ee09b58bb3e9066fba81f19bfa113e5060d31f05999dfc0c47146d501658c4a35531f9a135152dc5b4275224b")
-FetchContent_Declare(
-  tclap
-  URL             "${TCLAP_URL}"
-  URL_HASH        "SHA512=${TCLAP_SHA512}"
-)
-
 # >> RapidXML v1.13 by discord
 # >> headers-only library
 set(RAPIDXML_TAG "master")
@@ -107,7 +96,7 @@ set(JSONCPP_WITH_POST_BUILD_UNITTEST OFF CACHE INTERNAL "prevent cache pollution
 set(JSONCPP_WITH_PKGCONFIG_SUPPORT OFF CACHE INTERNAL "prevent cache pollution")
 set(JSONCPP_WITH_CMAKE_PACKAGE OFF CACHE INTERNAL "prevent cache pollution")
 
-FetchContent_MakeAvailable(jsoncpp tclap rapidxml)
+FetchContent_MakeAvailable(jsoncpp rapidxml)
 
 #
 ## Internal env
@@ -116,7 +105,6 @@ FetchContent_MakeAvailable(jsoncpp tclap rapidxml)
 
 set(JSONCPP_SOURCE_DIR "${CMAKE_BINARY_DIR}/_deps/jsoncpp-src/dist" CACHE PATH "jsoncpp source tree")
 set(JSONCPP_INCLUDE_DIR "${CMAKE_BINARY_DIR}/_deps/jsoncpp-src/dist" CACHE PATH "jsoncpp headers tree")
-set(TCLAP_INCLUDE_DIR "${CMAKE_BINARY_DIR}/_deps/tclap-src/include" CACHE PATH "tclap headers tree")
 set(RAPIDXML_INCLUDE_DIR "${CMAKE_BINARY_DIR}/_deps/rapidxml-src" CACHE PATH "rapidxml headers tree")
 set(gcdb_SOURCE_DIR "${CMAKE_BINARY_DIR}/_deps/gamecontroller_db-src" CACHE PATH "SDL_gamecontrollerDB source tree")
 

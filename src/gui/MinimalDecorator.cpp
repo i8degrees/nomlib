@@ -32,12 +32,12 @@ namespace nom {
 
 MinimalDecorator::MinimalDecorator( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 MinimalDecorator::~MinimalDecorator( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ObjectTypeInfo MinimalDecorator::type( void ) const

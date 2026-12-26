@@ -19,11 +19,7 @@ class NOM_EXPORT ALAudioContext: public IAudioContext
     ALCcontext* context() const;
     void set_context(ALCdevice* dev);
 
-    // FIXME(JEFF): Investigate why we see warning messages regarding our
-    // context closure when ALSOFT_LOGLEVEL=3 is set
     // Shutdown our OpenAL context
-    // This call can fail when a) one or more buffers are still allocated; b)
-    // the presently allocated OpenAL context is ...
     virtual void release() override;
 
     virtual void resume() override; // unwind (begin)
@@ -31,8 +27,12 @@ class NOM_EXPORT ALAudioContext: public IAudioContext
     virtual bool connected() override; // ALC_CONNECTED extension
     virtual bool valid() override; // ctx_ != nullptr
 
-    virtual nom::real32 master_volume() override;
+    virtual nom::real32 master_volume() const override;
     virtual void set_master_volume(nom::real32 gain) override;
+
+    virtual bool muted() const override;
+    virtual void mute() override;
+    virtual void unmute() override;
 
     virtual void update(nom::real32 delta) override;
     //virtual void render(nom::real32 delta) override;

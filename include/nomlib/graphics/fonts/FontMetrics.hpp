@@ -46,13 +46,13 @@ struct NOM_EXPORT FontMetrics
     ascent ( 0 ),
     descent ( 0 )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// Destructor
   ~FontMetrics ( void )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// Maximum height of a font

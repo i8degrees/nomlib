@@ -55,7 +55,7 @@ void VisualUnitTest::initialize( const Size2i& res )
   Path p;
   File fp;
 
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
   // Use the same timestamp string across multiple object instances to prevent
   // multiple output directories for screen-shots intended for the same test
@@ -291,7 +291,7 @@ void VisualUnitTest::SetUp( void )
 
 VisualUnitTest::~VisualUnitTest()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
   Path p;
   File file;
@@ -317,17 +317,34 @@ VisualUnitTest::~VisualUnitTest()
   if( VisualUnitTest::visual_test_.images().empty() == true ) {
 
     NOM_LOG_DEBUG( NOM_LOG_CATEGORY_APPLICATION, "output_dir:", output_dir );
-    NOM_LOG_DEBUG(  NOM_LOG_CATEGORY_APPLICATION, "num_files:",
-                    file.num_files( this->output_directory() ) );
 
     if( file.exists(output_dir) == true ) {
+      const nom::size_type num_files = file.num_files( output_dir );
+      NOM_LOG_DEBUG( NOM_LOG_CATEGORY_APPLICATION, "num_files:", num_files );
 
-      // NOTE: I don't **think** that there should ever be a case where there
-      // is an empty directory minus an info.json file, but bugs have had their
-      // way of sneaking in here before, so -- this hopefully this will catch
-      // any nasty surprises!
-      NOM_ASSERT(file.exists(output_dir + p.native() + "info.json") == false);
-      file.rmdir(output_dir);
+      const std::string info_file = output_dir + p.native() + "info.json";
+      const bool has_info_json = file.exists( info_file );
+
+      if( has_info_json == true ) {
+        if( NOM_TEST_FLAG(reference_screenshot) == true && num_files > 1 ) {
+          // Re-running with -r without -f/--force refuses to overwrite existing
+          // reference images, leaving visual_test_.images() empty even though
+          // Reference/ already holds a populated image set and info.json.
+          NOM_LOG_ERR( NOM_LOG_CATEGORY_APPLICATION,
+                       "Reference directory already contains an existing image set (use -f/--force to overwrite):",
+                       info_file );
+        } else {
+          // NOTE: There should never be a directory containing only an orphaned
+          // info.json file with no images, or a fresh comparison directory that
+          // already contains info.json when no images were captured.
+          NOM_LOG_ERR( NOM_LOG_CATEGORY_APPLICATION,
+                       "Unexpected info.json in output directory with no captured images:",
+                       info_file );
+          NOM_ASSERT( has_info_json == false );
+        }
+      } else if( num_files == 0 ) {
+        file.rmdir(output_dir);
+      }
     }
   }
 
@@ -349,6 +366,25 @@ int VisualUnitTest::on_run( void )
   if( this->screenshot_frames_.size() < 1 && NOM_TEST_FLAG(disable_comparison) == false )
   {
     NOM_LOG_ERR( NOM, "Did you forget to append screen-shot frames to the unit test before calling ::on_run?" );
+  }
+
+  // Render to a fixed-size off-screen texture when supported so captured
+  // screenshots always match this->resolution() even if a tiling window
+  // manager or display scaling resizes the visible window asynchronously.
+  SDL_Renderer* sdl_renderer = this->render_window().renderer();
+  std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)> capture_target(
+    nullptr, &SDL_DestroyTexture );
+  if( sdl_renderer != nullptr &&
+      SDL_RenderTargetSupported( sdl_renderer ) == SDL_TRUE )
+  {
+    const Size2i res = this->resolution();
+    const RendererInfo caps = this->render_window().caps();
+    capture_target.reset( SDL_CreateTexture(
+      sdl_renderer,
+      caps.optimal_texture_format(),
+      SDL_TEXTUREACCESS_TARGET,
+      res.w,
+      res.h ) );
   }
 
   while( this->app_state() == true ) {
@@ -377,13 +413,26 @@ int VisualUnitTest::on_run( void )
       itr->operator()( 0 );
     }
 
+    if( capture_target != nullptr )
+    {
+      SDL_SetRenderTarget( sdl_renderer, capture_target.get() );
+    }
+
     for( auto itr = this->render_callbacks_.begin(); itr != this->render_callbacks_.end(); ++itr )
     {
       itr->operator()( this->render_window() );
     }
 
     // Check to see if termination conditions for the main loop are met
-    if( this->on_frame_end( elapsed_frames ) == true )
+    const bool done = this->on_frame_end( elapsed_frames );
+
+    if( capture_target != nullptr )
+    {
+      SDL_SetRenderTarget( sdl_renderer, nullptr );
+      SDL_RenderCopy( sdl_renderer, capture_target.get(), nullptr, nullptr );
+    }
+
+    if( done == true )
     {
       if( NOM_TEST_FLAG(interactive) == false )
       {
@@ -448,6 +497,18 @@ bool VisualUnitTest::on_frame_end( uint elapsed_frames )
     {
       if( NOM_TEST_FLAG( force_overwrite ) == true )  // --force command option
       {
+        if( ConsoleLogger::priority( NOM_LOG_CATEGORY_TEST ) > NOM_LOG_PRIORITY_INFO )
+        {
+          ConsoleLogger::set_priority( NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_INFO );
+        }
+        if( ConsoleLogger::rate_limit() != 0 )
+        {
+          ConsoleLogger::set_rate_limit( 0 );
+        }
+
+        NOM_LOG_INFO( NOM_LOG_CATEGORY_TEST,
+                      "Overwriting existing output image (-f/--force):",
+                      absolute_file_path );
         ret = this->render_window().save_png_file( absolute_file_path );
       }
       else

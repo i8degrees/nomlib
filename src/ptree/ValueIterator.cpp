@@ -32,17 +32,17 @@ namespace nom {
 
 ValueIterator::ValueIterator()
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ValueIterator::~ValueIterator()
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ValueIterator::ValueIterator(const ValueIterator& rhs)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->copy(rhs);
 }
@@ -50,7 +50,7 @@ ValueIterator::ValueIterator(const ValueIterator& rhs)
 ValueIterator::ValueIterator(const ObjectIterator& rhs) :
   ValueIteratorBase(rhs)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ValueIterator::SelfType& ValueIterator::operator =(const SelfType& rhs)

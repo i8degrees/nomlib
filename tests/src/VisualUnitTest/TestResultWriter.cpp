@@ -42,12 +42,12 @@ TestResultWriter::TestResultWriter  (
   set2_(set2),
   results_(results)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 TestResultWriter::~TestResultWriter( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 void TestResultWriter::save_file( const std::string& filename )

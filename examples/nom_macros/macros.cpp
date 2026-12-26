@@ -42,7 +42,7 @@ nom::int32 main( nom::int32 argc, char* argv[] )
 
   // NOM_DUMP_VAR();
   NOM_DUMP_VAR( NOM_LOG_CATEGORY_TEST, "pos:", pos );
-  NOM_LOG_TRACE( NOM );
+  NOM_LOG_TRACE(NOM, nom::NOM_LOG_PRIORITY_DEBUG);
   NOM_STUBBED( NOM );
 
   NOM_LOG_VERBOSE( NOM, "Verbose message" );

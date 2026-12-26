@@ -32,7 +32,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <memory>
 
 #include "export.hpp"
-#include "nomlib/config.hpp"
+#include <cstdint>
+#include <ostream>
+
+#include "nomlib/types.hpp"
 
 namespace nom {
 
@@ -105,6 +108,9 @@ class NOM_EXPORT ConsoleOutput
     virtual void endl();
 
   protected:
+    struct ImplTag {};
+    ConsoleOutput( std::ostream& os, ImplTag );
+
     /// \brief The output stream to use; i.e.: std::cout or std::cerr.
     std::ostream& out_;
 
@@ -115,6 +121,7 @@ class NOM_EXPORT ConsoleOutput
     ConsoleOutput::Color lcolor_;
 
   private:
+    void init_impl();
     /// \brief Get the value of an environment variable.
     ///
     /// \returns A null-terminated string (zero length) upon err, such as an

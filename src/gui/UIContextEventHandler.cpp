@@ -41,14 +41,14 @@ namespace nom {
 UIContextEventHandler::UIContextEventHandler( UIContext* ctx ) :
   ctx_( ctx )
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 
   NOM_ASSERT( this->ctx_->context() != nullptr );
 }
 
 UIContextEventHandler::~UIContextEventHandler()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 
 void UIContextEventHandler::process_event(const nom::Event& ev)

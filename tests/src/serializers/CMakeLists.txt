@@ -157,7 +157,6 @@ if(NOM_BUILD_SERIALIZERS_XML_TESTS)
   )
 endif(NOM_BUILD_SERIALIZERS_XML_TESTS)
 
-# TODO: Use resources cfg file
 if(NOM_BUILD_JSON_CONFIG_FILE_TESTS)
 
   add_executable(JsonConfigFileTest
@@ -191,13 +190,6 @@ if(NOM_BUILD_JSON_CONFIG_FILE_TESTS)
                     "" # args
                     "JsonConfigFileTest.cpp" )
 
-  # !! VERIFY
-  # For development:
-  add_custom_command(TARGET JsonConfigFileTest POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-    "${NOM_TESTS_RESOURCES_DIR}/json/"
-    $<TARGET_FILE_DIR:JsonConfigFileTest>
-  )
 endif(NOM_BUILD_JSON_CONFIG_FILE_TESTS)
 
 if( NOM_BUILD_SERIALIZERS_HTML_TESTS )

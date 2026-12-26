@@ -34,12 +34,12 @@ namespace nom {
 
 RocketSDL2SystemInterface::~RocketSDL2SystemInterface()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 
 void RocketSDL2SystemInterface::Release()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 
   delete this;
 }
@@ -65,7 +65,7 @@ bool RocketSDL2SystemInterface::LogMessage(Rocket::Core::Log::Type type, const R
   {
     case Rocket::Core::Log::LT_ALWAYS:
     {
-      NOM_LOG_DEBUG( NOM, message.CString() );
+      NOM_LOG_DEBUG(NOM_LOG_CATEGORY_SYSTEM, message.CString() );
       break;
     }
 

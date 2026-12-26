@@ -48,7 +48,7 @@ const char* PlayAudioSource::DEBUG_CLASS_NAME = "[PlayAudioSource]:";
 PlayAudioSource::
 PlayAudioSource(audio::IOAudioEngine* dev, const char* filename)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_ACTION,
                      nom::NOM_LOG_PRIORITY_VERBOSE);
 
   audio::SoundBuffer* buffer = nullptr;
@@ -105,7 +105,7 @@ PlayAudioSource(audio::IOAudioEngine* dev, const char* filename)
 PlayAudioSource::
 PlayAudioSource(audio::IOAudioEngine* dev, audio::SoundBuffer* buffer)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_ACTION,
                      nom::NOM_LOG_PRIORITY_VERBOSE);
 
   NOM_ASSERT_INVALID_PATH("TODO");
@@ -121,7 +121,7 @@ PlayAudioSource(audio::IOAudioEngine* dev, audio::SoundBuffer* buffer)
 #endif
 PlayAudioSource::~PlayAudioSource()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_ACTION,
                      nom::NOM_LOG_PRIORITY_VERBOSE);
 }
 

@@ -35,14 +35,14 @@ namespace nom {
 
 FontPage::FontPage()
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->invalidate();
 }
 
 FontPage::~FontPage()
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 bool FontPage::valid() const
@@ -61,6 +61,7 @@ void FontPage::invalidate()
   this->next_row = 0;
   this->glyphs.clear();
   this->rows.clear();
+  this->metrics = FontMetrics();
 }
 
 } // namespace nom

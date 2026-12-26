@@ -35,17 +35,17 @@ namespace nom {
 
 Rectangle::Rectangle()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_RENDER, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_RENDER, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 Rectangle::~Rectangle()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_RENDER, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_RENDER, NOM_LOG_PRIORITY_VERBOSE);
 }
 
 Rectangle::Rectangle(const IntRect& rect, const Color4i& fill)
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE_RENDER, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_RENDER, NOM_LOG_PRIORITY_VERBOSE);
 
   this->set_bounds(rect);
   this->set_fill_color(fill);
@@ -134,7 +134,7 @@ void Rectangle::draw(RenderTarget& target) const
 
   if ( SDL_SetRenderDrawColor ( target.renderer(), this->fill_color().r, this->fill_color().g, this->fill_color().b, this->fill_color().a ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return;
   }
 
@@ -143,7 +143,7 @@ void Rectangle::draw(RenderTarget& target) const
 
   if ( SDL_RenderFillRect ( target.renderer(), &render_coords ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return;
   }
 }

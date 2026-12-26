@@ -158,7 +158,7 @@ TEST_F( JsonCppDeserializerTest, DeserializeArrayValues_ArrayValues )
   EXPECT_EQ( false, o[0]["arr"][4].get_bool() );
 }
 
-TEST_F( JsonCppDeserializerTest, DeserializeArrayValues_SimpleObjectValues )
+TEST_F( JsonCppDeserializerTest, DeserializeArrayValues_SimpleArrayObjectValues )
 {
   Value o = expected_in( "[{\"id\":5,\"level\":4,\"name\":\"Diablos\",\"owner\":false}]\n" );
 
@@ -168,6 +168,84 @@ TEST_F( JsonCppDeserializerTest, DeserializeArrayValues_SimpleObjectValues )
   EXPECT_EQ( "Diablos", o[0]["name"].get_string() );
   EXPECT_EQ( 4, o[0]["level"].get_int() );
   EXPECT_EQ( false, o[0]["owner"].get_bool() );
+}
+
+// Anonymous object test
+TEST_F( JsonCppDeserializerTest, DeserializeObjectValues_SimpleObjectValues )
+{
+  Value o = expected_in( "{\"id\":5,\"name\":\"Diablos\",\"owner\":false,\"empty\":null,\"tags\":[\"fire\",\"ice\"],\"details\":{\"rank\":2}}\n" );
+
+  EXPECT_EQ( false, o.array_type() );
+  EXPECT_EQ( true, o.object_type() );
+  EXPECT_EQ( 5, o["id"].get_int() );
+  EXPECT_EQ( "Diablos", o["name"].get_string() );
+  EXPECT_EQ( false, o["owner"].get_bool() );
+  EXPECT_TRUE( o["empty"].null_type() );
+  ASSERT_TRUE( o["tags"].array_type() );
+  EXPECT_EQ( "ice", o["tags"][1].get_string() );
+  EXPECT_EQ( 2, o["details"]["rank"].get_int() );
+}
+
+TEST_F( JsonCppDeserializerTest, DeserializeObjectValues_EmptyObject )
+{
+  const Value o = expected_in( "{}\n" );
+
+  EXPECT_TRUE( o.object_type() );
+  EXPECT_EQ( 0, o.size() );
+}
+
+TEST_F( JsonCppDeserializerTest, DeserializePreservesObjectMemberOrder )
+{
+  const Value value = expected_in(
+    "{\"z\":0,\"a\":1,\"items\":[{\"y\":2,\"b\":3}]}" );
+
+  ASSERT_TRUE( value.object_type() );
+  EXPECT_EQ( (Value::Members{ "z", "a", "items" }),
+             value.ordered_member_names() );
+  EXPECT_EQ( (Value::Members{ "a", "items", "z" }), value.member_names() );
+  ASSERT_TRUE( value["items"][0].object_type() );
+  EXPECT_EQ( (Value::Members{ "y", "b" }),
+             value["items"][0].ordered_member_names() );
+  EXPECT_EQ( (Value::Members{ "b", "y" }),
+             value["items"][0].member_names() );
+}
+
+TEST_F( JsonCppDeserializerTest, DeserializeEmptyArray )
+{
+  const Value value = expected_in( "[]" );
+
+  EXPECT_TRUE( value.array_type() );
+  EXPECT_TRUE( value.empty() );
+}
+
+TEST_F( JsonCppDeserializerTest, MixedArrayPreservesPositionsAndEmptyTypes )
+{
+  const Value items = expected_in( R"([42,{},null,[],[false]])" );
+  ASSERT_TRUE( items.array_type() );
+  ASSERT_EQ( 5u, items.size() );
+  EXPECT_EQ( 42, items[0].get_int() );
+  EXPECT_TRUE( items[1].object_type() );
+  EXPECT_TRUE( items[1].empty() );
+  EXPECT_TRUE( items[2].null_type() );
+  EXPECT_TRUE( items[3].array_type() );
+  EXPECT_TRUE( items[3].empty() );
+  ASSERT_TRUE( items[4].array_type() );
+  EXPECT_TRUE( items[4][0].bool_type() );
+}
+
+TEST_F( JsonCppDeserializerTest, MutatingACopyPreservesOriginalOrder )
+{
+  const Value original = expected_in( R"({"z":1,"a":2,"m":3})" );
+  ASSERT_TRUE( original.object_type() );
+  Value edited;
+  edited = original;
+  edited["m"] = 4;
+  edited.erase( "a" );
+  edited["a"] = 5;
+  EXPECT_EQ( (Value::Members{ "z", "m", "a" }), edited.ordered_member_names() );
+  EXPECT_EQ( (Value::Members{ "z", "a", "m" }), original.ordered_member_names() );
+  edited.clear();
+  EXPECT_TRUE( edited.ordered_member_names().empty() );
 }
 
 TEST_F( JsonCppDeserializerTest, DeserializeObjectValues_NullValue )

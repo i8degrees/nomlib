@@ -35,12 +35,12 @@ uint64 IObject::total_dealloc_bytes = 0;
 
 IObject::IObject( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 IObject::~IObject( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ObjectTypeInfo IObject::type( void ) const
@@ -65,7 +65,7 @@ void* IObject::operator new( nom::size_type mem )
   // std::stringstream os;
 
   // os << "Memory allocation of: " << mem << " bytes.";
-  // NOM_LOG_INFO( NOM, os.str() );
+  // NOM_LOG_INFO(NOM_LOG_CATEGORY_SYSTEM, os.str() );
 
   IObject::total_alloc_bytes = IObject::total_alloc_bytes + mem;
 
@@ -77,7 +77,7 @@ void IObject::operator delete( void* ptr )
   // std::stringstream os;
 
   // os << "Memory deallocation of: " << sizeof( ptr ) << " bytes.";
-  // NOM_LOG_INFO( NOM, os.str() );
+  // NOM_LOG_INFO(NOM_LOG_CATEGORY_SYSTEM, os.str() );
 
   IObject::total_dealloc_bytes = IObject::total_dealloc_bytes + sizeof( ptr );
 

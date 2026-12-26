@@ -56,7 +56,7 @@ class VisualUnitTestFrameworkNonDefaultCtorTest: public VisualUnitTest
     VisualUnitTestFrameworkNonDefaultCtorTest( void ) :
       VisualUnitTest( Size2i( 800, 600 ) )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       if( NOM_TEST_FLAG( interactive ) == true )
       {
@@ -94,7 +94,7 @@ class VisualUnitTestFrameworkNonDefaultCtorTest: public VisualUnitTest
     /// unit test.
     virtual void TearDown( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       // Ensure that we can use this virtual method without any ill effects.
     }
@@ -102,7 +102,7 @@ class VisualUnitTestFrameworkNonDefaultCtorTest: public VisualUnitTest
     /// \remarks This method is called at the start of each test case.
     static void SetUpTestCase( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       // Ensure that we can use this virtual method without any ill effects.
     }
@@ -110,7 +110,7 @@ class VisualUnitTestFrameworkNonDefaultCtorTest: public VisualUnitTest
     /// \remarks This method is called at the end of each test case.
     static void TearDownTestCase( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       // Ensure that we can use this virtual method without any ill effects.
     }
@@ -176,14 +176,12 @@ int main( int argc, char** argv )
   ::testing::InitGoogleTest( &argc, argv );
 
   // Set the current working directory path to the path leading to this
-  // executable file; used for unit tests that require file-system I/O.
-  NOM_ASSERT( nom::init( argc, argv ) == true );
-
-  atexit( nom::quit );
-
-  // nom::UnitTest framework integration; NOM_TEST_FLAG and
-  // nom::test_output_directory depends on this function call being made.
-  nom::init_test( argc, argv );
+  // executable file and initialize the nom::UnitTest framework.
+  const auto test_result = nom::init_test_env( argc, argv, std::cout, std::cerr );
+  if( test_result != nom::InitResult::Ready )
+  {
+    return test_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
+  }
 
   if( NOM_TEST_FLAG( reference_screenshot ) == true )
   {

@@ -292,6 +292,16 @@ class NOM_EXPORT Image
     /// \todo This method needs to mimic nom::Texture::draw
     void draw ( SDL_Surface* destination, const IntRect& bounds ) const;
 
+    /// \brief Blit this image onto another nom::Image surface.
+    ///
+    /// \param destination Destination image surface.
+    /// \param dst_pos     Top-left offset in \p destination.
+    /// \param src_bounds  Optional source sub-rectangle, or nom::IntRect::null
+    ///                    to blit the entire source image.
+    bool blit(Image& destination,
+              const Point2i& dst_pos = Point2i::zero,
+              const IntRect& src_bounds = IntRect::null) const;
+
     /// \brief    Set an additional color value multiplied into render copy
     ///           operations
     ///

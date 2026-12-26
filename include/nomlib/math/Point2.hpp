@@ -48,13 +48,13 @@ struct NOM_EXPORT Point2
     x ( -1 ),
     y ( -1 )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// Destructor
   ~Point2 ( void )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// Constructor variant for initializing x, y at construction
@@ -62,7 +62,7 @@ struct NOM_EXPORT Point2
     x ( x ),
     y ( y )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// \brief Copy constructor
@@ -75,7 +75,7 @@ struct NOM_EXPORT Point2
     x { static_cast<T> ( copy.x ) },
     y { static_cast<T> ( copy.y ) }
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// \brief Obtain a reference of the object.

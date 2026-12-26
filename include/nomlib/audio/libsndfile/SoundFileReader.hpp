@@ -77,7 +77,7 @@ class NOM_EXPORT SoundFileReader: public ISoundFileReader
     /// \brief A third-party file descriptor whose owned by the end-user.
     ///
     /// \see libsndfile
-    SNDFILE_tag* fp_;
+    SNDFILE_tag* fp_ = nullptr;
 };
 
 } // namespace audio

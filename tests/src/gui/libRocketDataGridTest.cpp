@@ -227,7 +227,7 @@ class libRocketDataGridTest: public nom::VisualUnitTest
     libRocketDataGridTest() :
       VisualUnitTest( Size2i(768,448) )
     {
-      // NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
 
       // The frame image to compare against the reference image set
       this->append_screenshot_frame( 0 );
@@ -236,7 +236,7 @@ class libRocketDataGridTest: public nom::VisualUnitTest
     /// \remarks This method is called at the end of each unit test.
     virtual ~libRocketDataGridTest()
     {
-      // NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \remarks Initialization callback for VisualUnitTest to act on, instead
@@ -305,7 +305,7 @@ class libRocketDataGridTest: public nom::VisualUnitTest
       nom::SearchPath resources;
       std::string ext = ".json";
 
-      // NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
 
       // VisualUnitTest environment init
       VisualUnitTest::SetUp();
@@ -401,7 +401,7 @@ class libRocketDataGridTest: public nom::VisualUnitTest
     /// unit test.
     virtual void TearDown()
     {
-      // NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
 
       this->desktop.shutdown();
 
@@ -411,13 +411,13 @@ class libRocketDataGridTest: public nom::VisualUnitTest
     /// \remarks This method is called at the start of each test case.
     static void SetUpTestCase()
     {
-      // NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \remarks This method is called at the end of each test case.
     static void TearDownTestCase()
     {
-      // NOM_LOG_TRACE( NOM );
+      NOM_LOG_TRACE(NOM_LOG_CATEGORY_TEST, NOM_LOG_PRIORITY_DEBUG);
     }
 
   protected:
@@ -663,23 +663,19 @@ int main( int argc, char** argv )
   }
 
   // Set the current working directory path to the path leading to this
-  // executable file; used for unit tests that require file-system I/O.
-  if( nom::init( argc, argv ) == false )
+  // executable file and initialize the nom::UnitTest framework.
+  const auto test_result = nom::init_test_env( argc, argv, std::cout, std::cerr );
+  if( test_result != nom::InitResult::Ready )
   {
-    nom::DialogMessageBox( "Critical Error", "Could not initialize nomlib.", nom::MessageBoxType::NOM_DIALOG_ERROR );
-    return NOM_EXIT_FAILURE;
+    return test_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
   }
-  atexit( nom::quit );
-
-  // nom::UnitTest framework integration
-  nom::init_test( argc, argv );
 
   // Log all messages from GUI
-  // nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE );
-  // nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+  // nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE );
+  // nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 
   // No logging output from testing functions (i.e.: event info)
-  nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_TEST, nom::NOM_LOG_PRIORITY_WARN );
+  nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_TEST, nom::NOM_LOG_PRIORITY_WARN );
 
   return RUN_ALL_TESTS();
 }

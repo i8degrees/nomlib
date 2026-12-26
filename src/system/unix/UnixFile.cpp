@@ -53,12 +53,12 @@ namespace nom {
 
 UnixFile::UnixFile()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 UnixFile::~UnixFile()
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 const std::string UnixFile::extension(const std::string& file)
@@ -128,7 +128,7 @@ bool UnixFile::set_path(const std::string& path)
 {
   if ( ::chdir( path.c_str() ) != 0 )
   {
-    NOM_LOG_ERR( NOM, "Unknown error on attempt to change working directory to: " + path );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Unknown error on attempt to change working directory to: " + path );
     return false;
   }
 
@@ -182,7 +182,7 @@ std::vector<std::string> UnixFile::read_dir(const std::string& dir_path)
   }
   else
   {
-    NOM_LOG_ERR( NOM, "Could not read directory path: " + dir_path );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not read directory path: " + dir_path );
   }
 
   return files;
@@ -197,14 +197,17 @@ const std::string UnixFile::resource_path(const std::string& identifier)
 const std::string UnixFile::user_documents_path()
 {
   Path p;
-  // missing
-  auto HOME = this->env("XDG_DOCUMENTS_HOME");
-  if(compare_string_insensitive(HOME, "") != 0) {
-    HOME = this->env("HOME");
-    return HOME + p.native() + "Documents";
+  const auto xdg_documents = this->env( "XDG_DOCUMENTS_DIR" );
+  if( !xdg_documents.empty() ) {
+    return xdg_documents;
   }
 
-  return HOME;
+  const auto home = this->env( "HOME" );
+  if( home.empty() ) {
+    return "";
+  }
+
+  return home + p.native() + "Documents";
 }
 
 const std::string UnixFile::user_app_support_path()

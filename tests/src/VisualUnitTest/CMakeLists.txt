@@ -32,13 +32,21 @@ target_link_libraries(VisualUnitTestFrameworkTest
     $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
 )
 
-nom_add_visual_test(  VisualUnitTestFrameworkTestGenRefImages
-                      ${TESTS_INSTALL_DIR}/VisualUnitTestFrameworkTest
-                      "-r" )
+add_test(NAME VisualUnitTestFrameworkTestGenRefImages
+  COMMAND VisualUnitTestFrameworkTest -r
+)
+set_tests_properties(VisualUnitTestFrameworkTestGenRefImages PROPERTIES
+  WORKING_DIRECTORY "${TESTS_INSTALL_DIR}"
+  FIXTURES_SETUP VisualUnitTestFrameworkImages
+)
 
-nom_add_visual_test(  VisualUnitTestFrameworkTestCompareImages
-                      ${TESTS_INSTALL_DIR}/VisualUnitTestFrameworkTest
-                      "" )
+add_test(NAME VisualUnitTestFrameworkTestCompareImages
+  COMMAND VisualUnitTestFrameworkTest
+)
+set_tests_properties(VisualUnitTestFrameworkTestCompareImages PROPERTIES
+  WORKING_DIRECTORY "${TESTS_INSTALL_DIR}"
+  FIXTURES_REQUIRED VisualUnitTestFrameworkImages
+)
 
 add_executable(VisualUnitTestFrameworkNonDefaultCtorTest
   #WIN32 # Link SDL2main over WinMain for console apps

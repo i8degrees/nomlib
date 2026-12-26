@@ -34,26 +34,26 @@ Transformable::Transformable( void )  :
   position_( Point2i::null ),
   size_( Size2i::null )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Transformable::~Transformable( void )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Transformable::Transformable( const Point2i& pos, const Size2i& size ) :
   position_( pos ),
   size_( size )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Transformable::Transformable( const IntRect& bounds ) :
   position_{ bounds.x, bounds.y },
   size_{ bounds.w, bounds.h }
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 ObjectTypeInfo Transformable::type( void ) const

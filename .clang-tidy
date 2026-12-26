@@ -1,0 +1,106 @@
+# nomlib static-analysis rules.
+#
+# Derived from .github/project_style_guide.md. The checks below encode the
+# rules that are mechanical; `WarningsAsErrors: '*'` keeps new code clean.
+#
+# Not enforced here, because they are project policy or need build flags rather
+# than a lint check:
+#   * no C++ exceptions    -- build with -fno-exceptions / -fno-rtti
+#   * function ( arg ) spacing, brace and indent layout -- see .clang-format
+#   * integer widths (nom::int32 over int) -- no reliable automated check
+#   * auto only for locals -- readability-qualified-auto covers the const case
+---
+Checks: >
+  -*,
+  bugprone-argument-comment,
+  bugprone-assert-side-effect,
+  bugprone-dangling-handle,
+  bugprone-empty-catch,
+  bugprone-incorrect-roundings,
+  bugprone-macro-parentheses,
+  bugprone-misplaced-widening-cast,
+  bugprone-sizeof-expression,
+  bugprone-string-constructor,
+  bugprone-suspicious-memset-usage,
+  bugprone-suspicious-string-compare,
+  bugprone-swapped-arguments,
+  bugprone-undefined-memory-manipulation,
+  bugprone-unhandled-self-assignment,
+  bugprone-unused-raii,
+  bugprone-use-after-move,
+  cppcoreguidelines-c-copy-assignment-signature,
+  cppcoreguidelines-no-malloc,
+  cppcoreguidelines-pro-type-const-cast,
+  cppcoreguidelines-pro-type-cstyle-cast,
+  cppcoreguidelines-pro-type-reinterpret-cast,
+  cppcoreguidelines-pro-type-static-cast-downcast,
+  cppcoreguidelines-slicing,
+  cppcoreguidelines-special-member-functions,
+  cppcoreguidelines-virtual-class-destructor,
+  google-explicit-constructor,
+  google-readability-casting,
+  google-runtime-int,
+  hicpp-exception-baseclass,
+  hicpp-no-array-decay,
+  hicpp-special-member-functions,
+  hicpp-use-auto,
+  hicpp-use-emplace,
+  hicpp-use-equals-default,
+  hicpp-use-equals-delete,
+  hicpp-use-noexcept,
+  hicpp-use-nullptr,
+  hicpp-use-override,
+  misc-throw-by-value-catch-by-reference,
+  misc-unused-parameters,
+  misc-unused-using-decls,
+  modernize-make-shared,
+  modernize-make-unique,
+  modernize-pass-by-value,
+  modernize-use-bool-literals,
+  modernize-use-default-member-init,
+  modernize-use-emplace,
+  modernize-use-equals-default,
+  modernize-use-equals-delete,
+  modernize-use-noexcept,
+  modernize-use-nullptr,
+  modernize-use-override,
+  performance-for-range-copy,
+  performance-implicit-conversion-in-loop,
+  performance-move-const-arg,
+  performance-noexcept-destructor,
+  performance-noexcept-move-constructor,
+  performance-noexcept-swap,
+  performance-unnecessary-copy-initialization,
+  performance-unnecessary-value-param,
+  readability-braces-around-statements,
+  readability-const-return-type,
+  readability-container-size-empty,
+  readability-delete-null-pointer,
+  readability-else-after-return,
+  readability-implicit-bool-conversion,
+  readability-make-member-function-const,
+  readability-non-const-parameter,
+  readability-redundant-member-init,
+  readability-redundant-smartptr-get,
+  readability-redundant-string-cstr,
+  readability-simplify-boolean-expr,
+  readability-static-accessed-through-instance,
+  readability-uppercase-literal-suffix,
+  readability-use-anyofallof
+
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*nomlib.*/(include|src)/.*'
+FormatStyle: file
+
+CheckOptions:
+  # "All parameters should be named, with identical names in the declaration
+  #  and implementation."
+  - key: misc-unused-parameters.StrictMode
+    value: 'true'
+  # "end-of-line comments should be separated from the code by 2 spaces"
+  - key: bugprone-argument-comment.CommentString
+    value: '/*param=*/'
+  # "Be very cautious with macros."
+  - key: bugprone-macro-parentheses.IgnoreMacros
+    value: 'false'
+...

@@ -62,12 +62,12 @@ class NOM_EXPORT IFont
 
     IFont( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     virtual ~IFont( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     virtual IFont::raw_ptr clone( void ) const = 0;

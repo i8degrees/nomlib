@@ -30,7 +30,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Private headers
 #include <ctype.h>
-#include "nomlib/revision.hpp"
 
 namespace nom {
 
@@ -126,27 +125,6 @@ bool operator >=(const VersionInfo& lhs, const VersionInfo& rhs)
   return false;
 }
 
-VersionInfo::VersionInfo() :
-  major_(0),
-  minor_(0),
-  patch_(0)
-{
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
-}
-
-VersionInfo::~VersionInfo()
-{
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
-}
-
-VersionInfo::VersionInfo(int major, int minor, int patch ) :
-  major_(major),
-  minor_(minor),
-  patch_(patch)
-{
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
-}
-
 int VersionInfo::major() const
 {
   return this->major_;
@@ -226,9 +204,15 @@ bool VersionInfo::convert_version_string( const std::string& ver_string,
   return true;
 }
 
+std::string VersionInfo::git_revision( uint32 flags )
+{
+  const std::string revision = priv::full_git_revision;
+  return flags ? revision.substr( 0, 7 ) : revision;
+}
+
 std::string revision()
 {
-  return GIT_REVISION;
+  return priv::short_git_revision;
 }
 
 } // namespace nom

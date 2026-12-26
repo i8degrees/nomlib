@@ -188,14 +188,14 @@ bool save_png ( SDL_SURFACE::RawPtr buffer, const std::string& filename )
 {
   if ( buffer == nullptr )
   {
-    NOM_LOG_ERR( NOM, "Video surface memory is not valid for saving output");
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Video surface memory is not valid for saving output");
     return false;
   }
 
   // Undocumented method for writing out a PNG file with SDL2_image
   if ( IMG_SavePNG ( buffer, filename.c_str() ) != 0 )
   {
-    NOM_LOG_ERR(NOM,SDL_GetError());
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM,SDL_GetError());
     return false;
   }
 

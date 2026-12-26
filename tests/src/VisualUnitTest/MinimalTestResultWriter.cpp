@@ -41,12 +41,12 @@ MinimalTestResultWriter::MinimalTestResultWriter  (
                                                   ) :
   TestResultWriter( set1, set2, results )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 MinimalTestResultWriter::~MinimalTestResultWriter( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 std::string MinimalTestResultWriter::output( void )

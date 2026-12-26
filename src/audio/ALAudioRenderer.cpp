@@ -17,8 +17,9 @@ namespace audio {
 
 ALAudioRenderer::ALAudioRenderer()
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
 
+  this->impl_ = nullptr;
   this->ctx_ = nullptr;
   // this->listener_ =
 
@@ -29,41 +30,57 @@ ALAudioRenderer::ALAudioRenderer()
 
 ALAudioRenderer::ALAudioRenderer(uint32 channels)
 {
+  this->impl_ = nullptr;
+  this->ctx_ = nullptr;
   this->initialize(channels);
 }
 
 ALAudioRenderer::~ALAudioRenderer()
 {
-  NOM_LOG_TRACE(NOM);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_AUDIO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG);
   this->release();
 
   NOM_ASSERT(this->ctx_ != nullptr);
 
   if(this->ctx_) {
     this->ctx_->release();
+    delete this->ctx_;
+    this->ctx_ = nullptr;
   }
 
-  AL_CLEAR_ERR();
-  ALboolean result = alcCloseDevice(this->impl_);
-  if(result == AL_FALSE) {
-    std::cerr << "Failed to close audio device. " <<
-      "Either a context is still open, or buffers are still in use." <<
-    std::endl;
-  } else {
-    std::cout << "Successfully closed audio device." << std::endl;
-  }
+  if(this->impl_ != nullptr) {
+    ALC_CLEAR_ERR(this->impl_);
+    ALboolean result = alcCloseDevice(this->impl_);
+    if(result == AL_FALSE) {
+      std::cerr << "Failed to close audio device. " <<
+        "Either a context is still open, or buffers are still in use." <<
+      std::endl;
+    } else {
+      NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Successfully closed audio device.");
+    }
 
-  this->impl_ = nullptr;
+    this->impl_ = nullptr;
+  }
 }
 
 void ALAudioRenderer::release()
 {
+  for(SoundSourceIterator i = this->emitters_.begin();
+    i != this->emitters_.end(); ++i)
+  {
+    if(*i != nullptr) {
+      (*i)->detach_source();
+    }
+  }
+  this->emitters_.clear();
+
   for(SoundSourceIterator i =
     this->temporary_emitters_.begin(); i != this->temporary_emitters_.end();
     ++i)
   {
     delete (*i);
   }
+  this->temporary_emitters_.clear();
 
   for(std::vector<OALSource*>::iterator i = this->sources_.begin();
     i != this->sources_.end(); ++i)
@@ -72,19 +89,209 @@ void ALAudioRenderer::release()
     AL_CHECK_ERR(alDeleteSources(1, &(*i)->source));
     delete (*i);
   }
+  this->sources_.clear();
+}
+
+real32 ALAudioRenderer::master_volume() const
+{
+  auto result = 0.0f;
+  NOM_ASSERT(this->ctx_ != nullptr);
+  if(this->ctx_ == nullptr) {
+    std::cerr << "ERROR: Audio context is NULL (not initialized).\n";
+    return result;
+  }
+
+  if(this->ctx_) {
+    result = this->ctx_->master_volume();
+  }
+
+  return result;
 }
 
 void ALAudioRenderer::set_master_volume(real32 gain)
 {
   NOM_ASSERT(this->ctx_ != nullptr);
   if(this->ctx_ == nullptr) {
-    std::cerr << "ERROR: Audio context is NULL (not initialized)." <<
-      std::endl;
+    std::cerr << "ERROR: Audio context is NULL (not initialized).\n";
     return;
   }
 
   if(this->ctx_) {
     this->ctx_->set_master_volume(gain);
+  }
+}
+
+bool ALAudioRenderer::muted() const
+{
+  auto result = false;
+  NOM_ASSERT(this->ctx_ != nullptr);
+  if(this->ctx_ == nullptr) {
+    std::cerr << "ERROR: Audio context is NULL (not initialized).\n";
+    return result;
+  }
+
+  if(this->ctx_) {
+    result = this->ctx_->muted();
+  }
+
+  return result;
+}
+
+void ALAudioRenderer::unmute()
+{
+  NOM_ASSERT(this->ctx_ != nullptr);
+  if(this->ctx_ == nullptr) {
+    std::cerr << "ERROR: Audio context is NULL (not initialized).\n";
+    return;
+  }
+
+  if(this->ctx_) {
+    this->ctx_->unmute();
+  }
+}
+
+void ALAudioRenderer::mute()
+{
+  NOM_ASSERT(this->ctx_ != nullptr);
+  if(this->ctx_ == nullptr) {
+    std::cerr << "ERROR: Audio context is NULL (not initialized).\n";
+    return;
+  }
+
+  if(this->ctx_) {
+    this->ctx_->mute();
+  }
+}
+
+real64 ALAudioRenderer::playback_position(Sound* s) const
+{
+  if(s == nullptr) {
+    return 0.0;
+  }
+
+  for(std::vector<ISoundSource*>::const_iterator i =
+    this->temporary_emitters_.begin(); i != this->temporary_emitters_.end();
+    ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      return (*i)->playback_position();
+    }
+  }
+
+  for(std::vector<ISoundSource*>::const_iterator i = this->emitters_.begin();
+    i != this->emitters_.end(); ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      return (*i)->playback_position();
+    }
+  }
+
+  return s->position();
+}
+
+uint32 ALAudioRenderer::playback_state(Sound* s) const
+{
+  // No playback state was found or the sound has been freed (nullptr)
+  uint32 result = SOURCE_STATE_INITIAL;
+
+  if(s == nullptr) {
+    return result;
+  }
+
+  for(std::vector<ISoundSource*>::const_iterator i =
+    this->temporary_emitters_.begin(); i != this->temporary_emitters_.end();
+    ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      return (*i)->state();
+    }
+  }
+
+  for(std::vector<ISoundSource*>::const_iterator i = this->emitters_.begin();
+    i != this->emitters_.end(); ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      return (*i)->state();
+    }
+  }
+
+  return result;
+}
+
+void ALAudioRenderer::set_playback_state(Sound* s, uint32 state)
+{
+  if(s == nullptr) {
+    return;
+  }
+  if(state != SOURCE_STATE_INITIAL && state != SOURCE_STATE_PLAYING &&
+    state != SOURCE_STATE_STOPPED && state != SOURCE_STATE_PAUSED)
+  {
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "The given playback state", state,
+      "is invalid.");
+    return;
+  }
+
+  for(SoundSourceIterator i = this->temporary_emitters_.begin();
+    i != this->temporary_emitters_.end(); ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      (*i)->set_state(state);
+    }
+  }
+
+  for(SoundSourceIterator i = this->emitters_.begin();
+    i != this->emitters_.end(); ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      (*i)->set_state(state);
+    }
+  }
+}
+
+bool ALAudioRenderer::paused(Sound* s) const
+{
+  if(s == nullptr) {
+    return false;
+  }
+
+  return this->playback_state(s) == SOURCE_STATE_PAUSED;
+}
+
+void ALAudioRenderer::pause(Sound* s)
+{
+  if(s == nullptr) {
+    return;
+  }
+  this->set_playback_state(s, SOURCE_STATE_PAUSED);
+}
+
+void ALAudioRenderer::seek_sound(Sound* s, real64 pos)
+{
+  if(s == nullptr) {
+    return;
+  }
+
+  bool found = false;
+  for(SoundSourceIterator i = this->temporary_emitters_.begin();
+    i != this->temporary_emitters_.end(); ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      (*i)->seek(pos);
+      found = true;
+    }
+  }
+
+  for(SoundSourceIterator i = this->emitters_.begin();
+    i != this->emitters_.end(); ++i)
+  {
+    if(*i != nullptr && (*i)->sound() == s) {
+      (*i)->seek(pos);
+      found = true;
+    }
+  }
+
+  if(!found) {
+    s->seek(pos);
   }
 }
 
@@ -182,7 +389,7 @@ void ALAudioRenderer::play_sound(Sound* s, real32 gain)
 
 void ALAudioRenderer::update(real32 delta)
 {
-  std::cout << "ALAudioRenderer::update(" << delta << ")" << std::endl;
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "ALAudioRenderer::update(", delta, ")");
 
   this->update_listener();
 
@@ -192,8 +399,8 @@ void ALAudioRenderer::update(real32 delta)
     this->temporary_emitters_.begin(); i != this->temporary_emitters_.end(); )
   {
     if((*i)->time_left() <= 0.0 && !(*i)->looping()) {
-      std::cout << "ALAudioRenderer::update(" << delta << ") - time left " <<
-        (*i)->time_left() << std::endl;
+      NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "ALAudioRenderer::update(",
+                    delta, ") - time left ", (*i)->time_left());
       delete (*i);
       i = this->temporary_emitters_.erase(i);
     } else {
@@ -219,12 +426,14 @@ void ALAudioRenderer::update(real32 delta)
       ALSoundSource::compare);
 
     // Detach sources from nodes that won't be covered this frame
-    this->detach_sources(this->emitters_.begin() + (this->sources_.size()+1),
+    const auto active_count =
+      static_cast<std::ptrdiff_t>(this->sources_.size());
+    this->detach_sources(this->emitters_.begin() + active_count,
       this->emitters_.end());
 
     // And attach sources to nodes that WILL be covered this frame
-    this->attach_sources(this->emitters_.begin(), this->emitters_.begin() +
-      (this->sources_.size()));
+    this->attach_sources(this->emitters_.begin(),
+      this->emitters_.begin() + active_count);
   } else {
     // And attach sources to nodes that WILL be covered this frame
     this->attach_sources(this->emitters_.begin(), this->emitters_.end());
@@ -378,7 +587,7 @@ ALenum channel_format(uint32 num_channels, AudioFormat channel_format) {
 
     case AUDIO_FORMAT_S16: {
       if(channel_count == 1) {
-        format = enum_available("AL_FORMAT_NONO16");
+        format = enum_available("AL_FORMAT_MONO16");
       } else if(channel_count == 2) {
         format = enum_available("AL_FORMAT_STEREO16");
       }
@@ -438,15 +647,15 @@ ALenum channel_format(uint32 num_channels, AudioFormat channel_format) {
 // void ALAudioRenderer::initialize(uint32 channels, uint32 audio_caps = 0)
 void ALAudioRenderer::initialize(uint32 channels)
 {
-  std::cout << "ALAudioRenderer::initialize(" << channels << ")" << std::endl;
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "ALAudioRenderer::initialize(", channels, ")");
 
   // real32 matrices[4] = {0.0f, 0.0f, 0.0f, 0.0f};
   // this->listener_ = new Matrix4(matrices);
   // this->listener_ = new Point4f(matrices);
 
   // outputs all OAL devices
-  std::cout << "Found the following devices: " <<
-    alcGetString(nullptr, ALC_DEVICE_SPECIFIER) << std::endl;
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "Found the following devices: ",
+                alcGetString(nullptr, ALC_DEVICE_SPECIFIER));
 
   // Open the 'best' device
   this->impl_ = alcOpenDevice(nullptr);
@@ -473,10 +682,9 @@ void ALAudioRenderer::initialize(uint32 channels)
 
   for(uint32 i = 0; i < channels; ++i) {
     uint32 source;
-    ALint error;
 
-    error = AL_CLEAR_ERR();
-    AL_CHECK_ERR(alGenSources(1, &source));
+    AL_CLEAR_ERR();
+    ALenum error = AL_CHECK_ERR(alGenSources(1, &source));
 
     if(error == AL_NO_ERROR) {
       this->sources_.push_back(new OALSource(source));
@@ -485,10 +693,9 @@ void ALAudioRenderer::initialize(uint32 channels)
     }
   }
 
-#if defined(VERBOSE)
-  std::cout << "ALAudioRenderer::initialize(" << this->sources_.size() <<
-    ")" << " channels allocated" << std::endl;
-#endif
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO,
+                  "ALAudioRenderer::initialize(", this->sources_.size(),
+                  ") channels allocated");
 }
 
 } // namespace audio

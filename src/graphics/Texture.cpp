@@ -56,12 +56,12 @@ Texture::Texture( void ) :
   colorkey_ { Color4i::Black },
   scale_factor_(1)
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_RENDER, nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_RENDER, nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE );
 }
 
 Texture::~Texture( void )
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_RENDER, nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_RENDER, nom::LogPriority::NOM_LOG_PRIORITY_VERBOSE );
 }
 
 Texture::Texture ( const Texture& copy ) :
@@ -74,7 +74,7 @@ Texture::Texture ( const Texture& copy ) :
   colorkey_ { copy.colorkey() },
   scale_factor_( copy.scale_factor() )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Texture& Texture::operator = ( const Texture& other )
@@ -182,20 +182,20 @@ bool Texture::create ( const Image& source, uint32 pixel_format, enum Texture::A
   {
     if ( this->initialize ( pixel_format, SDL_TEXTUREACCESS_STREAMING, source.width(), source.height() ) == false )
     {
-      NOM_LOG_ERR ( NOM, "Failed to initialize streaming texture." );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Failed to initialize streaming texture." );
       return false;
     }
 
     if ( this->lock ( source.bounds() ) == false ) // NOT safe for writing
     {
-      NOM_LOG_ERR(NOM, "Could not lock Texture for writing");
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not lock Texture for writing");
       return false;
     }
 
     // Copy source pixels to our new Texture
     if ( this->copy_pixels ( source.pixels(), source.pitch() * source.height() ) == false )
     {
-      NOM_LOG_ERR(NOM, "Could not copy pixels to initialized Texture." );
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not copy pixels to initialized Texture." );
       this->unlock();
       return false;
     }
@@ -207,18 +207,18 @@ bool Texture::create ( const Image& source, uint32 pixel_format, enum Texture::A
   {
     if ( this->initialize ( pixel_format, SDL_TEXTUREACCESS_TARGET, source.width(), source.height() ) == false )
     {
-      NOM_LOG_ERR ( NOM, "Failed to initialize texture to render target." );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Failed to initialize texture to render target." );
       return false;
     }
   }
   else if ( type == Texture::Access::Static )
   {
-    NOM_LOG_ERR ( NOM, "Failed to initialize texture: invalid enumeration type." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Failed to initialize texture: invalid enumeration type." );
     return false;
   }
   else // Invalid Texture::Access type
   {
-    NOM_LOG_ERR ( NOM, "Failed to initialize texture: invalid enumeration type." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Failed to initialize texture: invalid enumeration type." );
     return false;
   }
 
@@ -245,7 +245,7 @@ enum Texture::Access Texture::access ( void ) const
 
   if ( SDL_QueryTexture ( this->texture(), nullptr, &type, nullptr, nullptr ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return Texture::Access::Invalid;
   }
 
@@ -292,7 +292,7 @@ int32 Texture::width ( void ) const
 
   if ( SDL_QueryTexture ( this->texture(), nullptr, nullptr, &tex_width, nullptr ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return -1;
   }
 
@@ -305,7 +305,7 @@ int32 Texture::height ( void ) const
 
   if ( SDL_QueryTexture ( this->texture(), nullptr, nullptr, nullptr, &tex_height ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return -1;
   }
 
@@ -331,7 +331,7 @@ uint8 Texture::bits_per_pixel ( void ) const
     case 3: return 24; break; // 24-bit bpp
     default: // Unknown color depth; log a debugging message & assume 32-bit bpp
     {
-      NOM_LOG_ERR ( NOM, "Could not determine color depth for pixel reading; assuming 32-bit" );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not determine color depth for pixel reading; assuming 32-bit" );
     }
     case 4: return 32; break; // 32-bit bpp
   }
@@ -348,7 +348,7 @@ uint32 Texture::pixel_format ( void ) const
 
   if ( SDL_QueryTexture ( this->texture(), &format, nullptr, nullptr, nullptr ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return 0;
   }
 
@@ -361,7 +361,7 @@ SDL_BlendMode Texture::blend_mode ( void ) const
 
   if ( SDL_GetTextureBlendMode ( this->texture(), &blend ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return blend;
   }
 
@@ -379,7 +379,7 @@ uint8 Texture::alpha ( void ) const
 
   if ( SDL_GetTextureAlphaMod ( this->texture(), &alpha ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
   }
 
   return alpha;
@@ -391,7 +391,7 @@ const Color4i Texture::color_modulation ( void ) const
 
   if ( SDL_GetTextureColorMod ( this->texture(), &c.r, &c.g, &c.b ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return Color4i::null;
   }
 
@@ -420,7 +420,7 @@ bool Texture::lock(const IntRect& bounds)
 {
   if ( this->locked() )
   {
-    NOM_LOG_ERR ( NOM, "Texture is already locked." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Texture is already locked." );
     return false;
   }
 
@@ -429,7 +429,7 @@ bool Texture::lock(const IntRect& bounds)
   {
     if ( SDL_LockTexture ( this->texture(), nullptr, &this->pixels_, &this->pitch_ ) != 0 )
     {
-      NOM_LOG_ERR ( NOM, SDL_GetError() );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
       return false;
     }
 
@@ -440,7 +440,7 @@ bool Texture::lock(const IntRect& bounds)
   SDL_Rect clip = SDL_RECT(bounds);
   if ( SDL_LockTexture ( this->texture(), &clip, &this->pixels_, &this->pitch_ ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -451,7 +451,7 @@ void Texture::unlock ( void )
 {
   if ( this->pixels() == nullptr )
   {
-NOM_LOG_INFO ( NOM, "Texture is not locked." );
+NOM_LOG_INFO (NOM_LOG_CATEGORY_SYSTEM, "Texture is not locked." );
     return;
   }
 
@@ -475,7 +475,7 @@ bool Texture::load  ( const std::string& filename,
   {
     if ( this->create ( source, caps.optimal_texture_format(), type ) == false )
     {
-      NOM_LOG_ERR ( NOM, "Failed to create Texture with type: " + std::to_string(type) );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Failed to create Texture with type: " + std::to_string(type) );
       return false;
     }
   }
@@ -483,7 +483,7 @@ bool Texture::load  ( const std::string& filename,
   {
     if ( this->create ( source ) == false )
     {
-      NOM_LOG_ERR ( NOM, "Failed to create Texture with access type: " + std::to_string(type) );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Failed to create Texture with access type: " + std::to_string(type) );
       return false;
     }
   }
@@ -501,7 +501,7 @@ bool Texture::update_pixels(const void* pixels, uint16 pitch, const IntRect& bou
   {
     if ( SDL_UpdateTexture ( this->texture(), nullptr, pixels, pitch ) != 0 )
     {
-      NOM_LOG_ERR ( NOM, SDL_GetError() );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
       return false;
     }
     return true;
@@ -511,7 +511,7 @@ bool Texture::update_pixels(const void* pixels, uint16 pitch, const IntRect& bou
   SDL_Rect clip = SDL_RECT(bounds);
   if ( SDL_UpdateTexture ( this->texture(), &clip, pixels, pitch ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -584,7 +584,7 @@ NOM_ASSERT ( ! ( opacity > Color4i::ALPHA_OPAQUE ) || ( opacity < Color4i::ALPHA
 
   if ( SDL_SetTextureAlphaMod ( this->texture(), opacity ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -640,7 +640,7 @@ bool Texture::resize( enum ResizeAlgorithm scaling_algorithm )
 
   if ( type != Texture::Access::Streaming )
   {
-    NOM_LOG_ERR ( NOM, "This texture was not created with Texture::Access::Streaming." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "This texture was not created with Texture::Access::Streaming." );
     return false;
   }
 
@@ -650,7 +650,7 @@ bool Texture::resize( enum ResizeAlgorithm scaling_algorithm )
   // Tru to ensure that our existing texture surface is OK first.
   if ( this->valid() == false )
   {
-    NOM_LOG_ERR ( NOM, "The existing video surface is not valid." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "The existing video surface is not valid." );
     return false;
   }
 
@@ -669,21 +669,21 @@ bool Texture::resize( enum ResizeAlgorithm scaling_algorithm )
 
   if ( destination.valid() == false )
   {
-    NOM_LOG_ERR ( NOM, "The destination video surface is not valid." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "The destination video surface is not valid." );
     return false;
   }
 
   // Lock our texture so we can access its pixel buffer
   if ( this->lock() == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not lock video surface memory for reading." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not lock video surface memory for reading." );
     return false;
   }
 
   // Lock our destination memory for copying our texture to
   if ( destination.lock() == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not lock destination video surface for writing." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not lock destination video surface for writing." );
     return false;
   }
 
@@ -691,7 +691,7 @@ bool Texture::resize( enum ResizeAlgorithm scaling_algorithm )
   {
     default: // No rescaling algorithm has been set -- aborting...
     {
-      NOM_LOG_ERR ( NOM, "No rescaling algorithm has been set." );
+      NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "No rescaling algorithm has been set." );
       this->unlock();
       destination.unlock();
       return false;
@@ -710,7 +710,7 @@ bool Texture::resize( enum ResizeAlgorithm scaling_algorithm )
                             destination.pitch()
                           ) == false )
         {
-          NOM_LOG_ERR ( NOM, "Failed to resize video surface with scale2x." );
+          NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Failed to resize video surface with scale2x." );
           this->unlock(); // Relinquish our read lock
           destination.unlock();
           return false;
@@ -737,7 +737,7 @@ bool Texture::resize( enum ResizeAlgorithm scaling_algorithm )
                               destination.pitch()
                             ) == false )
         {
-          NOM_LOG_ERR ( NOM, "Failed to resize video surface with scale3x." );
+          NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Failed to resize video surface with scale3x." );
           this->unlock(); // Relinquish our read lock
           destination.unlock();
           return false;
@@ -764,7 +764,7 @@ bool Texture::resize( enum ResizeAlgorithm scaling_algorithm )
                               destination.pitch()
                             ) == false )
         {
-          NOM_LOG_ERR ( NOM, "Failed to resize video surface with scale4x." );
+          NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Failed to resize video surface with scale4x." );
           this->unlock(); // Relinquish our read lock
           destination.unlock();
           return false;
@@ -845,7 +845,7 @@ bool Texture::resize( enum ResizeAlgorithm scaling_algorithm )
   // transfer
   if ( destination.valid() == false )
   {
-    NOM_LOG_ERR( NOM, "The rescaled video surface is not valid." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "The rescaled video surface is not valid." );
     return false;
   }
 
@@ -938,7 +938,7 @@ bool Texture::set_blend_mode ( const SDL_BlendMode blend )
 {
   if ( SDL_SetTextureBlendMode ( this->texture(), blend ) != 0 )
   {
-NOM_LOG_ERR ( NOM, SDL_GetError() );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -973,7 +973,7 @@ bool Texture::set_color_modulation ( const Color4i& color )
 {
   if ( SDL_SetTextureColorMod ( this->texture(), color.r, color.g, color.b ) != 0 )
   {
-    NOM_LOG_ERR ( NOM, SDL_GetError() );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
     return false;
   }
 
@@ -985,14 +985,14 @@ bool Texture::copy_pixels ( const void* source, int pitch )
   // Did we forget to lock the Texture first???
   if ( this->pixels() == nullptr )
   {
-    NOM_LOG_ERR(NOM, "Could not copy the Texture's pixels: buffer was nullptr." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not copy the Texture's pixels: buffer was nullptr." );
     return false;
   }
 
   // Nothing to copy from
   if ( source == nullptr )
   {
-    NOM_LOG_ERR(NOM, "Could not copy the source's pixels: buffer was nullptr." );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not copy the source's pixels: buffer was nullptr." );
     return false;
   }
 

@@ -44,7 +44,7 @@ ScaleByAction::ScaleByAction( const std::shared_ptr<Sprite>& drawable,
                               const Size2f& delta, real32 seconds ) :
   total_displacement_(delta)
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 
   this->set_duration(seconds);
@@ -54,7 +54,7 @@ ScaleByAction::ScaleByAction( const std::shared_ptr<Sprite>& drawable,
 
 ScaleByAction::~ScaleByAction()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE_ACTION,
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_ACTION,
                       nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 

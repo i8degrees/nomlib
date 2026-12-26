@@ -1,4 +1,9 @@
 [submodule "wiki.git"]
-	path = wiki.git
+  path = wiki.git
   url = https://github.com/i8degrees/nomlib.wiki.git
   ignore = all
+  branch = master
+[submodule "vendor/vcpkg"]
+	path = vendor/vcpkg
+  url = https://github.com/microsoft/vcpkg
+  branch = master

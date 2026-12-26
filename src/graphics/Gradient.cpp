@@ -71,7 +71,7 @@ Gradient::Gradient  (
 
 Gradient::~Gradient( void )
 {
-  //NOM_LOG_TRACE( NOM );
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 IDrawable::raw_ptr Gradient::clone( void ) const
@@ -328,7 +328,7 @@ bool Gradient::update_cache()
   if( this->texture_->size() != this->size() ) {
 
     // Poor man's counter of how often we are re-allocating this texture
-    NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_RENDER, NOM_LOG_PRIORITY_DEBUG);
+    NOM_LOG_TRACE(NOM_LOG_CATEGORY_RENDER, NOM_LOG_PRIORITY_DEBUG);
     NOM_LOG_DEBUG(  NOM_LOG_CATEGORY_RENDER,
                     "old_size:", this->texture_->size(),
                     "new_size:", this->size() );

@@ -104,6 +104,7 @@
       "cacheVariables": {
       },
       "environment": {
+        "VCPKG_ROOT": "${sourceDir}/vendor/vcpkg",
         "DISTCC_VERBOSE": "1"
       }
     },
@@ -129,8 +130,7 @@
         "BUILD_TESTS": "ON",
         "VCPKG_TARGET_TRIPLET": "x64-linux"
       },
-      "environment": {
-      }
+      "environment": {}
     },
     {
       "name": "debug-dynamic",
@@ -162,8 +162,7 @@
         "CMAKE_INSTALL_PREFIX": "/usr/local",
         "VCPKG_TARGET_TRIPLET": "x64-linux"
       },
-      "environment": {
-      }
+      "environment": {}
     },
     {
       "name": "release-dynamic",
@@ -182,8 +181,7 @@
         "CMAKE_INSTALL_PREFIX": "/usr/local",
         "VCPKG_TARGET_TRIPLET": "x64-linux-dynamic"
       },
-      "environment": {
-      }
+      "environment": {}
     },
     {
       "name": "RelWithDebInfo",
@@ -216,8 +214,7 @@
         "CMAKE_INSTALL_PREFIX": "$env{HOME}/Library/Frameworks",
         "CMAKE_OSX_DEPLOYMENT_TARGET": "10.15"
       },
-      "environment": {
-      },
+      "environment": {},
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
@@ -255,8 +252,7 @@
         "CMAKE_OSX_ARCHITECTURES": "x86_64",
         "VCPKG_TARGET_TRIPLET": "x64-osx-dynamic"
       },
-      "environment": {
-      },
+      "environment": {},
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
@@ -301,8 +297,7 @@
         "CMAKE_OSX_ARCHITECTURES": "x86_64",
         "VCPKG_TARGET_TRIPLET": "x64-osx"
       },
-      "environment": {
-      },
+      "environment": {},
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
@@ -325,8 +320,7 @@
         "CMAKE_OSX_ARCHITECTURES": "x86_64",
         "VCPKG_TARGET_TRIPLET": "x64-osx-dynamic"
       },
-      "environment": {
-      },
+      "environment": {},
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
@@ -346,8 +340,7 @@
         "CMAKE_INSTALL_PREFIX": "$env{PROGRAMFILES}",
         "VCPKG_TARGET_TRIPLET": "x64-windows"
       },
-      "environment": {
-      },
+      "environment": {},
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
@@ -367,8 +360,7 @@
         "CMAKE_INSTALL_PREFIX": "$env{HOME}/local",
         "VCPKG_TARGET_TRIPLET": "x64-windows-dynamic"
       },
-      "environment": {
-      },
+      "environment": {},
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
@@ -388,8 +380,7 @@
         "CMAKE_INSTALL_PREFIX": "$env{PROGRAMFILES}",
         "VCPKG_TARGET_TRIPLET": "x64-windows"
       },
-      "environment": {
-      },
+      "environment": {},
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
@@ -409,8 +400,7 @@
         "CMAKE_INSTALL_PREFIX": "$env{PROGRAMFILES}",
         "VCPKG_TARGET_TRIPLET": "x64-windows-dynamic"
       },
-      "environment": {
-      },
+      "environment": {},
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",

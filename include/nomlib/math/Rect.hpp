@@ -53,13 +53,13 @@ struct NOM_EXPORT Rect
     w ( -1 ),
     h ( -1 )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// \brief Destructor.
   ~Rect ( void )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// \brief Construct a Rectangle from coordinates
@@ -69,7 +69,7 @@ struct NOM_EXPORT Rect
     w ( right ),
     h ( bottom )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// \brief Construct an object from a Point2 and Size2 container types.
@@ -79,7 +79,7 @@ struct NOM_EXPORT Rect
     w ( size.w ),
     h ( size.h )
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// \brief Copy constructor
@@ -94,7 +94,7 @@ struct NOM_EXPORT Rect
     w { static_cast<T> ( copy.w ) },
     h { static_cast<T> ( copy.h ) }
   {
-    //NOM_LOG_TRACE(NOM);
+    //NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
   }
 
   /// Check to see if input coordinates X and Y are within the bounds

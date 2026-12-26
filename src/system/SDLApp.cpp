@@ -45,7 +45,7 @@ namespace nom {
 SDLApp::SDLApp( void )
   // state_factory { new GameStates() }
 {
-  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM );
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   uint32 flags =  OSX_DISABLE_MINIMIZE_ON_LOSS_FOCUS |
                   OSX_DISABLE_FULLSCREEN_SPACES;
@@ -56,14 +56,14 @@ SDLApp::SDLApp( void )
 SDLApp::SDLApp( uint32 flags )
   // state_factory { new GameStates() }
 {
-  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM );
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->initialize( flags );
 }
 
 SDLApp::~SDLApp( void )
 {
-  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE_SYSTEM );
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->app_timer_.stop();
 
@@ -424,7 +424,7 @@ bool SDLApp::initialize( uint32 flags )
     // losing focus to an application on another display.
     if( nom::set_hint( SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0" ) == false )
     {
-      NOM_LOG_ERR( NOM, "Could not disable minimizing window on focus loss." );
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not disable minimizing window on focus loss." );
       return false;
     }
   }
@@ -433,7 +433,7 @@ bool SDLApp::initialize( uint32 flags )
   {
     if( nom::set_hint( SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES, "0" ) == false )
     {
-      NOM_LOG_ERR( NOM, "Could not disable Spaces support." );
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not disable Spaces support." );
       return false;
     }
   }

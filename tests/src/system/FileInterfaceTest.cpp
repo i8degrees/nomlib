@@ -30,6 +30,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <algorithm>
 #include <cerrno>
+#include <cstdlib>
 #include <fstream>
 #include <list>
 #include <string>
@@ -244,6 +245,36 @@ TEST_F( FileInterfaceTest, PlatformPaths )
   NOM_DUMP_VAR( NOM_LOG_CATEGORY_TEST, "user_fonts_path: ", user.path() );
   NOM_DUMP_VAR( NOM_LOG_CATEGORY_TEST, "system_path: ", fp.system_path() );
 }
+
+#if defined( NOM_PLATFORM_POSIX )
+TEST_F( FileInterfaceTest, UserDocumentsPathRespectsEnvironmentAndHomeFallback )
+{
+  struct SavedEnvironment
+  {
+    std::string name;
+    bool present;
+    std::string value;
+    explicit SavedEnvironment( const char* key ) :
+      name( key ), present( std::getenv( key ) != nullptr ),
+      value( present ? std::getenv( key ) : "" ) {}
+    ~SavedEnvironment()
+    {
+      if( present ) { ::setenv( name.c_str(), value.c_str(), 1 ); }
+      else { ::unsetenv( name.c_str() ); }
+    }
+  } saved_home( "HOME" ), saved_documents( "XDG_DOCUMENTS_DIR" );
+
+  ::setenv( "HOME", "/example/home", 1 );
+  ::setenv( "XDG_DOCUMENTS_DIR", "/example/custom documents", 1 );
+  EXPECT_EQ( "/example/custom documents", fp.user_documents_path() );
+  ::unsetenv( "XDG_DOCUMENTS_DIR" );
+  EXPECT_EQ( "/example/home/Documents", fp.user_documents_path() );
+  ::setenv( "XDG_DOCUMENTS_DIR", "", 1 );
+  EXPECT_EQ( "/example/home/Documents", fp.user_documents_path() );
+  ::unsetenv( "HOME" );
+  EXPECT_TRUE( fp.user_documents_path().empty() );
+}
+#endif
 
 TEST_F( FileInterfaceTest, CreateRemoveDirectory )
 {

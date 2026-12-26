@@ -99,13 +99,45 @@ TEST_F( JsonCppSerializerTest, SerializeNullValue )
   expected_out( o, "null\n" );
 }
 
-TEST_F( JsonCppSerializerTest, SerializeInvalidIntegerValue )
+TEST_F( JsonCppSerializerTest, SerializeTopLevelObjectValues )
 {
   Value o;
 
-  o["key"] = -1;
+  o["id"] = 5;
+  o["name"] = "Diablos";
+  o["owner"] = false;
 
-  not_expected_out( o, "" );
+  expected_out( o, "{\"id\":5,\"name\":\"Diablos\",\"owner\":false}\n" );
+}
+
+TEST_F( JsonCppSerializerTest, HumanInlinePreservesOrderAndEmptyContainers )
+{
+  Value o;
+  o["zeta"][0]["second"]["id"] = 2;
+  o["zeta"][0]["first"] = 1;
+  o["zeta"][1]["empty-array"] = Value( Value::ValueType::ArrayValues );
+  o["zeta"][1]["empty-object"] = Value( Value::ValueType::ObjectValues );
+  o["alpha"][0] = true;
+
+  JsonCppSerializer serializer( SerializerOptions::HumanInline );
+  EXPECT_EQ( "{\n"
+             "  \"zeta\": [\n"
+             "    {\n"
+             "      \"second\": {\n"
+             "        \"id\": 2\n"
+             "      },\n"
+             "      \"first\": 1\n"
+             "    },\n"
+             "    {\n"
+             "      \"empty-array\": [],\n"
+             "      \"empty-object\": {}\n"
+             "    }\n"
+             "  ],\n"
+             "  \"alpha\": [\n"
+             "    true\n"
+             "  ]\n"
+             "}\n",
+             serializer.serialize( o ) );
 }
 
 TEST_F( JsonCppSerializerTest, SerializeArrayValues_NullValue )
@@ -440,7 +472,7 @@ TEST_F( JsonCppSerializerTest, SerializeObjectValues_MultipleSimpleObjectValues 
 
   o["obj4"] = Value();
 
-  expected_out( o, "{\"obj1\":{\"id\":5,\"level\":4,\"name\":\"Diablos\",\"owner\":false},\"obj2\":{\"id\":99,\"level\":4,\"name\":\"Squall\",\"owner\":null},\"obj3\":{\"id\":55,\"level\":2,\"name\":\"Zell\",\"owner\":true}}\n" );
+  expected_out( o, "{\"obj1\":{\"id\":5,\"level\":4,\"name\":\"Diablos\",\"owner\":false},\"obj2\":{\"id\":99,\"level\":4,\"name\":\"Squall\",\"owner\":null},\"obj3\":{\"id\":55,\"level\":2,\"name\":\"Zell\",\"owner\":true},\"obj4\":null}\n" );
 }
 
 TEST_F( JsonCppSerializerTest, SerializeObjectValues_ArrayValuesInObjectValues )

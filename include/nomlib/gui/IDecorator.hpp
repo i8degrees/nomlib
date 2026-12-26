@@ -51,13 +51,13 @@ class NOM_EXPORT IDecorator: public Transformable
     /// \brief Default constructor.
     IDecorator( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     /// \brief Destructor.
     virtual ~IDecorator( void )
     {
-      // NOM_LOG_TRACE( NOM );
+      // NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     virtual IntRect margins( void ) const = 0;

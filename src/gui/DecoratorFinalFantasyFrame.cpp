@@ -51,14 +51,14 @@ namespace nom {
 
 DecoratorFinalFantasyFrame::DecoratorFinalFantasyFrame()
 {
-  // NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
+  // NOM_LOG_TRACE( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
 
   this->decorator_.reset( new FinalFantasyDecorator() );
 }
 
 DecoratorFinalFantasyFrame::~DecoratorFinalFantasyFrame()
 {
-  // NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
+  // NOM_LOG_TRACE( NOM_LOG_CATEGORY_GUI, nom::NOM_LOG_PRIORITY_VERBOSE);
 }
 
 bool DecoratorFinalFantasyFrame::Initialise()

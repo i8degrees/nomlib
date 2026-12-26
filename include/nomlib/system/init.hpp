@@ -74,14 +74,16 @@ class NOM_EXPORT SystemColors
 /// \brief An enumeration of initialization options for explicitly specifying
 /// which subsystems to start upon a call to nom::init or
 /// nom::init_third_party(flags).
-enum InitHints
+enum InitHints: nom::uint32
 {
   SDL2 = 0x1,
   SDL2_IMAGE = 0x2,
   SDL2_TTF = 0x4,
 
   /// \brief Initialize all third-party libraries: SDL2_IMAGE, SDL2, SDL2_TTF
-  DefaultInit = 0
+  DefaultInit = 0,
+  /// Keep the caller's working directory rather than switching to the executable's directory.
+  NO_CHDIR = 0x8
 };
 
 /// \brief Initialize third party libraries.
@@ -96,18 +98,47 @@ enum InitHints
 /// \todo Rename method to init_engine?
 NOM_EXPORT bool init_third_party( uint32 flags );
 
-/// Initialize the engine.
+/// \brief An enumeration of initialization outcomes.
+enum class InitResult
+{
+  Ready,
+  Help,
+  Version,
+  Error
+};
+
+/// \brief Parse nomlib command-line options without initializing subsystems.
 ///
-/// \remarks The system fonts cache is initialized in this method call.
+/// Help, version, and parsing errors return before the working directory is
+/// changed or third-party libraries are initialized. Unknown arguments are
+/// ignored so the application can parse them itself.
+NOM_EXPORT InitResult parse_command_line( int argc, char* argv[],
+                                          std::ostream& out,
+                                          std::ostream& err );
+
+/// \brief Initialize the engine and report command-line status.
 ///
-/// \note The function call will attempt to change the working directory to
-/// the location of the binary being executed. This is not guaranteed to
-/// succeed.
+/// `--priority LEVEL` and `--priority=LEVEL` set every logging category to
+/// LEVEL. Accepted values are VERBOSE, DEBUG, INFO, WARN, ERROR, and
+/// CRITICAL, case-insensitively. Selecting VERBOSE or DEBUG disables console
+/// rate limiting unless `--ratelimit` is also given. `--ratelimit SECONDS`
+/// and `--ratelimit=SECONDS` set the shared console rate-limit window to
+/// 1-999 seconds. `--no-ratelimit` disables console rate limiting for any
+/// priority. Invalid or missing values return Error.
+NOM_EXPORT InitResult init( int argc, char* argv[], std::ostream& out,
+                            std::ostream& err );
+
+/// \brief Initialize selected subsystems with optional NO_CHDIR behavior.
+NOM_EXPORT InitResult init( int argc, char* argv[], std::ostream& out,
+                            std::ostream& err, uint32 flags );
+
+/// \brief Initialize the engine using standard output and error streams.
 ///
-/// \note This should be called before calling any other library methods.
-///
-/// \todo Rename to nom_init.
+/// Returns true only for `InitResult::Ready`; it never exits the process.
+/// Help, version, and error results therefore return false after writing
+/// status output.
 NOM_EXPORT bool init( int argc, char* argv[] );
+NOM_EXPORT bool init( int argc, char* argv[], uint32 flags );
 
 /// \brief Shutdown the engine.
 ///

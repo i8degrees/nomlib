@@ -114,14 +114,135 @@ struct WindowEvent
   uint32 window_id;
 };
 
+/// \brief Virtual key code definitions for nom::KeyboardEvent::sym.
+///
+/// \remarks Printable ASCII keys match their ASCII code points; non-ASCII
+/// keys use the scancode mask (1 << 30).
+struct Key
+{
+  enum Code: int32
+  {
+    UNKNOWN       = 0,
+    RETURN        = '\r',
+    ESCAPE        = '\x1B',
+    BACKSPACE     = '\b',
+    TAB           = '\t',
+    SPACE         = ' ',
+    PLUS          = '+',
+    COMMA         = ',',
+    MINUS         = '-',
+    PERIOD        = '.',
+    SLASH         = '/',
+    NUM_0         = '0',
+    NUM_1         = '1',
+    NUM_2         = '2',
+    NUM_3         = '3',
+    NUM_4         = '4',
+    NUM_5         = '5',
+    NUM_6         = '6',
+    NUM_7         = '7',
+    NUM_8         = '8',
+    NUM_9         = '9',
+    SEMICOLON     = ';',
+    EQUALS        = '=',
+    LEFT_BRACKET  = '[',
+    BACKSLASH     = '\\',
+    RIGHT_BRACKET = ']',
+    BACKQUOTE     = '`',
+    A             = 'a',
+    B             = 'b',
+    C             = 'c',
+    D             = 'd',
+    E             = 'e',
+    F             = 'f',
+    G             = 'g',
+    H             = 'h',
+    I             = 'i',
+    J             = 'j',
+    K             = 'k',
+    L             = 'l',
+    M             = 'm',
+    N             = 'n',
+    O             = 'o',
+    P             = 'p',
+    Q             = 'q',
+    R             = 'r',
+    S             = 's',
+    T             = 't',
+    U             = 'u',
+    V             = 'v',
+    W             = 'w',
+    X             = 'x',
+    Y             = 'y',
+    Z             = 'z',
+    DELETE_KEY    = '\x7F',
+
+    F1            = (1 << 30) | 58,
+    F2            = (1 << 30) | 59,
+    F3            = (1 << 30) | 60,
+    F4            = (1 << 30) | 61,
+    F5            = (1 << 30) | 62,
+    F6            = (1 << 30) | 63,
+    F7            = (1 << 30) | 64,
+    F8            = (1 << 30) | 65,
+    F9            = (1 << 30) | 66,
+    F10           = (1 << 30) | 67,
+    F11           = (1 << 30) | 68,
+    F12           = (1 << 30) | 69,
+    INSERT        = (1 << 30) | 73,
+    HOME          = (1 << 30) | 74,
+    PAGE_UP       = (1 << 30) | 75,
+    END           = (1 << 30) | 77,
+    PAGE_DOWN     = (1 << 30) | 78,
+    RIGHT         = (1 << 30) | 79,
+    LEFT          = (1 << 30) | 80,
+    DOWN          = (1 << 30) | 81,
+    UP            = (1 << 30) | 82,
+    KP_DIVIDE     = (1 << 30) | 84,
+    KP_MULTIPLY   = (1 << 30) | 85,
+    KP_MINUS      = (1 << 30) | 86,
+    KP_PLUS       = (1 << 30) | 87,
+    KP_ENTER      = (1 << 30) | 88,
+  };
+};
+
+/// \brief Key modifier bitmask definitions for nom::KeyboardEvent::mod.
+struct KeyMod
+{
+  enum Mask: uint16
+  {
+    NONE   = 0x0000,
+    LSHIFT = 0x0001,
+    RSHIFT = 0x0002,
+    LCTRL  = 0x0040,
+    RCTRL  = 0x0080,
+    LALT   = 0x0100,
+    RALT   = 0x0200,
+    LGUI   = 0x0400,
+    RGUI   = 0x0800,
+    NUM    = 0x1000,
+    CAPS   = 0x2000,
+    MODE   = 0x4000,
+    SCROLL = 0x8000,
+
+    CTRL   = LCTRL | RCTRL,
+    SHIFT  = LSHIFT | RSHIFT,
+    ALT    = LALT | RALT,
+    GUI    = LGUI | RGUI,
+  };
+};
+
 /// \brief A structure containing information on a keyboard event.
 struct KeyboardEvent
 {
   /// \brief The virtual key code.
+  ///
+  /// \see nom::Key
   int32 sym;
 
-  /// \brief An enumeration of key modifier masks; see also: the SDL2 wiki
-  /// documentation page for [SDL_Keymod](https://wiki.libsdl.org/SDL_Keymod).
+  /// \brief An enumeration of key modifier masks.
+  ///
+  /// \see nom::KeyMod
   uint16 mod;
 
   /// \brief The physical key code.

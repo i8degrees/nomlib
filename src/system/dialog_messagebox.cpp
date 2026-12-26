@@ -37,7 +37,7 @@ int32 DialogMessageBox  (
 {
   if ( SDL_ShowSimpleMessageBox ( type, title.c_str(), message.c_str(), parent ) != 0 )
   {
-NOM_LOG_ERR ( NOM, "Could not initialize SDL Dialog MessageBox: " + std::string ( SDL_GetError() ) );
+NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not initialize SDL Dialog MessageBox: " + std::string ( SDL_GetError() ) );
     return -1;
   }
 

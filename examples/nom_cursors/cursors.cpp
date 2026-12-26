@@ -26,6 +26,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
+#include <iostream>
 #include <nomlib/config.hpp>
 #include <nomlib/math.hpp>
 #include <nomlib/system.hpp>
@@ -65,25 +66,26 @@ class App: public nom::SDLApp
       system_cursor_( -1 ),
       mouse_tracking_( false )
     {
-      NOM_LOG_TRACE ( NOM );
+      NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 
       // Fatal error; if we are not able to complete this step, it means that
       // we probably cannot rely on our resource paths!
-      if( nom::init( argc, argv ) == false )
-      {
-        nom::DialogMessageBox( APP_NAME, "Could not initialize nomlib." );
-        exit( NOM_EXIT_FAILURE );
+      const auto init_result = nom::init( argc, argv, std::cout, std::cerr );
+      if( init_result != nom::InitResult::Ready ) {
+        exit( init_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS );
       }
 
       atexit(nom::quit);
 
+
       // Enable logging of variable states app execution
-      nom::SDL2Logger::set_logging_priority( NOM_LOG_CATEGORY_VIDEO, nom::LogPriority::NOM_LOG_PRIORITY_DEBUG );
+      nom::ConsoleLogger::set_priority( NOM_LOG_CATEGORY_VIDEO,
+          nom::LogPriority::NOM_LOG_PRIORITY_INFO );
     }
 
     ~App( void )
     {
-      NOM_LOG_TRACE ( NOM );
+      NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
     }
 
     bool on_init( void ) override
@@ -99,6 +101,10 @@ class App: public nom::SDLApp
       {
         return false;
       }
+      this->set_show_fps(false);
+
+      this->window.set_window_title( APP_NAME + " - " +
+          "Use your arrow keys to change mouse cursor" );
 
       if( this->window.set_window_icon( RESOURCE_ICON ) == false )
       {
@@ -145,13 +151,14 @@ class App: public nom::SDLApp
         {
           if( this->show_fps() == true )
           {
-            this->window.set_window_title( APP_NAME + " - " + this->fps.asString() + ' ' + "fps" );
+            this->window.set_window_title( APP_NAME + " - " +
+                this->fps.asString() + ' ' + "fps" );
           }
           else
           {
-            this->window.set_window_title( APP_NAME + " [" + std::to_string(this->window.window_id()) + "]" + " - " + "Display" + ' ' + std::to_string ( this->window.window_display_id() ) );
+            this->window.set_window_title( APP_NAME + " - " +
+                "Use your arrow keys to change mouse cursor" );
           }
-
           this->update.restart();
         } // end refresh cycle
 
@@ -161,8 +168,8 @@ class App: public nom::SDLApp
         {
           this->cursor.set_system_cursor( NOM_SCAST( nom::Cursor::Type, this->system_cursor_ ) );
 
-          NOM_DUMP_VAR( NOM_LOG_CATEGORY_VIDEO, "system_cursor_id: ", this->cursor.system_cursor() );
-
+          NOM_LOG_INFO( NOM_LOG_CATEGORY_VIDEO,
+              "system_cursor_id: ", this->cursor.system_cursor() );
           this->update_system_cursor_ = false;
         }
 
@@ -170,8 +177,8 @@ class App: public nom::SDLApp
         {
           mouse = this->cursor.mouse_state();
 
-          NOM_DUMP_VAR( NOM_LOG_CATEGORY_VIDEO, "pos.x: ", mouse.pos.x );
-          NOM_DUMP_VAR( NOM_LOG_CATEGORY_VIDEO, "pos.y: ", mouse.pos.y );
+          NOM_LOG_INFO( NOM_LOG_CATEGORY_VIDEO, "pos.x: ", mouse.pos.x );
+          NOM_LOG_INFO( NOM_LOG_CATEGORY_VIDEO, "pos.y: ", mouse.pos.y );
         }
 
       } // while app_state is true (running)
@@ -195,6 +202,19 @@ class App: public nom::SDLApp
         // own event handler for this.
         case SDLK_ESCAPE:
         case SDLK_q: this->on_app_quit( ev ); break;
+
+        case SDLK_BACKSLASH:
+        {
+          if ( this->toggle_fps() )
+          {
+            // Stub for doing something cool here
+          }
+          else
+          {
+            // Stub for doing something cool here
+          }
+          break;
+        }
 
         // Toggle mouse state tracking
         case SDLK_s:

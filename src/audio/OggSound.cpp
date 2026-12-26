@@ -12,39 +12,39 @@ namespace audio {
 
 OggSound::OggSound()
 {
-  std::cout << "OggSound::OggSound()" << std::endl;
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "OggSound::OggSound()");
 
   this->streaming_ = true;
 
   // NOTE(JEFF): This pointer to ISoundFileReader is not used in this
   // implementation and thus must not be initialized.
-  this->fp_ = nullptr;
+  NOM_DELETE_PTR(this->fp_);
 }
 
 OggSound::~OggSound()
 {
-#if defined(DEBUG)
-  std::cout << "OggSound::~OggSound(" << this->filename_ << ")" <<
-    std::endl;
-#endif
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "OggSound::~OggSound(",
+                this->filename_, ")");
   this->close();
 }
 
 void OggSound::close() {
+  if(!this->opened_) {
+    return;
+  }
+
+  this->opened_ = false;
   if(ov_clear(&this->sfp_) != 0) {
-#if defined(DEBUG)
-    std::cerr << "DEBUG: " << "Failed to close opened OGG stream at " <<
-      this->filename_ << std::endl;
-#endif
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO,
+                  "Failed to close opened OGG stream at ", this->filename_);
   }
 }
 
 bool OggSound::open(const std::string& filename)
 {
-  std::cout << "OggSound::open(" << filename << ")" << std::endl;
-#if defined(DEBUG)
+  NOM_LOG_VERBOSE(NOM_LOG_CATEGORY_AUDIO, "OggSound::open(", filename, ")");
+  this->close();
   this->filename_ = filename;
-#endif
   this->streaming_ = true;
 
   int error = ov_fopen(filename.c_str(), &this->sfp_);
@@ -55,12 +55,14 @@ bool OggSound::open(const std::string& filename)
     return false;
   }
 
+  this->opened_ = true;
   this->init(filename);
 
   return true;
 }
 
 OggSound::OggSound(const std::string& filename)
+  : OggSound()
 {
   this->open(filename);
 }
@@ -73,11 +75,8 @@ OggSound::OggSound(int16* samples, uint32 format, int channels)
 
 real64 OggSound::stream(uint32 buffer, real64 pos)
 {
-#if defined(DEBUG)
-  real32 seek_pos = ((this->duration()) - pos);
-  std::cout << "OggSound::stream(" << buffer << ", " << pos << ")" <<
-    "seek_pos: " << seek_pos << std::endl;
-#endif
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "OggSound::stream(", buffer, ", ",
+                pos, ") seek_pos: ", ((this->duration()) - pos));
 
   // output buffer
   char pcmData[BUFFERLENGTH];
@@ -114,13 +113,8 @@ real64 OggSound::stream(uint32 buffer, real64 pos)
       static_cast<ALsizei>(read), this->frequency()));
   }
 
-#if defined(DEBUG)
-  std::cout << "read pos: " << (real32)read << std::endl;
-  std::cout << "stream pos: " << seek_pos << std::endl;
-  //std::cout << "stream pos: " << (real32)read /
-    //(this->channels() * this->frequency() * (this->bitrate() / 8.0)) <<
-  //std::endl;
-#endif
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "read pos: ", (real32)read,
+                " stream pos: ", ((this->duration()) - pos));
   // return the current position of the stream in seconds
   //return (real32)read / (this->channels() * this->frequency() * (this->bitrate() / 8.0)) * 1000.0f;
   return((real32)read / (this->channels() * this->frequency() * (this->bitrate() / 8.0)));
@@ -140,8 +134,8 @@ void OggSound::init(const std::string& filename)
   int logical_bs = -1; // obtain totals from entire physical bitstream
 
   if(ov_seekable(&this->sfp_) == 0) {
-    std::cerr << "DEBUG: " << "OGG stream at " << filename <<
-      " is not seekable!" << std::endl;
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "OGG stream at ", filename,
+                  " is not seekable!");
     this->close();
     return;
   }
@@ -157,15 +151,16 @@ void OggSound::init(const std::string& filename)
     // TODO(JEFF): Test the following, instead of fuding the bitrate as we have been!
     // this->bitrate_ = ov_bitrate(&this->sfp_, logical_bs);
     this->bitrate_ = vorbisInfo->bitrate_nominal;
-    std::cout << "BITRATE is " << this->bitrate_ << std::endl;
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "BITRATE is ", this->bitrate_);
     // FIXME(JEFF): Why is this variable fudged?
     this->bitrate_ = 16;
 
     this->duration_ = (real32) ov_time_total(&this->sfp_, logical_bs);
   } else {
     // TODO(JEFF): Handle out of memory allocation?
-    std::cerr << "DEBUG: " << "Failed memory allocation for ov_info call " <<
-      "with filename " << filename << std::endl;
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO,
+                  "Failed memory allocation for ov_info call with filename ",
+                  filename);
     this->close();
     return;
   }
@@ -179,8 +174,29 @@ void OggSound::init(int16* samples, uint32 format, int channels)
   super::init(samples, format, channels);
 }
 
-bool OggSound::stream__(uint32 buffer, real64 pos) 
+real64 OggSound::position()
 {
+  if(!this->opened_ || ov_seekable(&this->sfp_) == 0) {
+    return 0.0;
+  }
+
+  double pos = ov_time_tell(&this->sfp_);
+  return pos >= 0.0 ? pos : 0.0;
+}
+
+void OggSound::seek(real64 pos)
+{
+  NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "OggSound::seek(", pos, ")");
+
+  if(!this->opened_ || ov_seekable(&this->sfp_) == 0) {
+    NOM_LOG_DEBUG(NOM_LOG_CATEGORY_AUDIO, "OGG stream at ", this->filename_,
+                  " is not seekable!");
+    return;
+  }
+
+  if(pos >= 0.0 && pos < this->duration()) {
+    ov_time_seek(&this->sfp_, pos);
+  }
 }
 
 // Private scope - member methods

@@ -37,17 +37,17 @@ namespace nom {
 RapidXmlDeserializer::RapidXmlDeserializer( void ) :
   options_{ 0 }
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 RapidXmlDeserializer::~RapidXmlDeserializer( void )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 RapidXmlDeserializer::RapidXmlDeserializer( uint32 options )
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Value RapidXmlDeserializer::deserialize ( const std::string& source )
@@ -62,7 +62,7 @@ Value RapidXmlDeserializer::deserialize ( const std::string& source )
   // Transform std::string filled with XML document to nom::Value
   if( this->read( source, output ) == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not deserialize the input source object." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not deserialize the input source object." );
     return Value::null;
   }
 
@@ -78,7 +78,7 @@ bool RapidXmlDeserializer::load ( const std::string& filename, Value& output )
 
   if ( ! fp.is_open() || ! fp.good() )
   {
-    NOM_LOG_ERR ( NOM, "Could not access file: " + filename );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not access file: " + filename );
     return false;
   }
 
@@ -145,8 +145,8 @@ bool RapidXmlDeserializer::read( const std::string& input, Value& dest ) const
   {
     ++err_count;
 
-    NOM_LOG_ERR( NOM, "Errors counted: " + std::to_string( err_count ) );
-    NOM_LOG_ERR( NOM, e.what() );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Errors counted: " + std::to_string( err_count ) );
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, e.what() );
 
     return false;
   }

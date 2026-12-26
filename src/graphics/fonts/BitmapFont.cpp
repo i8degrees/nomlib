@@ -48,12 +48,12 @@ BitmapFont::BitmapFont ( void ) :
   sheet_width_ ( 16 ),
   sheet_height_ ( 16 )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 BitmapFont::~BitmapFont ( void )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 BitmapFont::BitmapFont ( const BitmapFont& copy ) :
@@ -63,7 +63,7 @@ BitmapFont::BitmapFont ( const BitmapFont& copy ) :
   pages_( copy.pages() ),
   metrics_( copy.metrics() )
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 IFont::raw_ptr BitmapFont::clone( void ) const
@@ -170,13 +170,13 @@ bool BitmapFont::load( const std::string& filename )
 
   if( this->pages_[0].texture->load(filename, SDL_PIXELFORMAT_ARGB8888) == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not load bitmap font image file: " + filename );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not load bitmap font image file: " + filename );
     return false;
   }
 
   if ( this->pages_[0].texture->valid() == false )
   {
-    NOM_LOG_ERR ( NOM, "Internal bitmap texture is invalid" );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Internal bitmap texture is invalid" );
     return false;
   }
 
@@ -187,7 +187,7 @@ bool BitmapFont::load( const std::string& filename )
   // Attempt to build font metrics
   if ( this->build(0) == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not build bitmap font metrics" );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not build bitmap font metrics" );
     return false;
   }
 
@@ -245,7 +245,7 @@ bool BitmapFont::build ( uint32 character_size )
 
   if ( page.texture->lock() == false )
   {
-    NOM_LOG_ERR ( NOM, "Could not lock surface." );
+    NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not lock surface." );
     return false;
   }
 

@@ -104,6 +104,9 @@ class NOM_EXPORT JsonCppSerializer: public IValueSerializer
 
     bool write( const Value& source, Json::Value& dest ) const;
 
+    bool write_human_inline_value( std::ostream& output, const Value& value,
+                                   const std::string& indent ) const;
+
     /// \todo Err handling where used in code
     bool write_value( const Value& object, Json::Value& dest ) const;
 

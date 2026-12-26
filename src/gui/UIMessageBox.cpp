@@ -36,7 +36,7 @@ namespace nom {
 
 UIMessageBox::UIMessageBox()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 
   // Defaults
   this->set_message_id( "message" );
@@ -44,7 +44,7 @@ UIMessageBox::UIMessageBox()
 
 UIMessageBox::~UIMessageBox()
 {
-  NOM_LOG_TRACE_PRIO( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
+  NOM_LOG_TRACE( NOM_LOG_CATEGORY_TRACE, nom::NOM_LOG_PRIORITY_VERBOSE );
 }
 
 bool UIMessageBox::enabled() const

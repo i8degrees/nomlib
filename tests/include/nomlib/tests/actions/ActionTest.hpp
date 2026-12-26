@@ -32,9 +32,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <string>
 #include <vector>
 
-// Private headers (third-party)
-#include "tclap/CmdLine.h"
-
 // nom::VisualUnitTest framework
 #include "nomlib/tests/VisualUnitTest.hpp"
 
@@ -242,7 +239,7 @@ class ActionTest: public nom::VisualUnitTest
     Timer test_timer;
 };
 
-bool init_cmd_line_args(int argc, char** argv);
+InitResult init_cmd_line_args(int argc, char** argv);
 
 /// \brief Helper method for converting the timing mode string passed in from
 /// command-line or NOM_ACTION_TEST_FLAG to a timing mode function.

@@ -28,6 +28,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ******************************************************************************/
 #include "nomlib/ptree/Value.hpp"
 
+#include <algorithm>
+
 // Private headers
 #include "nomlib/core/strings.hpp"
 #include <cassert>
@@ -50,12 +52,12 @@ const Value& Value::null = Value();
 Value::Value() :
   type_(ValueType::Null)
 {
-  // NOM_LOG_TRACE(NOM);
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 }
 
 Value::~Value()
 {
-  NOM_LOG_TRACE_PRIO(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
+  NOM_LOG_TRACE(NOM_LOG_CATEGORY_TRACE, NOM_LOG_PRIORITY_VERBOSE);
 
   switch(this->type_) {
 
@@ -80,7 +82,7 @@ Value::~Value()
 Value::Value(int val) :
   type_(ValueType::SignedInteger)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->value_.int_ = val;
 }
@@ -88,7 +90,7 @@ Value::Value(int val) :
 Value::Value(uint val) :
   type_(ValueType::UnsignedInteger)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->value_.uint_ = val;
 }
@@ -96,7 +98,7 @@ Value::Value(uint val) :
 Value::Value(real64 val) :
   type_(ValueType::RealNumber)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->value_.real_ = val;
 }
@@ -104,7 +106,7 @@ Value::Value(real64 val) :
 Value::Value(const char* str) :
   type_(ValueType::String)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   nom::size_type str_len = nom::string_length(str);
   this->value_.string_ = nom::duplicate_string(str, str_len);
@@ -113,7 +115,7 @@ Value::Value(const char* str) :
 Value::Value(const std::string& str) :
   type_(ValueType::String)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   nom::size_type str_len = nom::string_length(str);
   this->value_.string_ = nom::duplicate_string(str, str_len);
@@ -122,23 +124,26 @@ Value::Value(const std::string& str) :
 Value::Value(bool val) :
   type_(ValueType::Boolean)
 {
-  //NOM_LOG_TRACE(NOM);
+  //NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->value_.bool_ = val;
 }
 
 Value::Value(const Object& obj) :
-  type_(ValueType::ObjectValues)
+  type_(ValueType::ObjectValues),
+  member_order_(new Members)
 {
-  // NOM_LOG_TRACE(NOM);
-
+  member_order_->reserve( obj.size() );
+  for( const auto& entry : obj ) {
+    member_order_->emplace_back( entry.first.c_str() );
+  }
   this->value_.object_ = new Object(obj);
 }
 
 Value::Value(ValueType type) :
   type_(type)
 {
-  // NOM_LOG_TRACE( NOM );
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   switch(this->type_)
   {
@@ -176,13 +181,14 @@ Value::Value(ValueType type) :
     {
       this->value_.object_ = new Object();
       NOM_ASSERT(this->value_.object_ != nullptr);
+      break;
     } break;
   }
 }
 
 Value::Value(const Value& rhs)
 {
-  // NOM_LOG_TRACE(NOM);
+  // NOM_LOG_TRACE(NOM_LOG_CATEGORY_SYSTEM, NOM_LOG_PRIORITY_DEBUG);
 
   this->type_ = rhs.type_;
 
@@ -230,6 +236,10 @@ Value::Value(const Value& rhs)
     case ValueType::ArrayValues:
     case ValueType::ObjectValues:
     {
+      if( rhs.member_order_ )
+      {
+        this->member_order_.reset( new Members(*rhs.member_order_) );
+      }
       this->value_.object_ = new Object(*rhs.value_.object_);
     } break;
   } // end switch type
@@ -251,6 +261,7 @@ void Value::swap(Value& rhs)
 
   this->type_ = rhs.type_;
   rhs.type_ = temp;
+  this->member_order_.swap( rhs.member_order_ );
   std::swap(this->value_, rhs.value_);
 }
 
@@ -705,6 +716,7 @@ void Value::clear()
     {
       if( this->array_valid() == true || this->object_valid() == true ) {
         this->value_.object_->clear();
+        this->member_order_.reset();
       }
     } break;
   }
@@ -785,11 +797,19 @@ Value& Value::operator[](const char* key)
   }
 
   auto default_value =
-    std::pair<VString, Value>(key, Value::null);
-  auto res = this->value_.object_->insert(it, default_value);
-
-  Value& value = (*res).second;
-  return value;
+    std::pair<VString, Value>( key, Value::null );
+  if( !this->member_order_ )
+  {
+    this->member_order_.reset( new Members );
+  }
+  auto inserted = this->value_.object_->insert( it, default_value );
+  try {
+    this->member_order_->emplace_back( key );
+  } catch(...) {
+    this->value_.object_->erase( inserted );
+    throw;
+  }
+  return inserted->second;
 }
 
 Value& Value::operator[](const std::string& key)
@@ -851,6 +871,9 @@ Value Value::erase(const std::string& key)
 
   // Invalid object state!
   NOM_ASSERT( this->null_type() || this->object_type() );
+  if( this->null_type() ) {
+    return ret;
+  }
 
   auto res = this->value_.object_->find(k);
 
@@ -861,12 +884,13 @@ Value Value::erase(const std::string& key)
     // Success; matching key value found
     ret = res->second;
 
+    auto& order = *this->member_order_;
+    order.erase( std::find( order.begin(), order.end(), res->first.c_str() ) );
     this->value_.object_->erase(res);
   }
 
   return ret;
 }
-
 // Value Value::erase( int index )
 // {
 //   // Sanity check
@@ -894,20 +918,24 @@ Value Value::erase(const std::string& key)
 Value::Members Value::member_names() const
 {
   Members keys;
-
-  // Sanity check
   NOM_ASSERT( this->null_type() || this->object_type() );
-
-  if( ! this->object_valid() ) return keys;
-
-  for( auto itr = this->value_.object_->begin(); itr != this->value_.object_->end(); ++itr )
+  if( !this->object_valid() )
   {
-    // VString object stores the member key
-
-    keys.push_back( itr->first.c_str() );
+    return keys;
   }
-
+  keys.reserve( this->value_.object_->size() );
+  for( auto it = this->value_.object_->begin();
+       it != this->value_.object_->end(); ++it )
+  {
+    keys.push_back( it->first.c_str() );
+  }
   return keys;
+}
+
+Value::Members Value::ordered_member_names() const
+{
+  NOM_ASSERT( this->null_type() || this->object_type() );
+  return member_order_ ? *member_order_ : Members();
 }
 
 Value::ConstIterator Value::begin() const

@@ -413,9 +413,15 @@ int VisualUnitTest::on_run( void )
       itr->operator()( 0 );
     }
 
+    Point2f saved_scale( 1.0f, 1.0f );
     if( capture_target != nullptr )
     {
+      // Preserve any renderer scale configured by the test (e.g.
+      // GradientTest::Margins calls set_scale(2, 2)) because SDL2 resets the
+      // active view's scale to (1, 1) when switching to a render target.
+      saved_scale = this->render_window().scale();
       SDL_SetRenderTarget( sdl_renderer, capture_target.get() );
+      SDL_RenderSetScale( sdl_renderer, saved_scale.x, saved_scale.y );
     }
 
     for( auto itr = this->render_callbacks_.begin(); itr != this->render_callbacks_.end(); ++itr )
@@ -429,7 +435,9 @@ int VisualUnitTest::on_run( void )
     if( capture_target != nullptr )
     {
       SDL_SetRenderTarget( sdl_renderer, nullptr );
+      SDL_RenderSetScale( sdl_renderer, 1.0f, 1.0f );
       SDL_RenderCopy( sdl_renderer, capture_target.get(), nullptr, nullptr );
+      SDL_RenderSetScale( sdl_renderer, saved_scale.x, saved_scale.y );
     }
 
     if( done == true )

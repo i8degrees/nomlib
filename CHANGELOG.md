@@ -1,5 +1,28 @@
 # Change Log #
 
+## v0.15.2 (2026-12-26) ##
+
+### Fixed
+* Fixed 2-argument string comparison overloads in `src/core/strings.cpp`
+  (`compare_cstr_sensitive`, `compare_string_sensitive`,
+  `compare_cstr_insensitive`, `compare_string_insensitive`) truncating
+  comparisons to `min(len1, len2)`, which caused prefix collisions in
+  `nom::VString` (`PropertyTreeTest.OperatorConstructObjectValues`) and
+  `ActionTimingCurves`. Added prefix regression assertions in `StringTest`.
+* Fixed inverted empty-string environment variable fallback checks in
+  `src/system/unix/UnixFile.cpp` (`user_app_support_path`, `user_home_path`,
+  `system_path`, `system_temp_path`) uncovered by the string comparison fix,
+  and added regression coverage in `FileInterfaceTest`.
+* Fixed `VisualUnitTest::on_run()` dropping the renderer's configured scale
+  (e.g. `set_scale(2, 2)` in `GradientTest.Margins`) when switching to the
+  offscreen `capture_target` render target.
+* Updated `TrueTypeFontTest.LiberationSerifBold` expected text width from
+  `239` to `247` to match FreeType 2.14.3 and the reference image.
+
+### Changed
+* Documented the GitFlow + SemVer Release Preparation Workflow in
+  `AGENTS.md`.
+
 ## v0.15.1 (2026-12-25) ##
 
 * Merged `feature/StateMachine-v2` into `dev` for the `0.15.1` release.

@@ -213,7 +213,7 @@ TEST_F(TrueTypeFontTest, LiberationSerifBold)
   EXPECT_EQ(true, this->load_font(font) )
   << "Could not load font file: " << font;
 
-  EXPECT_EQ(Size2i(239, 98), rendered_text.size() )
+  EXPECT_EQ(Size2i(247, 98), rendered_text.size() )
   << "The rendered text length should be the longest line: "
   << "'ABCDEFGHIJKLMNOPQRSTUVWXYZ'";
 

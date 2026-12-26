@@ -65,6 +65,11 @@ TEST(StringTest, CompareSensitiveCString)
 
   ret = nom::compare_cstr_sensitive("opengl", "opengl", 2);
   EXPECT_EQ(0, ret);
+
+  // Prefix strings of different lengths must not compare equal.
+  EXPECT_NE(0, nom::compare_cstr_sensitive("object1", "o"));
+  EXPECT_NE(0, nom::compare_cstr_sensitive("o", "object1"));
+  EXPECT_NE(0, nom::compare_cstr_sensitive("home", ""));
 }
 
 TEST(StringTest, CompareSensitiveString)
@@ -76,6 +81,10 @@ TEST(StringTest, CompareSensitiveString)
 
   ret = nom::compare_string_sensitive("opengl", "Opengl", 1);
   EXPECT_NE(0, ret);
+
+  EXPECT_NE(0, nom::compare_string_sensitive("object1", "o"));
+  EXPECT_NE(0, nom::compare_string_sensitive("o", "object1"));
+  EXPECT_EQ(0, nom::compare_string_sensitive("object1", "object1"));
 }
 
 TEST(StringTest, CompareInsensitiveCString)
@@ -90,6 +99,9 @@ TEST(StringTest, CompareInsensitiveCString)
 
   ret = nom::compare_cstr_insensitive("ALC", "ALC_testme", 2);
   EXPECT_EQ(0, ret);
+
+  EXPECT_NE(0, nom::compare_cstr_insensitive("ALC", "ALC_testme"));
+  EXPECT_NE(0, nom::compare_cstr_insensitive("quad_ease_in", "quad_ease_in_out"));
 }
 
 TEST(StringTest, CompareInsensitiveString)
@@ -104,6 +116,9 @@ TEST(StringTest, CompareInsensitiveString)
 
   ret = nom::compare_string_insensitive("ALC", "ALC_testme", 3);
   EXPECT_EQ(0, ret);
+
+  EXPECT_NE(0, nom::compare_string_insensitive("ALC", "ALC_testme"));
+  EXPECT_NE(0, nom::compare_string_insensitive("/home/user", ""));
 }
 
 TEST(StringTest, NullCStringToSignedInteger)

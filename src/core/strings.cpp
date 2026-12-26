@@ -181,11 +181,13 @@ compare_cstr_insensitive(const char* str1, const char* str2,
 
 int compare_cstr_insensitive(const char* str1, const char* str2)
 {
-  auto str1_len = nom::string_length(str1);
-  auto str2_len = nom::string_length(str2);
-  const auto STR_LENGTH = nom::clamp_min(str1_len, str2_len);
+  auto str1_tolower = nom::to_lowercase_cstr(str1);
+  auto str2_tolower = nom::to_lowercase_cstr(str2);
 
-  auto result = nom::compare_cstr_insensitive(str1, str2, STR_LENGTH);
+  auto result = std::strcmp(str1_tolower, str2_tolower);
+
+  nom::free_string(str1_tolower);
+  nom::free_string(str2_tolower);
 
   return result;
 }
@@ -201,13 +203,7 @@ compare_cstr_sensitive(const char* str1, const char* str2,
 
 int compare_cstr_sensitive(const char* str1, const char* str2)
 {
-  auto str1_len = nom::string_length(str1);
-  auto str2_len = nom::string_length(str2);
-  const auto STR_LENGTH = nom::clamp_min(str1_len, str2_len);
-
-  auto result = nom::compare_cstr_sensitive(str1, str2, STR_LENGTH);
-
-  return result;
+  return std::strcmp(str1, str2);
 }
 
 int
@@ -225,14 +221,7 @@ compare_string_insensitive(const std::string& str1, const std::string& str2,
 
 int compare_string_insensitive(const std::string& str1, const std::string& str2)
 {
-  auto str1_len = str1.length();
-  auto str2_len = str2.length();
-  const auto STR_LENGTH = nom::clamp_min(str1_len, str2_len);
-
-  auto result =
-    nom::compare_string_insensitive(str1, str2, STR_LENGTH);
-
-  return result;
+  return nom::compare_cstr_insensitive(str1.c_str(), str2.c_str());
 }
 
 int
@@ -246,13 +235,7 @@ compare_string_sensitive(const std::string& str1, const std::string& str2,
 
 int compare_string_sensitive(const std::string& str1, const std::string& str2)
 {
-  auto str1_len = str1.length();
-  auto str2_len = str2.length();
-  const auto STR_LENGTH = nom::clamp_min(str1_len, str2_len);
-
-  auto result = nom::compare_string_sensitive(str1, str2, STR_LENGTH);
-
-  return result;
+  return str1.compare(str2);
 }
 
 void copy_string(const char* source, char* dest)

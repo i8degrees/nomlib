@@ -214,8 +214,11 @@ const std::string UnixFile::user_app_support_path()
 {
   Path p;
   auto HOME = this->env("XDG_STATE_HOME");
-  if(nom::compare_string_insensitive(HOME, "") != 0) {
+  if( HOME.empty() ) {
     HOME = this->env("HOME");
+    if( HOME.empty() ) {
+      return "";
+    }
     return HOME + p.native() + ".config";
   }
 
@@ -225,7 +228,7 @@ const std::string UnixFile::user_app_support_path()
 const std::string UnixFile::user_home_path()
 {
   auto HOME = this->env("HOME");
-  if(nom::compare_string_insensitive(HOME, "") != 0) {
+  if( HOME.empty() ) {
     HOME = this->env("TMPDIR");
     // What more can we do here if this fails?
   }
@@ -238,7 +241,7 @@ const std::string UnixFile::system_path()
   Path p;
   // missing
   auto SYSTEM = this->env("XDG_RUNTIME_DIR");
-  if(nom::compare_string_insensitive(SYSTEM, "") != 0) {
+  if( SYSTEM.empty() ) {
     SYSTEM = p.native();
   }
 
@@ -249,7 +252,7 @@ const std::string UnixFile::system_temp_path()
 {
   Path p;
   auto TMPDIR = this->env("TMPDIR");
-  if(nom::compare_string_insensitive(TMPDIR, "") != 0) {
+  if( TMPDIR.empty() ) {
     TMPDIR = p.native() + "tmp";
   }
 

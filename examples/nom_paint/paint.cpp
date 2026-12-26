@@ -77,8 +77,6 @@
 #include <string>
 #include <vector>
 
-#include <SDL.h>
-
 #include "nomlib/core.hpp"
 #include "nomlib/math.hpp"
 #include "nomlib/system.hpp"
@@ -697,7 +695,7 @@ class App: public SDLApp
     std::string palette_path_;
     RenderWindow window_;
     EventHandler evt_handler_;
-    uint32 pixel_format_ = SDL_PIXELFORMAT_ARGB8888;
+    uint32 pixel_format_ = PIXEL_FORMAT_ARGB8888;
 
     Image canvas_;
     Texture canvas_texture_;
@@ -750,7 +748,7 @@ App::App(const std::string& palette_path) :
 App::~App()
 {
   if( this->typing_text_ ) {
-    SDL_StopTextInput();
+    nom::stop_text_input();
   }
   NOM_LOG_TRACE(NOM, NOM_LOG_PRIORITY_DEBUG);
 }
@@ -806,7 +804,7 @@ bool App::on_init()
 {
   if( !this->window_.create(APP_NAME,
                             Size2i(WINDOW_WIDTH, WINDOW_HEIGHT),
-                            SDL_WINDOW_RESIZABLE) )
+                            nom::WINDOW_RESIZABLE) )
   {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_APPLICATION, "Failed to create window");
     return false;
@@ -1058,15 +1056,15 @@ void App::process_events()
 
 void App::handle_key_event(const Event& ev)
 {
-  const SDL_Keycode key = static_cast<SDL_Keycode>(ev.key.sym);
+  const nom::int32 key = ev.key.sym;
   const uint16 mod = ev.key.mod;
-  const bool ctrl = (mod & KMOD_CTRL) != 0;
+  const bool ctrl = (mod & KeyMod::CTRL) != 0;
 
   // Handle text-entry keys FIRST so typing letters never triggers global
   // single-key shortcuts (s, l, c, g, z, y, 1-8, etc.).
   if( this->typing_text_ ) {
-    const bool shift = (mod & KMOD_SHIFT) != 0;
-    if( key == SDLK_RETURN || key == SDLK_KP_ENTER ) {
+    const bool shift = (mod & KeyMod::SHIFT) != 0;
+    if( key == Key::RETURN || key == Key::KP_ENTER ) {
       if( shift ) {
         this->typed_text_.push_back('\n');
       } else {
@@ -1079,57 +1077,57 @@ void App::handle_key_event(const Event& ev)
         }
         this->typing_text_ = false;
         this->typed_text_.clear();
-        SDL_StopTextInput();
+        nom::stop_text_input();
       }
     }
-    else if( ctrl && (key == SDLK_MINUS || key == SDLK_KP_MINUS) ) {
+    else if( ctrl && (key == Key::MINUS || key == Key::KP_MINUS) ) {
       this->tool_size_ = std::max(MIN_TOOL_SIZE, this->tool_size_ - 1);
     }
-    else if( ctrl && (key == SDLK_EQUALS || key == SDLK_PLUS || key == SDLK_KP_PLUS) ) {
+    else if( ctrl && (key == Key::EQUALS || key == Key::PLUS || key == Key::KP_PLUS) ) {
       this->tool_size_ = std::min(MAX_TOOL_SIZE, this->tool_size_ + 1);
     }
-    else if( key == SDLK_BACKSPACE && !this->typed_text_.empty() ) {
+    else if( key == Key::BACKSPACE && !this->typed_text_.empty() ) {
       this->typed_text_.pop_back();
     }
-    else if( key == SDLK_ESCAPE ) {
+    else if( key == Key::ESCAPE ) {
       this->typing_text_ = false;
       this->typed_text_.clear();
-      SDL_StopTextInput();
+      nom::stop_text_input();
     }
     return;
   }
 
   // Tool selection
-  if( key == SDLK_1 ) this->active_tool_ = Tool::Pencil;
-  else if( key == SDLK_2 ) this->active_tool_ = Tool::Eraser;
-  else if( key == SDLK_3 ) this->active_tool_ = Tool::Rectangle;
-  else if( key == SDLK_4 ) this->active_tool_ = Tool::FilledRectangle;
-  else if( key == SDLK_5 ) this->active_tool_ = Tool::Circle;
-  else if( key == SDLK_6 ) this->active_tool_ = Tool::FilledCircle;
-  else if( key == SDLK_7 ) this->active_tool_ = Tool::FillBucket;
-  else if( key == SDLK_8 ) this->active_tool_ = Tool::Text;
+  if( key == Key::NUM_1 ) this->active_tool_ = Tool::Pencil;
+  else if( key == Key::NUM_2 ) this->active_tool_ = Tool::Eraser;
+  else if( key == Key::NUM_3 ) this->active_tool_ = Tool::Rectangle;
+  else if( key == Key::NUM_4 ) this->active_tool_ = Tool::FilledRectangle;
+  else if( key == Key::NUM_5 ) this->active_tool_ = Tool::Circle;
+  else if( key == Key::NUM_6 ) this->active_tool_ = Tool::FilledCircle;
+  else if( key == Key::NUM_7 ) this->active_tool_ = Tool::FillBucket;
+  else if( key == Key::NUM_8 ) this->active_tool_ = Tool::Text;
 
   // Tool size (1..96)
-  else if( key == SDLK_LEFTBRACKET || key == SDLK_MINUS || key == SDLK_KP_MINUS ) {
+  else if( key == Key::LEFT_BRACKET || key == Key::MINUS || key == Key::KP_MINUS ) {
     this->tool_size_ = std::max(MIN_TOOL_SIZE, this->tool_size_ - 1);
   }
-  else if( key == SDLK_RIGHTBRACKET || key == SDLK_EQUALS || key == SDLK_PLUS || key == SDLK_KP_PLUS ) {
+  else if( key == Key::RIGHT_BRACKET || key == Key::EQUALS || key == Key::PLUS || key == Key::KP_PLUS ) {
     this->tool_size_ = std::min(MAX_TOOL_SIZE, this->tool_size_ + 1);
   }
 
   // Undo / redo
-  else if( (ctrl && key == SDLK_z) || key == SDLK_z ) this->undo();
-  else if( (ctrl && key == SDLK_y) || key == SDLK_y ) this->redo();
+  else if( (ctrl && key == Key::Z) || key == Key::Z ) this->undo();
+  else if( (ctrl && key == Key::Y) || key == Key::Y ) this->redo();
 
   // Save / load canvas & export palette
-  else if( key == SDLK_s ) {
+  else if( key == Key::S ) {
     if( this->canvas_.save_png(SAVE_FILENAME) ) {
       NOM_LOG_INFO(NOM_LOG_CATEGORY_APPLICATION, "Saved", SAVE_FILENAME);
     } else {
       NOM_LOG_ERR(NOM_LOG_CATEGORY_APPLICATION, "Failed to save", SAVE_FILENAME);
     }
   }
-  else if( key == SDLK_e ) {
+  else if( key == Key::E ) {
     if( this->palette_db_.export_json(PALETTE_EXPORT_FILENAME) ) {
       NOM_LOG_INFO(NOM_LOG_CATEGORY_APPLICATION, "Exported palette to",
                    PALETTE_EXPORT_FILENAME);
@@ -1138,7 +1136,7 @@ void App::handle_key_event(const Event& ev)
                   PALETTE_EXPORT_FILENAME);
     }
   }
-  else if( key == SDLK_l ) {
+  else if( key == Key::L ) {
     Image loaded;
     if( loaded.load(SAVE_FILENAME, this->pixel_format_) ) {
       // Blit loaded image onto a fresh CANVAS_WIDTH x CANVAS_HEIGHT canvas so
@@ -1150,7 +1148,7 @@ void App::handle_key_event(const Event& ev)
                          fresh.width() - 1, fresh.height() - 1,
                          this->background_color_);
         fresh.unlock();
-        SDL_BlitSurface(loaded.image(), nullptr, fresh.image(), nullptr);
+        loaded.blit(fresh);
         this->canvas_ = fresh;
         this->take_snapshot();
         this->refresh_texture();
@@ -1162,7 +1160,7 @@ void App::handle_key_event(const Event& ev)
   }
 
   // Clear canvas
-  else if( key == SDLK_c ) {
+  else if( key == Key::C ) {
     this->canvas_.lock();
     draw_rect_filled(this->canvas_, 0, 0,
                      this->canvas_.width() - 1, this->canvas_.height() - 1,
@@ -1173,10 +1171,10 @@ void App::handle_key_event(const Event& ev)
   }
 
   // Gradient toggle
-  else if( key == SDLK_g ) {
+  else if( key == Key::G ) {
     this->use_gradient_fill_ = !this->use_gradient_fill_;
   }
-  else if( key == SDLK_ESCAPE ) {
+  else if( key == Key::ESCAPE ) {
     this->running_ = false;
   }
 }
@@ -1194,7 +1192,7 @@ void App::handle_mouse_event(const Event& ev)
       if( this->typing_text_ ) {
         this->typing_text_ = false;
         this->typed_text_.clear();
-        SDL_StopTextInput();
+        nom::stop_text_input();
       }
       this->active_tool_ = static_cast<Tool>(idx);
     }
@@ -1242,7 +1240,7 @@ void App::handle_mouse_event(const Event& ev)
     this->typed_text_.clear();
     this->text_origin_ = canvas_pos;
     this->mouse_pos_ = screen_pos;
-    SDL_StartTextInput();
+    nom::start_text_input();
     this->dragging_ = false;
     return;
   }
@@ -1334,24 +1332,19 @@ bool App::stamp_text_to_canvas(const std::string& text,
     return false;
   }
 
-  SDL_Renderer* renderer = this->window_.renderer();
-  if( renderer == nullptr || SDL_RenderTargetSupported(renderer) != SDL_TRUE ) {
+  if( !this->window_.caps().target_texture() ) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_APPLICATION,
                 "Render targets not supported; cannot stamp text onto canvas");
     return false;
   }
 
-  std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)> target_tex(
-    SDL_CreateTexture(renderer,
-                      this->pixel_format_,
-                      SDL_TEXTUREACCESS_TARGET,
-                      this->canvas_.width(),
-                      this->canvas_.height()),
-    &SDL_DestroyTexture);
-
-  if( target_tex == nullptr ) {
+  Texture target_tex;
+  if( !target_tex.initialize(this->pixel_format_,
+                             Texture::Access::RenderTarget,
+                             this->canvas_.size()) )
+  {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_APPLICATION,
-                "Failed to create render target for text stamp:", SDL_GetError());
+                "Failed to create render target for text stamp");
     return false;
   }
 
@@ -1365,23 +1358,25 @@ bool App::stamp_text_to_canvas(const std::string& text,
   this->text_overlay_.set_color(color);
   this->text_overlay_.set_position(canvas_pos);
 
-  SDL_SetRenderTarget(renderer, target_tex.get());
-  SDL_RenderCopy(renderer, this->canvas_texture_.texture(), nullptr, nullptr);
+  if( !this->window_.set_render_target(&target_tex) ) {
+    return false;
+  }
+
+  // Draw the current canvas at (0, 0) inside the offscreen target, then restore
+  // its on-screen position.
+  const Point2i saved_pos = this->canvas_texture_.position();
+  this->canvas_texture_.set_position(Point2i::zero);
+  this->canvas_texture_.draw(this->window_);
+  this->canvas_texture_.set_position(saved_pos);
+
   this->text_overlay_.draw(this->window_);
 
-  this->canvas_.lock();
-  const int rc = SDL_RenderReadPixels(renderer,
-                                      nullptr,
-                                      this->canvas_.pixel_format()->format,
-                                      this->canvas_.pixels(),
-                                      this->canvas_.pitch());
-  this->canvas_.unlock();
+  const bool read_ok = this->window_.read_pixels(this->canvas_);
+  this->window_.reset_render_target();
 
-  SDL_SetRenderTarget(renderer, nullptr);
-
-  if( rc != 0 ) {
+  if( !read_ok ) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_APPLICATION,
-                "Failed to read stamped text pixels:", SDL_GetError());
+                "Failed to read stamped text pixels");
     return false;
   }
 
@@ -1792,7 +1787,7 @@ nom::sint main(nom::int32 argc, char* argv[])
     app.on_update(static_cast<float>(delta.ticks()) / 1000.0f);
     delta.restart();
     app.on_draw(app.window());
-    SDL_Delay(FRAME_DELAY_MS);
+    nom::sleep(FRAME_DELAY_MS);
   }
 
   return NOM_EXIT_SUCCESS;

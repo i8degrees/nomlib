@@ -1,6 +1,11 @@
 # Change Log #
 
-## Unreleased ##
+## v0.15.1 (2026-12-25) ##
+
+* Merged `feature/StateMachine-v2` into `dev` for the `0.15.1` release.
+
+* Cleaned up `.github/commit.md` formatting (heading casing, fenced template
+  with `<type>[optional scope]:` prefix, and standard `-` list spacing).
 
 * Replaced all direct SDL2 usage in `examples/nom_paint/paint.cpp` with
   `nom::` APIs and added missing engine wrappers and fixes:

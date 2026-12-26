@@ -2,6 +2,175 @@
 
 ## Unreleased ##
 
+* Replaced all direct SDL2 usage in `examples/nom_paint/paint.cpp` with
+  `nom::` APIs and added missing engine wrappers and fixes:
+  - Added `nom::Key` and `nom::KeyMod` key/modifier definitions to
+    `nomlib/system/Event.hpp` (compile-time verified against SDL2) and
+    `nom::start_text_input()`, `nom::stop_text_input()`, and
+    `nom::is_text_input_active()` to `nomlib/system/EventHandler.hpp`.
+  - Added `nom::WindowFlags` (`WINDOW_RESIZABLE`, `WINDOW_HIDDEN`, etc.) to
+    `nomlib/graphics/RenderWindow.hpp`, `Renderer::read_pixels(Image&)` to
+    `nom::Renderer`, and `Image::blit(Image&)` to `nom::Image`.
+  - Fixed a heap memory leak (`new SDL_Rect`) in `Renderer::set_clip_bounds()`
+    and a null-dereference / double-free bug in `Image::set_colorkey()`.
+  - Migrated `examples/nom_paint/paint.cpp` off `#include <SDL.h>` to
+    `nom::PIXEL_FORMAT_ARGB8888`, `nom::WINDOW_RESIZABLE`, `nom::Key`,
+    `nom::KeyMod`, `nom::start_text_input()` / `stop_text_input()`,
+    `nom::sleep()`, `Image::blit()`, `Texture::Access::RenderTarget`, and
+    `Renderer::read_pixels()`.
+  - Added unit tests in `RenderWindowTest` (`RendererReadPixelsIntoImage`,
+    `ImageBlit`, `SetClipBounds`, `TextInputHelpers`) and `TextTest`
+    (`TextShellQuoteTest.ExclamationMarkQuoting`).
+
+* Fixed `nom::TrueTypeFont` shared-font point-size clobbering and added
+  UTF-8 / `printf(1)`-style escape support to `nom::Text`:
+  - Stored per-point-size `FontMetrics` in `nom::FontPage` and cached
+    `std::shared_ptr<TTF_Font>` handles per size in `nom::TrueTypeFont`, so
+    `newline(character_size)`, `kerning(..., character_size)`, and on-demand
+    Unicode glyph rasterization no longer get overwritten when multiple
+    `nom::Text` instances share one `nom::Font` at different sizes.
+  - Updated `TrueTypeFont::glyph_rect()` to treat `Texture::maximum_size() <= 0`
+    (e.g. SDL2's software renderer) as uncapped up to 16384px, and fixed
+    `Text::update()` to check actual `glyphs_texture_` width/height instead
+    of the last-glyph `size()` to avoid recreating the atlas texture on
+    every update.
+  - Added opt-in `printf(1)` escape interpretation
+    (`Text::set_interpret_escapes()`, `Text::unescape()`,
+    `Text::shell_quote()`, `Text::format()`) and on-demand UTF-8 / Unicode
+    glyph rasterization (`\uHHHH`, `\UHHHHHHHH`), with unit test coverage
+    in `TextTest` (including `SharedFontIndependentPointSizes`).
+
+* Updated `nom_paint` and `nom_font` text handling:
+  - Raised `MAX_TOOL_SIZE` in `examples/nom_paint/paint.cpp` from `40` to
+    `96`, mapped text point size directly (`8..96pt`), added live
+    `Ctrl+-`/`Ctrl+=` text resizing and `Shift+Enter` newlines while typing,
+    enabled escape interpretation, cached HUD `Text` instances, and hardened
+    the brush, rectangle outline, and circle outline tools/previews for
+    sizes up to `96`.
+  - Enabled escape interpretation and added `-q`/`--shell-quote` (`%q`) to
+    `examples/nom_font/renderfont.cpp`.
+
+## v0.15.0 (2026-12-25) ##
+
+* Added GIMP palette (`.gpl`) importing and JSON exporting to
+  `nom::ColorDatabase`:
+  - Implemented `load_gpl()` (filename and `std::istream` overloads) with
+    `GIMP Palette` header validation, `Name:` and `Columns:` metadata,
+    comment/whitespace/CRLF handling, unnamed `#rrggbb` fallback, and
+    duplicate-key disambiguation while preserving existing entries on failure.
+  - Added insertion-order preservation (`entries()`), `clear()`, `size()`,
+    `empty()`, `colors()`, `name()`, `columns()`, and `color_to_hex()`.
+  - Implemented `export_json()` (`std::string`, `std::ostream`, and filename
+    overloads) emitting `{"color": "#rrggbb", ...}` with RFC 8259 string
+    escaping, plus unit test coverage in `ColorDatabaseTest`.
+
+* Overhauled the `nom_paint` example (`examples/nom_paint`):
+  - Added `--palette=<file.gpl>` CLI loading and JSON palette export via
+    `--export-palette=<file.json>` or the `E` hotkey (`palette.json`), with
+    dynamic swatch grid layout, color-name tooltips, and active color display.
+  - Fixed undo/redo deep-copy snapshots and history count tracking, live
+    pencil/eraser texture updates, canvas alignment and pixel format
+    consistency, `nom::Line`/`nom::Rectangle` drawing helpers, hollow thick
+    circle outlines, flood-fill visited/gradient region tracking, text tool
+    input isolation and offscreen render-target stamping onto the canvas,
+    non-overlapping status panel layout, 256 unique default swatches, resize
+    logical scaling, window close handling, and frame pacing.
+  - Cleaned up `examples/nom_paint/CMakeLists.txt` (fixed `CURR_YEAR`,
+    version string, duplicate `POST_BUILD`, `set_rpath()`, and
+    `copy_framework_dep()`).
+
+* Replaced the third-party TCLAP dependency with a shared internal C++14
+  command-line parser in `nomlib-system` (`CommandLineOption`,
+  `parse_command_line_options()`, `print_options_help()`,
+  `skip_init_option()`):
+  - Migrated `nom::UnitTest` / `nom::VisualUnitTest` (`TestArgs`),
+    `ActionTest`, and `examples/nom_font` (`renderfont.cpp`) off TCLAP,
+    preserving pre-init relative font path resolution, strict numeric
+    validation, and combined `--help`/`--version` output.
+  - Added parser unit tests to `InitTest` and `TestArgs` coverage to
+    `UnitTestFrameworkTest`.
+  - Removed TCLAP from `vendor/CMakeLists.txt`, all target CMake files,
+    `README.md`, `LICENSES.md`, `third-party/README.md`, and `AGENTS.md`.
+
+* Implemented `--help`/`-h`/`--version` and `InitResult`-based CLI parsing
+  for all `NOM_TEST_FLAG` parameters in `nom::UnitTest` /
+  `nom::VisualUnitTest` (modeled after `src/system/init.cpp`):
+  - Added `print_test_help()`, `parse_test_command_line()`, `InitResult`-
+    returning `init_test()`, and `init_test_env()` (preserving the legacy
+    `void init_test()` wrapper), listing every `NOM_TEST_FLAG` option plus
+    any test-specific `TCLAPArgs` (such as `ActionTest`'s flags).
+  - Placed the `NOM_TEST_FLAG` help section directly below Google Test's
+    usage output and above `nom::init()`'s `Usage: nomlib` output.
+  - Added `--compare=DIR` / `--message=TEXT` support and ignored engine
+    flags (`--priority`, `--ratelimit`, `--no-ratelimit`) in the test parser
+    so engine and test flags compose cleanly.
+  - Updated `main()` across all unit and visual test executables to use
+    `nom::init_test_env()` and exit `0` on `--help`/`--version`, with unit
+    test coverage in `UnitTestFrameworkTest`.
+
+* Hardened visual unit test screenshot capture, image diffing, and overwrite
+  logging:
+  - `VisualUnitTest::on_run()` now renders frames into a fixed-size off-screen
+    `SDL_TEXTUREACCESS_TARGET` texture matching `this->resolution()` (when
+    supported) before capturing screenshots and blits the result to the
+    window, preventing tiling window managers from resizing captured PNGs.
+  - Added `Renderer::pixels(Size2i* out_size)` and updated
+    `RenderWindow::save_png_file()` / `save_screenshot()` to capture the
+    pixel buffer and output dimensions atomically in one `output_size()`
+    query.
+  - `ImageDiff::comparison_algorithm()` now logs mismatched or invalid image
+    dimensions and fails the test cleanly (`results.passed = false`) instead
+    of aborting on `NOM_ASSERT`, with regression coverage in `ImageDiffTest`.
+  - Switched `-f`/`--force` overwrite notices in `UnitTest.cpp` and
+    `VisualUnitTest.cpp` from `std::cout` to
+    `NOM_LOG_INFO(NOM_LOG_CATEGORY_TEST, ...)`, ensuring INFO priority and
+    disabling console rate-limiting so every overwrite notice is printed.
+
+* Added `platform_stamp` metadata rows (`OS Name`, `OS Version`,
+  `Architecture`, `Hostname`) below `Comment` in `HTMLTestResultWriter` info
+  tables whenever a loaded `ImageTestSet` includes a non-empty stamp (omitting
+  them for legacy `info.json` files), with unit test coverage in
+  `ImageTestSetTest`.
+
+* Fixed a static initialization order fiasco where `NOM_VERSION` evaluated to
+  `0.0.0` during static construction (such as `VisualUnitTest::visual_test_`,
+  causing `0.0.0-<sha>` in `info.json` and HTML reports): made `VersionInfo`
+  constructors `constexpr` with a defaulted destructor so `NOM_VERSION` is
+  constant-initialized, and backed `nom::revision()` with `constexpr`
+  `priv::short_git_revision`.
+
+* Added console notices when `-f`/`--force` is used in visual unit tests:
+  `nom::init_test()` prints a startup notice that existing output files will
+  be overwritten, and `VisualUnitTest::on_frame_end()` prints each existing
+  output image path as it is overwritten.
+
+* Fixed `VisualUnitTest::~VisualUnitTest()` aborting on the `info.json`
+  assertion when re-running visual unit tests with `-r` against an already
+  populated `Reference/` directory without `-f`/`--force`. It now logs an
+  error instructing the user to pass `-f`/`--force` and reserves the
+  assertion for genuinely orphaned `info.json` files or unexpected `info.json`
+  files in comparison runs.
+
+* Added a `platform_stamp` object (`os_name`, `os_version`, `architecture`,
+  `hostname`) to `ImageTestSet` so every saved `info.json` (including `-r`
+  reference image sets) records host platform metadata via
+  `nom::get_system_info()`, with backward-compatible loading for legacy
+  `info.json` files and unit test coverage in `ImageTestSetTest`.
+
+* Moved `include/nomlib/platforms.hpp` to `include/nomlib/core/platforms.hpp`
+  and `src/platforms.cpp` to `src/core/platforms.cpp`, and implemented
+  `nom::SystemInfo` / `nom::get_system_info()` backed by split platform
+  translation units (`src/core/platforms/{windows,darwin,unix}/sys_info.cpp`).
+  Updated `nom_devinfo` to print the new OS name, OS version, architecture,
+  and hostname fields under system RAM, and added `PlatformsTest`.
+
+* Finished removing the legacy `revision.hpp` / `revision.cpp` setup: deleted
+  `include/nomlib/revision.hpp`, removed its redundant `#include` from
+  `src/version.cpp` (`GIT_REVISION` is generated directly in
+  `include/nomlib/version.hpp`), updated the stale comment in
+  `src/CMakeLists.txt`, and cleaned up remaining entries in `.gitignore`,
+  `nomlib.sublime-project`, and `AGENTS.md`.
+
 * Added positional file-path CLI support to `nom_astream`
   (`nom_astream [options] [path/file.ogg]`) and `nom_aplay`
   (`nom_aplay [options] [path/file.wav]`), displaying the active filename in

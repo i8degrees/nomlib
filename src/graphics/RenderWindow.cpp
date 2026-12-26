@@ -475,8 +475,8 @@ bool RenderWindow::save_png_file(const std::string& filename) const
   RendererInfo caps = this->caps(); // Pixel format
   Image screenshot;                 // Surface
 
-  // Width & height of target in pixels
-  Size2i renderer_size = Renderer::output_size();
+  // Width & height of target in pixels (populated atomically by Renderer::pixels)
+  Size2i renderer_size = Size2i::null;
 
   SDL_bool result =
     SDL_PixelFormatEnumToMasks( caps.optimal_texture_format(), &bpp, &red_mask,
@@ -486,7 +486,7 @@ bool RenderWindow::save_png_file(const std::string& filename) const
     return false;
   }
 
-  pixels.reset( Renderer::pixels() );
+  pixels.reset( Renderer::pixels(&renderer_size) );
 
   if( pixels == nullptr ) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, "Could not obtain pixel buffer for screen dump." );
@@ -516,8 +516,8 @@ bool RenderWindow::save_screenshot(const std::string& filename) const
   // appending a unique identifier onto the end of the given filename string.
   std::string file_name, basename, prefix, timestamp, extension;
 
-  // Width & height of target in pixels
-  Size2i renderer_size = Renderer::output_size();
+  // Width & height of target in pixels (populated atomically by Renderer::pixels)
+  Size2i renderer_size = Size2i::null;
 
   int bpp = 0; // bits per pixel
   uint32 red_mask = 0;
@@ -533,7 +533,7 @@ bool RenderWindow::save_screenshot(const std::string& filename) const
     return false;
   }
 
-  pixels.reset( Renderer::pixels() );
+  pixels.reset( Renderer::pixels(&renderer_size) );
 
   if( pixels == nullptr ) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, "Could not obtain pixel buffer for screen dump." );

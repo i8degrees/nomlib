@@ -16,7 +16,7 @@ side-game from *Final Fantasy VIII*.
 
 Dependencies are installed by vcpkg from `vcpkg.json` (SDL2, SDL2_image,
 SDL2_ttf, libRocket, OpenAL Soft, libsndfile, FreeType). GoogleTest, jsoncpp,
-RapidXML, TCLap and SDL_GameControllerDB are fetched by CMake at configure time
+RapidXML and SDL_GameControllerDB are fetched by CMake at configure time
 (see `vendor/CMakeLists.txt`).
 
 GCC also works: `cmake -S . --preset debug-dynamic -DCMAKE_C_COMPILER=gcc

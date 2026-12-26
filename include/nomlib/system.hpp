@@ -46,6 +46,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Engine initialization & shutdown
 #include <nomlib/system/init.hpp>
+#include <nomlib/system/CommandLine.hpp>
 
 #include <nomlib/system/SDL_helpers.hpp>
 #include <nomlib/system/Event.hpp>

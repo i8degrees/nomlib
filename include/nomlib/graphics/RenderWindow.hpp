@@ -54,6 +54,22 @@ struct NOM_EXPORT PixelsDeleter
   void operator()(void* ptr);
 };
 
+/// \brief Window creation flags for nom::RenderWindow::create.
+enum WindowFlags: uint32
+{
+  WINDOW_FULLSCREEN         = SDL_WINDOW_FULLSCREEN,
+  WINDOW_OPENGL             = SDL_WINDOW_OPENGL,
+  WINDOW_SHOWN              = SDL_WINDOW_SHOWN,
+  WINDOW_HIDDEN             = SDL_WINDOW_HIDDEN,
+  WINDOW_BORDERLESS         = SDL_WINDOW_BORDERLESS,
+  WINDOW_RESIZABLE          = SDL_WINDOW_RESIZABLE,
+  WINDOW_MINIMIZED          = SDL_WINDOW_MINIMIZED,
+  WINDOW_MAXIMIZED          = SDL_WINDOW_MAXIMIZED,
+  WINDOW_FULLSCREEN_DESKTOP = SDL_WINDOW_FULLSCREEN_DESKTOP,
+  WINDOW_ALLOW_HIGHDPI      = SDL_WINDOW_ALLOW_HIGHDPI,
+  WINDOW_ALWAYS_ON_TOP      = SDL_WINDOW_ALWAYS_ON_TOP,
+};
+
 class NOM_EXPORT RenderWindow: public Renderer
 {
   public:

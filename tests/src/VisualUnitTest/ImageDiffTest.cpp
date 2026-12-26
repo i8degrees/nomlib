@@ -26,6 +26,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
+#include <cstdio>
 #include <iostream>
 #include <string>
 
@@ -33,6 +34,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "nomlib/tests/VisualUnitTest/ImageDiff.hpp"
 
+#include "nomlib/graphics/Image.hpp"
 #include "nomlib/math.hpp"
 #include "nomlib/system.hpp"
 
@@ -193,6 +195,27 @@ TEST( ImageDiffTest, ComplexInequalityComparison )
   // research is needed...
 
   dump_result( r );
+}
+
+TEST( ImageDiffTest, MismatchedDimensionsFailGracefully )
+{
+  Image img1;
+  Image img2;
+
+  ASSERT_TRUE( img1.create( Size2i( 16, 16 ), SDL_PIXELFORMAT_ARGB8888 ) );
+  ASSERT_TRUE( img2.create( Size2i( 32, 16 ), SDL_PIXELFORMAT_ARGB8888 ) );
+
+  const std::string path1 = "/tmp/nom_imagediff_mismatch_1.png";
+  const std::string path2 = "/tmp/nom_imagediff_mismatch_2.png";
+  ASSERT_TRUE( img1.save_png( path1 ) );
+  ASSERT_TRUE( img2.save_png( path2 ) );
+
+  ImageDiff obj( "/tmp", "/tmp" );
+  const ImageDiffResult r = obj.compare_files( path1, path2 );
+  EXPECT_FALSE( r.passed );
+
+  std::remove( path1.c_str() );
+  std::remove( path2.c_str() );
 }
 
 } // namespace nom

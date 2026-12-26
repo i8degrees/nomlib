@@ -118,10 +118,25 @@ void ImageDiff::comparison_algorithm  (
                                         ImageDiffResult& results
                                       )
 {
-  NOM_ASSERT( img1.valid() && img2.valid() );
+  if( img1.valid() == false || img2.valid() == false )
+  {
+    NOM_LOG_ERR( NOM_LOG_CATEGORY_TEST,
+                 "Cannot compare invalid image(s)." );
+    results.passed = false;
+    return;
+  }
 
   // Size dimensions must be the same on both images
-  NOM_ASSERT( img1.width() == img2.width() && img1.height() == img2.height() );
+  if( img1.width() != img2.width() || img1.height() != img2.height() )
+  {
+    NOM_LOG_ERR( NOM_LOG_CATEGORY_TEST,
+                 "Cannot compare images with mismatched dimensions:",
+                 std::to_string( img1.width() ) + "x" + std::to_string( img1.height() ),
+                 "vs",
+                 std::to_string( img2.width() ) + "x" + std::to_string( img2.height() ) );
+    results.passed = false;
+    return;
+  }
 
   results.incorrect_pixels = 0;
   float ssim = 0.0;
@@ -130,7 +145,14 @@ void ImageDiff::comparison_algorithm  (
   Size2i size( img1.width(), img1.height() );
 
   // Invalid size dimensions
-  NOM_ASSERT( size != Size2i::null );
+  if( size.w <= 0 || size.h <= 0 )
+  {
+    NOM_LOG_ERR( NOM_LOG_CATEGORY_TEST,
+                 "Cannot compare images with non-positive dimensions:",
+                 std::to_string( size.w ) + "x" + std::to_string( size.h ) );
+    results.passed = false;
+    return;
+  }
 
   // Iterate through in 8x8 chunks, so we can calculate SSIM at the same time
   // as MSE

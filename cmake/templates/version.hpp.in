@@ -45,13 +45,21 @@ struct NOM_EXPORT VersionInfo
 {
   public:
     /// \brief Default constructor; initialize version fields to zero (0).
-    VersionInfo();
+    constexpr VersionInfo() :
+      major_(0),
+      minor_(0),
+      patch_(0)
+    {}
 
     /// \brief Destructor.
-    ~VersionInfo();
+    ~VersionInfo() = default;
 
     /// \brief Construct an object with specified version fields.
-    VersionInfo(int major, int minor, int patch );
+    constexpr VersionInfo(int major, int minor, int patch ) :
+      major_(major),
+      minor_(minor),
+      patch_(patch)
+    {}
 
     /// \brief Get the major version.
     ///
@@ -143,6 +151,7 @@ NOM_EXPORT std::string revision();
 static const std::string GIT_REVISION = "@GIT_REVISION@";
 
 namespace priv {
+constexpr char short_git_revision[] = "@GIT_REVISION@";
 constexpr char full_git_revision[] = "@GIT_REVISION_FULL@";
 }
 

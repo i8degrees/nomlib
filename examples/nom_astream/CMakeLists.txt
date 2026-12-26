@@ -31,7 +31,6 @@ target_include_directories(nom_astream
     ${PROJECT_SOURCE_DIR}/include
   PRIVATE
     ${SDL2_INCLUDE_DIR}
-    ${TCLAP_INCLUDE_DIR} # tclap.h
 )
 
 if(TARGET SDL2::SDL2main)

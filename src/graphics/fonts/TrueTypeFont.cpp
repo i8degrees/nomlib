@@ -40,6 +40,27 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 namespace nom {
 
+namespace {
+
+FontMetrics read_font_metrics( TTF_Font* face )
+{
+  FontMetrics m;
+  if( face != nullptr ) {
+    m.height = TTF_FontHeight( face );
+    m.newline = TTF_FontLineSkip( face );
+    m.ascent = TTF_FontAscent( face );
+    m.descent = TTF_FontDescent( face );
+    const char* family = TTF_FontFaceFamilyName( face );
+    if( family != nullptr ) {
+      m.family = family;
+      m.name = family;
+    }
+  }
+  return m;
+}
+
+} // anonymous namespace
+
 TrueTypeFont::TrueTypeFont ( void ) :
   type_ ( IFont::FontType::TrueTypeFont ),
   sheet_width_ ( 16 ),
@@ -66,6 +87,7 @@ TrueTypeFont::TrueTypeFont ( const TrueTypeFont& copy ) :
   sheet_width_( copy.sheet_width() ),
   sheet_height_( copy.sheet_height() ),
   font_( copy.font_ ),
+  fonts_( copy.fonts_ ),
   pages_( copy.pages() ),
   metrics_( copy.metrics() ),
   filename_( copy.filename_ ),
@@ -97,6 +119,15 @@ TTF_Font* TrueTypeFont::font ( void ) const
   return this->font_.get();
 }
 
+TTF_Font* TrueTypeFont::font_for_size( uint32 character_size ) const
+{
+  auto it = this->fonts_.find( character_size );
+  if( it != this->fonts_.end() && it->second != nullptr ) {
+    return it->second.get();
+  }
+  return this->font();
+}
+
 const Image* TrueTypeFont::image(uint32 character_size) const
 {
   return this->pages_[character_size].texture.get();
@@ -114,6 +145,12 @@ sint TrueTypeFont::point_size ( void ) const
 
 int TrueTypeFont::newline( uint32 character_size ) const
 {
+  auto it = this->pages_.find( character_size );
+  if( it != this->pages_.end() && it->second.metrics.newline > 0 )
+  {
+    return it->second.metrics.newline;
+  }
+
   if ( this->valid() == true )
   {
     return this->metrics_.newline;
@@ -138,18 +175,29 @@ int TrueTypeFont::kerning( uint32 first_char, uint32 second_char, uint32 charact
     return kerning_offset;
   }
 
-  if( this->valid() == false ) {
+  TTF_Font* face = this->font_for_size( character_size );
+  if( face == nullptr ) {
     // Invalid font
     return nom::NOM_INT_MIN;
   }
 
-  // NOM_LOG_INFO(NOM_LOG_CATEGORY_SYSTEM, "sdl2_ttf kerning: ", TTF_GetFontKerning( this->font() ) );
+  // NOM_LOG_INFO(NOM_LOG_CATEGORY_SYSTEM, "sdl2_ttf kerning: ", TTF_GetFontKerning( face ) );
 
   // Check for state consistency between SDL_TTF and us
-  NOM_ASSERT(TTF_GetFontKerning( this->font() ) == this->use_kerning_);
+  NOM_ASSERT(TTF_GetFontKerning( face ) == this->use_kerning_);
 
+#if SDL_TTF_VERSION_ATLEAST(2, 0, 18)
   kerning_offset =
-    TTF_GetFontKerningSizeGlyphs(this->font(), first_char, second_char);
+    TTF_GetFontKerningSizeGlyphs32(face, first_char, second_char);
+#else
+  if( first_char > 0xFFFFu || second_char > 0xFFFFu ) {
+    return 0;
+  }
+  kerning_offset =
+    TTF_GetFontKerningSizeGlyphs(face,
+                                 static_cast<uint16>(first_char),
+                                 static_cast<uint16>(second_char));
+#endif
 
   if( kerning_offset == nom::NOM_INT_MIN ) {
     NOM_LOG_ERR(  NOM_LOG_CATEGORY_APPLICATION,
@@ -165,17 +213,69 @@ int TrueTypeFont::kerning( uint32 first_char, uint32 second_char, uint32 charact
 
 const Glyph& TrueTypeFont::glyph ( uint32 codepoint, uint32 character_size ) const
 {
-  GlyphAtlas& glyphs = this->pages_[character_size].glyphs;
+  FontPage& page = this->pages_[character_size];
+  GlyphAtlas& glyphs = page.glyphs;
 
   GlyphAtlas::const_iterator it = glyphs.find(codepoint);
   if ( it != glyphs.end() )
   {
     return it->second; // Found a match
   }
-  else
-  {
-    return glyphs[codepoint]; // Err (probably going to receive an empty glyph)
+
+  // On-demand rasterization for non-ASCII Unicode codepoints (\uHHHH, \UHHHHHHHH)
+  TTF_Font* face = this->font_for_size( character_size );
+  if( face != nullptr && page.valid() && codepoint >= 32u ) {
+#if SDL_TTF_VERSION_ATLEAST(2, 0, 18)
+    const bool provided = (TTF_GlyphIsProvided32(face, codepoint) != 0);
+#else
+    const bool provided =
+      (codepoint <= 0xFFFFu) &&
+      (TTF_GlyphIsProvided(face, static_cast<uint16>(codepoint)) != 0);
+#endif
+    if( provided ) {
+      Image glyph_image;
+#if SDL_TTF_VERSION_ATLEAST(2, 0, 18)
+      glyph_image.initialize(
+        TTF_RenderGlyph32_Solid(face, codepoint, SDL_COLOR(Color4i::White)));
+#else
+      glyph_image.initialize(
+        TTF_RenderGlyph_Solid(face, static_cast<uint16>(codepoint), SDL_COLOR(Color4i::White)));
+#endif
+      int advance = 0;
+#if SDL_TTF_VERSION_ATLEAST(2, 0, 18)
+      const int ret = TTF_GlyphMetrics32(face, codepoint,
+                                         nullptr, nullptr, nullptr, nullptr,
+                                         &advance);
+#else
+      const int ret = TTF_GlyphMetrics(face, static_cast<uint16>(codepoint),
+                                       nullptr, nullptr, nullptr, nullptr,
+                                       &advance);
+#endif
+      if( glyph_image.valid() && ret == 0 ) {
+        const int padding = 1;
+        const int spacing = 2;
+        const Size2i old_size = page.texture->size();
+
+        Glyph& entry = glyphs[codepoint];
+        entry.advance = advance;
+        entry.bounds = this->glyph_rect(
+          page,
+          glyph_image.width() + spacing * padding,
+          glyph_image.height() + spacing * padding);
+
+        IntRect blit(entry.bounds.x, entry.bounds.y, -1, -1);
+        glyph_image.draw(page.texture->image(), blit);
+
+        if( page.texture->size() != old_size ) {
+          page.texture->set_colorkey(Color4i::Black, true);
+        }
+
+        return entry;
+      }
+    }
   }
+
+  return glyphs[codepoint]; // Missing glyph fallback (empty glyph)
 }
 
 int TrueTypeFont::outline ( /*uint32 character_size*/void ) /*const*/
@@ -300,50 +400,71 @@ void TrueTypeFont::set_font_style( uint32 style )
 
 void TrueTypeFont::set_font_kerning( bool state )
 {
-  if( state == true )
+  const int kerning_flag = state ? 1 : 0;
+  this->use_kerning_ = state;
+
+  for( auto& entry : this->fonts_ )
   {
-    TTF_SetFontKerning( this->font(), 1 );
-    this->use_kerning_ = true;
+    if( entry.second != nullptr )
+    {
+      TTF_SetFontKerning( entry.second.get(), kerning_flag );
+    }
   }
-  else
+
+  if( this->font() != nullptr )
   {
-    TTF_SetFontKerning( this->font(), 0 );
-    this->use_kerning_ = false;
+    TTF_SetFontKerning( this->font(), kerning_flag );
   }
 }
 
 bool TrueTypeFont::load( const std::string& filename )
 {
-  this->font_ = std::shared_ptr<TTF_Font> ( TTF_OpenFont ( filename.c_str(), this->point_size() ), priv::TTF_FreeFont );
-
-  if ( this->valid() == false )
+  if( this->filename_.empty() == false && this->filename_ != filename )
   {
-    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not load TTF file: " + filename );
-    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, TTF_GetError() );
-    return false;
+    this->pages_.clear();
+    this->fonts_.clear();
   }
+
+  const uint32 pt_size = static_cast<uint32>( this->point_size() );
+  std::shared_ptr<TTF_Font> face;
+
+  auto cached = this->fonts_.find( pt_size );
+  if( cached != this->fonts_.end() && cached->second != nullptr )
+  {
+    face = cached->second;
+  }
+  else
+  {
+    face = std::shared_ptr<TTF_Font>(
+      TTF_OpenFont( filename.c_str(), this->point_size() ),
+      priv::TTF_FreeFont );
+
+    if( face == nullptr )
+    {
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, "Could not load TTF file: " + filename );
+      NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, TTF_GetError() );
+      return false;
+    }
+
+    this->fonts_[pt_size] = face;
+  }
+
+  this->font_ = face;
+  TTF_SetFontKerning( this->font(), this->use_kerning_ ? 1 : 0 );
 
   // Store the filename for future reference; we use this cached filename for
   // when a new font point size is requested.
   this->filename_ = filename;
 
-  // Save global font metrics; these values are dependent upon the font's
-  // current point size, so we need to regenerate them even when the glyph page
-  // for the given point size exists.
-  this->metrics_.height = TTF_FontHeight( this->font() );
-  this->metrics_.newline = TTF_FontLineSkip( this->font() );
-  this->metrics_.ascent = TTF_FontAscent( this->font() );
-  this->metrics_.descent = TTF_FontDescent( this->font() );
-  this->metrics_.family = TTF_FontFaceFamilyName( this->font() );
-
-  // Set the font face style name
-  this->metrics_.name = std::string( TTF_FontFaceFamilyName( this->font() ) );
+  // Save global and per-page font metrics for this point size.
+  this->metrics_ = read_font_metrics( this->font() );
+  this->pages_[pt_size].metrics = this->metrics_;
 
   // FIXME: This feature is broken
   // this->set_hinting( this->hinting() );
 
   // Attempt to build font metrics
-  if ( this->build ( this->point_size() ) == false )
+  if ( this->build ( pt_size ) == false )
   {
     NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not build TrueType font metrics" );
     return false;
@@ -379,11 +500,16 @@ bool TrueTypeFont::build ( uint32 character_size )
                                                   // page
   Point2i sheet_size;                             // Texture atlas dimensions
 
-  if ( this->valid() == false )
+  TTF_Font* face = this->font_for_size( character_size );
+  if ( face == nullptr )
   {
     NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "TTF pointer is invalid" );
     return false;
   }
+
+  // Always keep this page's metrics synchronized with its point-size face
+  // (including after page.invalidate() in set_font_style).
+  page.metrics = read_font_metrics( face );
 
   // Glyph page has already been calculated, so we can use this cache and spare
   // many CPU cycles. This resolves the thrashing issue we observed on Windows
@@ -422,10 +548,10 @@ bool TrueTypeFont::build ( uint32 character_size )
   {
     ascii_char = static_cast<uint16> ( glyph );
 
-    if ( TTF_GlyphIsProvided ( this->font(), ascii_char ) )
+    if ( TTF_GlyphIsProvided ( face, ascii_char ) )
     {
       // We obtain width & height of a glyph from its rendered form
-      glyph_image.initialize ( TTF_RenderGlyph_Solid( this->font(), ascii_char, SDL_COLOR(Color4i::White) ) );
+      glyph_image.initialize ( TTF_RenderGlyph_Solid( face, ascii_char, SDL_COLOR(Color4i::White) ) );
 
       if ( glyph_image.valid() == false )
       {
@@ -438,7 +564,7 @@ bool TrueTypeFont::build ( uint32 character_size )
 
       // -_-
       // Disappointedly, the only metric that we can use here is the advance
-      ret = TTF_GlyphMetrics  ( this->font(),
+      ret = TTF_GlyphMetrics  ( face,
                                 ascii_char,
                                 nullptr, // Left (X) origin
                                 nullptr, // Width
@@ -571,14 +697,15 @@ const IntRect TrueTypeFont::glyph_rect ( FontPage& page, int width, int height )
     int row_height = height + height / 10;
     while( page.next_row + row_height >= page.texture->height() || ( width >= page.texture->width() ) )
     {
-      // Not enough space: resize the texture if possible
-      uint texture_width  = page.texture->width();
-      uint texture_height = page.texture->height();
-      if  (
-            ( texture_width * 2 <= Texture::maximum_size().x )
-            &&
-            ( texture_height * 2 <= Texture::maximum_size().y )
-          )
+      // Not enough space: resize the texture if possible.
+      // Note: SDL2 renderers (such as the software renderer) report 0 when
+      // there is no fixed maximum texture dimension.
+      const uint texture_width  = static_cast<uint>( page.texture->width() );
+      const uint texture_height = static_cast<uint>( page.texture->height() );
+      const Point2i max_tex_size = Texture::maximum_size();
+      const uint max_w = (max_tex_size.x > 0) ? static_cast<uint>(max_tex_size.x) : 16384u;
+      const uint max_h = (max_tex_size.y > 0) ? static_cast<uint>(max_tex_size.y) : 16384u;
+      if ( ( texture_width * 2 <= max_w ) && ( texture_height * 2 <= max_h ) )
       {
         // Make the texture 2 times bigger
         Image sheet; // new (destination) sheet

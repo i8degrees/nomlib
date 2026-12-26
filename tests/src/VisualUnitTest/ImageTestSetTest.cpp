@@ -32,13 +32,33 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "gtest/gtest.h"
 
 #include "nomlib/tests/VisualUnitTest/ImageTestSet.hpp"
+#include "nomlib/tests/VisualUnitTest/HTMLTestResultWriter.hpp"
 
+#include "nomlib/core/platforms.hpp"
 #include "nomlib/version.hpp"
 #include "nomlib/math.hpp"
 #include "nomlib/system.hpp"
 #include "nomlib/serializers.hpp"
 
 namespace nom {
+
+namespace {
+
+PlatformStamp expected_platform_stamp()
+{
+  PlatformStamp stamp;
+  SystemInfo sys_info;
+  if( nom::get_system_info( &sys_info ) == 0 ) {
+    stamp.os_name = sys_info.os_name;
+    stamp.os_version = sys_info.os_version;
+    stamp.architecture = sys_info.arch;
+    stamp.hostname = sys_info.hostname;
+  }
+
+  return stamp;
+}
+
+} // namespace
 
 TEST( ImageTestSetTest, DefaultConstructor )
 {
@@ -67,6 +87,9 @@ TEST( ImageTestSetTest, DefaultConstructor )
 
   EXPECT_EQ( "", obj.directory() )
   << "Image file directory should be a null-terminated string";
+
+  EXPECT_EQ( expected_platform_stamp(), obj.platform_stamp() )
+  << "Platform stamp should match the current host system info";
 }
 
 TEST( ImageTestSetTest, InitializeConstructor )
@@ -106,6 +129,9 @@ TEST( ImageTestSetTest, InitializeConstructor )
 
   EXPECT_EQ( fp.currentPath(), obj.directory() )
   << "Image file directory should be the current path";
+
+  EXPECT_EQ( expected_platform_stamp(), obj.platform_stamp() )
+  << "Platform stamp should match the current host system info";
 }
 
 TEST( ImageTestSetTest, EqualityComparison )
@@ -284,6 +310,7 @@ TEST( ImageTestSetTest, LoadFile )
   Size2i resolution( 640, 480 );
 
   ImageTestSet obj;
+  obj.set_platform_stamp( PlatformStamp{ "stale", "stale", "stale", "stale" } );
   obj.set_directory( fp.currentPath() );
   EXPECT_TRUE( obj.load_file( serializer ) );
 
@@ -305,6 +332,14 @@ TEST( ImageTestSetTest, LoadFile )
   EXPECT_EQ( resolution, obj.resolution() )
   << "Resolution should match";
 
+  const PlatformStamp expected_stamp = expected_platform_stamp();
+  EXPECT_EQ( expected_stamp, obj.platform_stamp() )
+  << "Platform stamp should match the saved host system info";
+  EXPECT_FALSE( obj.platform_stamp().os_name.empty() );
+  EXPECT_FALSE( obj.platform_stamp().os_version.empty() );
+  EXPECT_FALSE( obj.platform_stamp().architecture.empty() );
+  EXPECT_FALSE( obj.platform_stamp().hostname.empty() );
+
   EXPECT_EQ( 4, obj.images().size() )
   << "Unexpected image file list size";
 
@@ -322,6 +357,102 @@ TEST( ImageTestSetTest, LoadFile )
 
   EXPECT_EQ( "FakeImageFile4_0.png", obj.image(3) )
   << "Unexpected image file path";
+}
+
+TEST( ImageTestSetTest, PlatformStampJsonSchemaAndLegacyLoad )
+{
+  Path p;
+  File fp;
+  const std::string info_path = fp.currentPath() + p.native() + "info.json";
+
+  JsonCppDeserializer deserializer;
+  Value raw;
+  ASSERT_TRUE( deserializer.load( info_path, raw ) );
+
+  const Value& stamp_val = raw["batch"].find( "platform_stamp" );
+  ASSERT_TRUE( stamp_val.object_type() );
+
+  const PlatformStamp expected = expected_platform_stamp();
+  EXPECT_EQ( expected.os_name, stamp_val.find( "os_name" ).get_string() );
+  EXPECT_EQ( expected.os_version, stamp_val.find( "os_version" ).get_string() );
+  EXPECT_EQ( expected.architecture, stamp_val.find( "architecture" ).get_string() );
+  EXPECT_EQ( expected.hostname, stamp_val.find( "hostname" ).get_string() );
+
+  // Verify loading an info.json without platform_stamp clears the stamp cleanly.
+  Value legacy;
+  legacy["batch"]["test_set"] = "LegacySet";
+  legacy["batch"]["test_name"] = "LegacyTest";
+  legacy["batch"]["version"] = "0.0.0";
+  legacy["batch"]["timestamp"] = "2020_01_01_00_00_00";
+  legacy["batch"]["comment"] = "";
+  legacy["batch"]["resolution"]["width"] = 320;
+  legacy["batch"]["resolution"]["height"] = 240;
+
+  JsonCppSerializer serializer;
+  ASSERT_TRUE( serializer.save( legacy, info_path ) );
+
+  ImageTestSet loaded;
+  loaded.set_directory( fp.currentPath() );
+  ASSERT_TRUE( loaded.load_file( &deserializer ) );
+  EXPECT_EQ( PlatformStamp(), loaded.platform_stamp() );
+  EXPECT_TRUE( loaded.platform_stamp().empty() );
+}
+
+TEST( ImageTestSetTest, HTMLInfoTableIncludesPlatformStampWhenFound )
+{
+  ImageTestSet ref_set;
+  ref_set.set_comment( "Legacy reference" );
+  ref_set.set_platform_stamp( PlatformStamp() );
+
+  ImageTestSet test_set;
+  test_set.set_comment( "Current run" );
+  test_set.set_platform_stamp( PlatformStamp{
+    "Linux",
+    "6.18.0-test",
+    "x86_64",
+    "build-host"
+  } );
+
+  ImageDiffResultBatch empty_results;
+  HTMLTestResultWriter writer( ref_set, test_set, empty_results );
+  const std::string html = writer.output();
+
+  const std::size_t ref_pos = html.find( "Reference Set:" );
+  const std::size_t test_pos = html.find( "Test Set:" );
+  ASSERT_NE( std::string::npos, ref_pos );
+  ASSERT_NE( std::string::npos, test_pos );
+
+  const std::string ref_section = html.substr( ref_pos, test_pos - ref_pos );
+  const std::string test_section = html.substr( test_pos );
+
+  // Legacy reference without platform_stamp omits the platform rows
+  EXPECT_EQ( std::string::npos, ref_section.find( "OS Name:" ) );
+  EXPECT_EQ( std::string::npos, ref_section.find( "OS Version:" ) );
+  EXPECT_EQ( std::string::npos, ref_section.find( "Architecture:" ) );
+  EXPECT_EQ( std::string::npos, ref_section.find( "Hostname:" ) );
+
+  // Test set with platform_stamp renders all four rows below Comment:
+  const std::size_t comment_pos = test_section.find( "Comment:" );
+  const std::size_t os_name_pos = test_section.find( "OS Name:" );
+  const std::size_t os_ver_pos = test_section.find( "OS Version:" );
+  const std::size_t arch_pos = test_section.find( "Architecture:" );
+  const std::size_t host_pos = test_section.find( "Hostname:" );
+
+  ASSERT_NE( std::string::npos, comment_pos );
+  ASSERT_NE( std::string::npos, os_name_pos );
+  ASSERT_NE( std::string::npos, os_ver_pos );
+  ASSERT_NE( std::string::npos, arch_pos );
+  ASSERT_NE( std::string::npos, host_pos );
+
+  EXPECT_LT( comment_pos, os_name_pos );
+  EXPECT_LT( os_name_pos, os_ver_pos );
+  EXPECT_LT( os_ver_pos, arch_pos );
+  EXPECT_LT( arch_pos, host_pos );
+
+  EXPECT_NE( std::string::npos, test_section.find( "<td>Linux</td>" ) );
+  EXPECT_NE( std::string::npos, test_section.find( "<td>6.18.0-test</td>" ) );
+  EXPECT_NE( std::string::npos, test_section.find( "<td>x86_64</td>" ) );
+  EXPECT_NE( std::string::npos, test_section.find( "<td>build-host</td>" ) );
 }
 
 } // namespace nom

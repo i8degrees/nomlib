@@ -296,6 +296,38 @@ HTMLTestResultWriter::output_info_table (
   row->append_element("th")->append_text("Comment:");
   row->append_element("td")->append_text( set.comment() );
 
+  const PlatformStamp& stamp = set.platform_stamp();
+  if( !stamp.empty() )
+  {
+    if( !stamp.os_name.empty() )
+    {
+      row = table->append_element("tr");
+      row->append_element("th")->append_text("OS Name:");
+      row->append_element("td")->append_text( stamp.os_name );
+    }
+
+    if( !stamp.os_version.empty() )
+    {
+      row = table->append_element("tr");
+      row->append_element("th")->append_text("OS Version:");
+      row->append_element("td")->append_text( stamp.os_version );
+    }
+
+    if( !stamp.architecture.empty() )
+    {
+      row = table->append_element("tr");
+      row->append_element("th")->append_text("Architecture:");
+      row->append_element("td")->append_text( stamp.architecture );
+    }
+
+    if( !stamp.hostname.empty() )
+    {
+      row = table->append_element("tr");
+      row->append_element("th")->append_text("Hostname:");
+      row->append_element("td")->append_text( stamp.hostname );
+    }
+  }
+
   // return the whole thing, ready to be attached into a larger document
   return column;
 }

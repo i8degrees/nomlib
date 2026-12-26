@@ -26,10 +26,10 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
-#ifndef NOMLIB_SUPPORTED_PLATFORMS_HPP
-#define NOMLIB_SUPPORTED_PLATFORMS_HPP
+#ifndef NOMLIB_CORE_PLATFORMS_HPP
+#define NOMLIB_CORE_PLATFORMS_HPP
 
-/// \brief Identification the platform (operating system)
+/// \brief Identification of the platform (operating system)
 ///
 /// I have platform detection separated from nomlib/config.hpp specifically so
 /// that one may include this header file for use in an external project without
@@ -144,7 +144,28 @@ struct NOM_EXPORT PlatformSpec
   int total_ram = 0;
 };
 
+struct NOM_EXPORT SystemInfo
+{
+  /// \brief Operating system name (e.g., "Windows", "macOS", "Linux").
+  char os_name[64] = {};
+
+  /// \brief Operating system version (e.g., "10.0.22631", "15.2", "6.8.0-45-generic").
+  char os_version[64] = {};
+
+  /// \brief Hardware architecture (e.g., "x86_64", "arm64", "x86").
+  char arch[32] = {};
+
+  /// \brief System network hostname (UTF-8 encoded).
+  char hostname[256] = {};
+};
+
 NOM_EXPORT PlatformSpec platform_info();
+
+/// \brief Populate a SystemInfo structure with OS, architecture, and hostname details.
+///
+/// \param info Pointer to a SystemInfo structure to populate.
+/// \returns 0 on success, or -1 on error (such as a null pointer or OS query failure).
+NOM_EXPORT int get_system_info(SystemInfo* info);
 
 } // namespace nom
 

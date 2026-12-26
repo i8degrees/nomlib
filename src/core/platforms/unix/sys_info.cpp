@@ -2,7 +2,7 @@
 
   nomlib - C++11 cross-platform game engine
 
-Copyright (c) 2013, 2014 Jeffrey Carpenter <i8degrees@gmail.com>
+Copyright (c) 2013, 2014, 2015 Jeffrey Carpenter <i8degrees@gmail.com>
 All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -26,16 +26,28 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
-#ifndef NOMLIB_GIT_REVISION_HPP
-#define NOMLIB_GIT_REVISION_HPP
+#include "../sys_info_internal.hpp"
 
-#include <string>
+#include <cstdio>
+#include <sys/utsname.h>
 
 namespace nom {
+namespace priv {
 
-/// \brief Track version info from project's CMake build script
-extern const std::string GIT_REVISION;
+int query_system_info(SystemInfo* info)
+{
+  struct utsname uts;
+  if (uname(&uts) != 0) {
+    return -1;
+  }
 
+  std::snprintf(info->os_name, sizeof(info->os_name), "%s", uts.sysname);
+  std::snprintf(info->os_version, sizeof(info->os_version), "%s", uts.release);
+  std::snprintf(info->arch, sizeof(info->arch), "%s", uts.machine);
+  std::snprintf(info->hostname, sizeof(info->hostname), "%s", uts.nodename);
+
+  return 0;
+}
+
+} // namespace priv
 } // namespace nom
-
-#endif // defined include guard

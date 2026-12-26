@@ -26,50 +26,37 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ******************************************************************************/
-#include "nomlib/platforms.hpp"
-#include "nomlib/types.hpp"
+#include "../sys_info_internal.hpp"
 
-#include <SDL.h>
+#include <cstddef>
+#include <cstdio>
+#include <sys/sysctl.h>
+#include <sys/utsname.h>
 
 namespace nom {
+namespace priv {
 
-// Source: http://www.brue.org/2013/01/using-rdtsc-in-gcc-and-clang/
-volatile uint64 rdtsc()
+int query_system_info(SystemInfo* info)
 {
-  uint32 a = 0.0f;
-  uint32 d = 0.0f;
-  asm volatile
-      (".byte 0x0f, 0x31 #rdtsc\n" // edx:eax
-       :"=a"(a), "=d"(d)::);
-  return( ( (uint64) d) << 32) | (uint64) a;
+  struct utsname uts;
+  if (uname(&uts) != 0) {
+    return -1;
+  }
+
+  std::snprintf(info->os_name, sizeof(info->os_name), "macOS");
+  std::snprintf(info->arch, sizeof(info->arch), "%s", uts.machine);
+  std::snprintf(info->hostname, sizeof(info->hostname), "%s", uts.nodename);
+
+  std::size_t len = sizeof(info->os_version);
+  // Fetch marketing version (e.g., "15.2") instead of Darwin kernel version
+  if (sysctlbyname("kern.osproductversion", info->os_version, &len, nullptr, 0) != 0) {
+    std::snprintf(info->os_version, sizeof(info->os_version), "%s", uts.release);
+  } else {
+    info->os_version[sizeof(info->os_version) - 1] = '\0';
+  }
+
+  return 0;
 }
 
-PlatformSpec platform_info()
-{
-  PlatformSpec spec = {};
-  spec.num_cpus = SDL_GetCPUCount();
-  auto cpu_cache_size_kb = SDL_GetCPUCacheLineSize();
-  auto total_ram_kb =  SDL_GetSystemRAM();
-
-  // Conversion to bytes
-  spec.cpu_cache_size = cpu_cache_size_kb * nom::NOM_BYTE;
-  spec.total_ram =  total_ram_kb * nom::NOM_BYTE;
-
-#if defined(NOM_PLATFORM_OSX)
-  spec.name = "Mac OS X";
-  spec.env = PLATFORM_OSX;
-#elif defined(NOM_PLATFORM_LINUX)
-  spec.name = "Linux";
-  spec.env = PLATFORM_LINUX;
-#elif defined(NOM_PLATFORM_BSD)
-  spec.name = "BSD";
-  spec.env = PLATFORM_BSD;
-#elif defined(NOM_PLATFORM_WINDOWS)
-  spec.name = "Windows";
-  spec.env = PLATFORM_WINDOWS;
-#endif
-
-  return spec;
-}
-
+} // namespace priv
 } // namespace nom

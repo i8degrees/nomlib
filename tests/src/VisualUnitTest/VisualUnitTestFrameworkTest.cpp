@@ -121,14 +121,12 @@ int main( int argc, char** argv )
   ::testing::InitGoogleTest( &argc, argv );
 
   // Set the current working directory path to the path leading to this
-  // executable file; used for unit tests that require file-system I/O.
-  NOM_ASSERT( nom::init( argc, argv ) == true );
-
-  atexit( nom::quit );
-
-  // nom::UnitTest framework integration; NOM_TEST_FLAG and
-  // nom::test_output_directory depends on this function call being made.
-  nom::init_test( argc, argv );
+  // executable file and initialize the nom::UnitTest framework.
+  const auto test_result = nom::init_test_env( argc, argv, std::cout, std::cerr );
+  if( test_result != nom::InitResult::Ready )
+  {
+    return test_result == nom::InitResult::Error ? NOM_EXIT_FAILURE : NOM_EXIT_SUCCESS;
+  }
 
   if( NOM_TEST_FLAG( reference_screenshot ) == true )
   {

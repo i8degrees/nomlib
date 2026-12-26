@@ -62,7 +62,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #endif
 
 // nomlib's platform detection
-#include "nomlib/platforms.hpp"
+#include "nomlib/core/platforms.hpp"
 
 // nomlib's standard integer types
 #include "nomlib/types.hpp"
@@ -272,7 +272,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   NOM_PRAGMA_ERROR("nomlib requires a C++11 capable compiler.")
 #endif
 
-/// \brief See nomlib/platforms.hpp for compiler detection handling. Note that
+/// \brief See nomlib/core/platforms.hpp for compiler detection handling. Note that
 /// detection is horribly crude at the moment, so do expect to need to tweak it
 /// during ports, etc.
 ///

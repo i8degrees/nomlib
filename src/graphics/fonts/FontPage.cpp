@@ -61,6 +61,7 @@ void FontPage::invalidate()
   this->next_row = 0;
   this->glyphs.clear();
   this->rows.clear();
+  this->metrics = FontMetrics();
 }
 
 } // namespace nom

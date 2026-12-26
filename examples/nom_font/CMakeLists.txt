@@ -47,8 +47,6 @@ endif(TARGET SDL2::SDL2main)
 target_include_directories(nom_font
   PUBLIC
     ${PROJECT_SOURCE_DIR}/include # include/nomlib
-  PRIVATE
-    ${TCLAP_INCLUDE_DIR}
 )
 
 target_link_libraries(nom_font

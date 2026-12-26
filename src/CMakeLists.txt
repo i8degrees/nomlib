@@ -132,7 +132,7 @@ endif()
 ## Auto-generation of header files must occur before build of library targets
 #
 
-# Used in revision.hpp.in
+# Used in version.hpp.in
 git_rev_number(GIT_REVISION "--short")
 git_rev_number(GIT_REVISION_FULL)
 

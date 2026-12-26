@@ -1,5 +1,35 @@
 # Change Log #
 
+## Unreleased ##
+
+* Fixed `nom::TrueTypeFont` shared-font point-size clobbering and added
+  UTF-8 / `printf(1)`-style escape support to `nom::Text`:
+  - Stored per-point-size `FontMetrics` in `nom::FontPage` and cached
+    `std::shared_ptr<TTF_Font>` handles per size in `nom::TrueTypeFont`, so
+    `newline(character_size)`, `kerning(..., character_size)`, and on-demand
+    Unicode glyph rasterization no longer get overwritten when multiple
+    `nom::Text` instances share one `nom::Font` at different sizes.
+  - Updated `TrueTypeFont::glyph_rect()` to treat `Texture::maximum_size() <= 0`
+    (e.g. SDL2's software renderer) as uncapped up to 16384px, and fixed
+    `Text::update()` to check actual `glyphs_texture_` width/height instead
+    of the last-glyph `size()` to avoid recreating the atlas texture on
+    every update.
+  - Added opt-in `printf(1)` escape interpretation
+    (`Text::set_interpret_escapes()`, `Text::unescape()`,
+    `Text::shell_quote()`, `Text::format()`) and on-demand UTF-8 / Unicode
+    glyph rasterization (`\uHHHH`, `\UHHHHHHHH`), with unit test coverage
+    in `TextTest` (including `SharedFontIndependentPointSizes`).
+
+* Updated `nom_paint` and `nom_font` text handling:
+  - Raised `MAX_TOOL_SIZE` in `examples/nom_paint/paint.cpp` from `40` to
+    `96`, mapped text point size directly (`8..96pt`), added live
+    `Ctrl+-`/`Ctrl+=` text resizing and `Shift+Enter` newlines while typing,
+    enabled escape interpretation, cached HUD `Text` instances, and hardened
+    the brush, rectangle outline, and circle outline tools/previews for
+    sizes up to `96`.
+  - Enabled escape interpretation and added `-q`/`--shell-quote` (`%q`) to
+    `examples/nom_font/renderfont.cpp`.
+
 ## v0.15.0 (2026-12-25) ##
 
 * Added GIMP palette (`.gpl`) importing and JSON exporting to

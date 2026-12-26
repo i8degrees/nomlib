@@ -45,6 +45,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 namespace nom {
 
 // Forward declarations
+class Image;
 class Texture;
 
 /// \brief Video subsystem responsible for managing high-level graphics display
@@ -213,6 +214,16 @@ class NOM_EXPORT Renderer
     /// \param out_size Optional pointer that receives the exact width and
     ///                 height used to allocate and read the pixel buffer.
     void* pixels(Size2i* out_size) const;
+
+    /// \brief Read pixels from the current rendering target into a nom::Image.
+    ///
+    /// \param destination Valid destination image whose pixel format and pitch
+    ///                    are used for the readback. Locked automatically if
+    ///                    required.
+    /// \param bounds      Sub-rectangle to read, or nom::IntRect::null to read
+    ///                    the entire current rendering target.
+    bool read_pixels(Image& destination,
+                     const IntRect& bounds = IntRect::null) const;
 
   protected:
     /// This is automatically released after the attached nom::RenderWindow has been

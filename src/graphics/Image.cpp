@@ -489,20 +489,18 @@ const Point2i Image::position ( void ) const
 
 bool Image::set_colorkey(const Color4i& colorkey, bool flag)
 {
-  SDL_Surface* buffer = this->image();
-  uint32 transparent_color = RGB(colorkey, buffer->format);
-
   if( this->valid() == false ) {
     NOM_LOG_ERR (NOM_LOG_CATEGORY_SYSTEM, "Could not set color key: invalid image buffer." );
-    priv::FreeSurface(buffer);
     return false;
   }
+
+  SDL_Surface* buffer = this->image();
+  uint32 transparent_color = RGB(colorkey, buffer->format);
 
   int result =
     SDL_SetColorKey(buffer, (int32)flag, transparent_color);
   if( result != 0 ) {
     NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, SDL_GetError() );
-    priv::FreeSurface(buffer);
     return false;
   }
 
@@ -712,6 +710,35 @@ void Image::draw ( SDL_Surface* destination, const IntRect& bounds ) const
       return; // ERR
     }
   }
+}
+
+bool Image::blit(Image& destination,
+                 const Point2i& dst_pos,
+                 const IntRect& src_bounds) const
+{
+  if( !this->valid() || !destination.valid() ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM,
+                "Could not blit image: invalid source or destination image.");
+    return false;
+  }
+
+  SDL_Rect dst_rect = {};
+  dst_rect.x = dst_pos.x;
+  dst_rect.y = dst_pos.y;
+
+  SDL_Rect src_rect;
+  const SDL_Rect* src_ptr = nullptr;
+  if( src_bounds != IntRect::null ) {
+    src_rect = SDL_RECT(src_bounds);
+    src_ptr = &src_rect;
+  }
+
+  if( SDL_BlitSurface(this->image(), src_ptr, destination.image(), &dst_rect) != 0 ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_SYSTEM, SDL_GetError());
+    return false;
+  }
+
+  return true;
 }
 
 } // namespace nom

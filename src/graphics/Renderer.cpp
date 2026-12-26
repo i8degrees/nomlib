@@ -29,6 +29,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "nomlib/graphics/Renderer.hpp"
 
 // Forward declarations
+#include "nomlib/graphics/Image.hpp"
 #include "nomlib/graphics/Texture.hpp"
 
 // Private headers
@@ -314,12 +315,12 @@ NOM_LOG_ERR (NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError() );
 
 bool Renderer::set_clip_bounds(const IntRect& bounds)
 {
-  SDL_Rect* clip = nullptr;
+  SDL_Rect clip_rect;
+  const SDL_Rect* clip = nullptr;
 
   if( bounds != IntRect::null ) {
-    clip = new SDL_Rect( SDL_RECT(bounds) );
-  } else {
-    // Disable clipping bounds
+    clip_rect = SDL_RECT(bounds);
+    clip = &clip_rect;
   }
 
   if( SDL_RenderSetClipRect(this->renderer(), clip) != 0 ) {
@@ -388,6 +389,42 @@ void* Renderer::pixels(Size2i* out_size) const
   }
 
   return pixels;
+}
+
+bool Renderer::read_pixels(Image& destination, const IntRect& bounds) const
+{
+  if( !this->renderer_valid() || !destination.valid() ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS,
+                "Could not read pixels: invalid renderer or destination image.");
+    return false;
+  }
+
+  SDL_Rect clip_rect;
+  const SDL_Rect* clip = nullptr;
+  if( bounds != IntRect::null ) {
+    clip_rect = SDL_RECT(bounds);
+    clip = &clip_rect;
+  }
+
+  if( !destination.lock() ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS,
+                "Could not lock destination image for pixel readback.");
+    return false;
+  }
+
+  const int rc = SDL_RenderReadPixels(this->renderer(),
+                                      clip,
+                                      destination.pixel_format()->format,
+                                      destination.pixels(),
+                                      destination.pitch());
+  destination.unlock();
+
+  if( rc != 0 ) {
+    NOM_LOG_ERR(NOM_LOG_CATEGORY_GRAPHICS, SDL_GetError());
+    return false;
+  }
+
+  return true;
 }
 
 } // namespace nom

@@ -204,6 +204,17 @@ TEST(TextShellQuoteTest, PrintfPercentQQuoting)
   EXPECT_EQ("$'it\\'s\\n\\\\new'", Text::shell_quote("it's\n\\new"));
 }
 
+TEST(TextShellQuoteTest, ExclamationMarkQuoting)
+{
+  EXPECT_EQ("'!'", Text::shell_quote("!"));
+  EXPECT_EQ("'Hello, world!'", Text::shell_quote("Hello, world!"));
+  // Single quotes combined with '!' must NOT fall back to double quotes
+  // because interactive shells expand history on '!' inside "...".
+  EXPECT_EQ("'it'\\''s!'", Text::shell_quote("it's!"));
+  EXPECT_EQ("$'wow!\\nnext'", Text::shell_quote("wow!\nnext"));
+  EXPECT_EQ("'Hello!'", Text::format("%q", {"Hello!"}));
+}
+
 TEST(TextShellQuoteTest, FormatSpecifiers)
 {
   EXPECT_EQ("a ';b' $'c\\n'",

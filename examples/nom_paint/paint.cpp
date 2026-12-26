@@ -22,8 +22,9 @@
 
   Shortcuts:
     1-8          Select tool
-    [ / -        Decrease brush / outline / text size (1..40)
-    ] / =        Increase brush / outline / text size (1..40)
+    [ / -        Decrease brush / outline / text size (1..96)
+    ] / =        Increase brush / outline / text size (1..96)
+    Ctrl+- / =   Live resize text while typing
     Left click   Apply tool / start drag / pick primary color
     Right click  Pick secondary color (for gradient flood fill)
     Release      Finish shape drag
@@ -36,6 +37,7 @@
     Y / Ctrl+Y   Redo
     Esc          Quit (or cancel text entry while typing)
     Backspace    Delete last typed character while the text tool is active
+    Shift+Return Insert newline while typing text
     Return       Commit text stamp onto the canvas
 
   Copyright (c) 2013, 2014 Jeffrey Carpenter <i8degrees@gmail.com>
@@ -100,11 +102,17 @@ const nom::int32 PALETTE_ROWS = 8;
 const nom::int32 PALETTE_AREA_WIDTH = PALETTE_COLS * PALETTE_SWATCH_SIZE;
 const nom::int32 PALETTE_AREA_HEIGHT = PALETTE_ROWS * PALETTE_SWATCH_SIZE;
 const nom::int32 MIN_TOOL_SIZE = 1;
-const nom::int32 MAX_TOOL_SIZE = 40;
+const nom::int32 MAX_TOOL_SIZE = 96;
+const nom::int32 MIN_TEXT_SIZE = 8;
 const double NOM_PI = 3.14159265358979323846;
 const nom::int32 CANVAS_WIDTH = WINDOW_WIDTH - TOOLBAR_WIDTH;
 const nom::int32 CANVAS_HEIGHT = WINDOW_HEIGHT - PALETTE_AREA_HEIGHT;
 const nom::uint32 FRAME_DELAY_MS = 16;
+
+nom::int32 text_size_for_tool(nom::int32 tool_size)
+{
+  return std::max(MIN_TEXT_SIZE, std::min(MAX_TOOL_SIZE, tool_size));
+}
 
 enum class Tool {
   Pencil = 0,
@@ -155,9 +163,14 @@ void draw_rect_frame(RenderWindow& target,
 {
   if( bounds.w <= 0 || bounds.h <= 0 ) return;
 
-  nom::int32 t = std::max(1, std::min(thickness,
-                                      std::min(bounds.w / 2, bounds.h / 2)));
-  if( t < 1 ) t = 1;
+  const nom::int32 t = std::max(1, thickness);
+
+  // If opposite borders meet or overlap (including odd-sized rects), fill solid.
+  if( t * 2 >= bounds.w || t * 2 >= bounds.h ) {
+    Rectangle solid(bounds, color);
+    solid.draw(target);
+    return;
+  }
 
   // Top & bottom edges
   Rectangle top(IntRect(bounds.x, bounds.y, bounds.w, t), color);
@@ -166,7 +179,7 @@ void draw_rect_frame(RenderWindow& target,
   bottom.draw(target);
 
   // Left & right edges (between top and bottom)
-  nom::int32 inner_h = bounds.h - 2 * t;
+  const nom::int32 inner_h = bounds.h - 2 * t;
   if( inner_h > 0 ) {
     Rectangle left(IntRect(bounds.x, bounds.y + t, t, inner_h), color);
     left.draw(target);
@@ -181,9 +194,10 @@ void draw_circle_icon(RenderWindow& target, nom::int32 cx, nom::int32 cy,
   if( r <= 0 ) return;
 
   if( filled ) {
-    const nom::int32 r2 = r * r;
+    const int64_t r2 = static_cast<int64_t>(r) * static_cast<int64_t>(r);
     for( nom::int32 dy = -r; dy <= r; ++dy ) {
-      const nom::int32 dx = static_cast<nom::int32>(std::sqrt(static_cast<double>(r2 - dy * dy)));
+      const int64_t dy2 = static_cast<int64_t>(dy) * static_cast<int64_t>(dy);
+      const nom::int32 dx = static_cast<nom::int32>(std::sqrt(static_cast<double>(r2 - dy2)));
       draw_screen_line(target, cx - dx, cy + dy, cx + dx, cy + dy, color);
     }
     return;
@@ -197,6 +211,39 @@ void draw_circle_icon(RenderWindow& target, nom::int32 cx, nom::int32 cy,
     const nom::int32 y = cy + static_cast<nom::int32>(std::round(std::sin(t) * r));
     draw_screen_line(target, prev.x, prev.y, x, y, color);
     prev = Point2i(x, y);
+  }
+}
+
+void draw_circle_outline_preview(RenderWindow& target,
+                                 nom::int32 cx, nom::int32 cy,
+                                 nom::int32 r, nom::int32 thickness,
+                                 const Color4i& color)
+{
+  if( r <= 0 ) return;
+  if( thickness <= 1 ) {
+    draw_circle_icon(target, cx, cy, r, color, false);
+    return;
+  }
+
+  const nom::int32 inner = std::max(0, r - thickness);
+  if( inner == 0 ) {
+    draw_circle_icon(target, cx, cy, r, color, true);
+    return;
+  }
+
+  const int64_t outer2 = static_cast<int64_t>(r) * static_cast<int64_t>(r);
+  const int64_t inner2 = static_cast<int64_t>(inner) * static_cast<int64_t>(inner);
+
+  for( nom::int32 dy = -r; dy <= r; ++dy ) {
+    const int64_t dy2 = static_cast<int64_t>(dy) * static_cast<int64_t>(dy);
+    const nom::int32 outer_dx = static_cast<nom::int32>(std::sqrt(static_cast<double>(outer2 - dy2)));
+    if( dy2 >= inner2 ) {
+      draw_screen_line(target, cx - outer_dx, cy + dy, cx + outer_dx, cy + dy, color);
+    } else {
+      const nom::int32 inner_dx = static_cast<nom::int32>(std::sqrt(static_cast<double>(inner2 - dy2)));
+      draw_screen_line(target, cx - outer_dx, cy + dy, cx - inner_dx, cy + dy, color);
+      draw_screen_line(target, cx + inner_dx, cy + dy, cx + outer_dx, cy + dy, color);
+    }
   }
 }
 
@@ -252,7 +299,7 @@ void draw_brush_line(Image& img, nom::int32 x0, nom::int32 y0,
   const float dy = static_cast<float>(y1 - y0);
   const float dist = std::sqrt(dx * dx + dy * dy);
   const float radius = static_cast<float>(size) / 2.0f;
-  const float step = std::max(1.0f, dist / std::max(1.0f, radius * 0.5f));
+  const float step = std::max(1.0f, dist / std::max(1.0f, radius * 0.25f));
   const int steps = static_cast<int>(step);
 
   for( int i = 0; i <= steps; ++i ) {
@@ -266,14 +313,14 @@ void draw_brush_line(Image& img, nom::int32 x0, nom::int32 y0,
 void draw_rect_filled(Image& img, nom::int32 x0, nom::int32 y0,
                       nom::int32 x1, nom::int32 y1, const Color4i& color)
 {
-  const nom::int32 min_x = std::min(x0, x1);
-  const nom::int32 max_x = std::max(x0, x1);
-  const nom::int32 min_y = std::min(y0, y1);
-  const nom::int32 max_y = std::max(y0, y1);
+  const nom::int32 min_x = std::max(0, std::min(x0, x1));
+  const nom::int32 max_x = std::min(img.width() - 1, std::max(x0, x1));
+  const nom::int32 min_y = std::max(0, std::min(y0, y1));
+  const nom::int32 max_y = std::min(img.height() - 1, std::max(y0, y1));
 
   for( nom::int32 y = min_y; y <= max_y; ++y ) {
     for( nom::int32 x = min_x; x <= max_x; ++x ) {
-      put_pixel(img, x, y, color);
+      img.set_pixel(x, y, color);
     }
   }
 }
@@ -286,12 +333,15 @@ void draw_rect_outline_thick(Image& img, nom::int32 x0, nom::int32 y0,
   const nom::int32 max_x = std::max(x0, x1);
   const nom::int32 min_y = std::min(y0, y1);
   const nom::int32 max_y = std::max(y0, y1);
+  const nom::int32 w = max_x - min_x + 1;
+  const nom::int32 h = max_y - min_y + 1;
+  const nom::int32 t = std::max(1, thickness);
 
-  // Clamp thickness so opposite borders do not invert past each other.
-  nom::int32 t = std::min(thickness,
-                          std::min((max_x - min_x + 1) / 2,
-                                   (max_y - min_y + 1) / 2));
-  if( t < 1 ) t = 1;
+  // If opposite borders meet or overlap (including odd-sized rects), fill solid.
+  if( t * 2 >= w || t * 2 >= h ) {
+    draw_rect_filled(img, min_x, min_y, max_x, max_y, color);
+    return;
+  }
 
   // Top and bottom bars.
   draw_rect_filled(img, min_x, min_y, max_x, min_y + t - 1, color);
@@ -313,14 +363,18 @@ void draw_circle(Image& img, nom::int32 cx, nom::int32 cy, nom::int32 r,
   }
 
   if( filled ) {
-    // Distance-based fill avoids scanline gaps.
-    const nom::int32 r2 = r * r;
-    for( nom::int32 y = cy - r; y <= cy + r; ++y ) {
-      const nom::int32 dy = y - cy;
+    // Distance-based fill avoids scanline gaps; clamp to canvas bounds.
+    const int64_t r2 = static_cast<int64_t>(r) * static_cast<int64_t>(r);
+    const nom::int32 y_min = std::max(0, cy - r);
+    const nom::int32 y_max = std::min(img.height() - 1, cy + r);
+    for( nom::int32 y = y_min; y <= y_max; ++y ) {
+      const int64_t dy = static_cast<int64_t>(y - cy);
       const nom::int32 dx_limit = static_cast<nom::int32>(
         std::sqrt(static_cast<double>(r2 - dy * dy)));
-      for( nom::int32 x = cx - dx_limit; x <= cx + dx_limit; ++x ) {
-        put_pixel(img, x, y, color);
+      const nom::int32 x_min = std::max(0, cx - dx_limit);
+      const nom::int32 x_max = std::min(img.width() - 1, cx + dx_limit);
+      for( nom::int32 x = x_min; x <= x_max; ++x ) {
+        img.set_pixel(x, y, color);
       }
     }
     return;
@@ -372,17 +426,23 @@ void draw_circle_outline_thick(Image& img, nom::int32 cx, nom::int32 cy,
     return;
   }
 
-  const nom::int32 outer2 = outer * outer;
-  const nom::int32 inner2 = inner * inner;
+  const int64_t outer2 = static_cast<int64_t>(outer) * static_cast<int64_t>(outer);
+  const int64_t inner2 = static_cast<int64_t>(inner) * static_cast<int64_t>(inner);
+  const nom::int32 y_min = std::max(0, cy - outer);
+  const nom::int32 y_max = std::min(img.height() - 1, cy + outer);
 
-  for( nom::int32 dy = -outer; dy <= outer; ++dy ) {
-    const nom::int32 dy2 = dy * dy;
+  for( nom::int32 y = y_min; y <= y_max; ++y ) {
+    const int64_t dy = static_cast<int64_t>(y - cy);
+    const int64_t dy2 = dy * dy;
     const nom::int32 max_dx = static_cast<nom::int32>(
       std::sqrt(static_cast<double>(outer2 - dy2)));
-    for( nom::int32 dx = -max_dx; dx <= max_dx; ++dx ) {
-      const nom::int32 dist2 = dx * dx + dy2;
+    const nom::int32 x_min = std::max(0, cx - max_dx);
+    const nom::int32 x_max = std::min(img.width() - 1, cx + max_dx);
+    for( nom::int32 x = x_min; x <= x_max; ++x ) {
+      const int64_t dx = static_cast<int64_t>(x - cx);
+      const int64_t dist2 = dx * dx + dy2;
       if( dist2 >= inner2 && dist2 <= outer2 ) {
-        put_pixel(img, cx + dx, cy + dy, color);
+        img.set_pixel(x, y, color);
       }
     }
   }
@@ -653,7 +713,7 @@ class App: public SDLApp
     bool use_gradient_fill_ = false;
 
     Tool active_tool_ = Tool::Pencil;
-    nom::int32 tool_size_ = 2; // 1..40; brush/outline/text size
+    nom::int32 tool_size_ = 2; // 1..96; brush/outline/text size
 
     bool dragging_ = false;
     nom::int32 hovered_tool_ = -1;
@@ -670,6 +730,12 @@ class App: public SDLApp
 
     Font font_;
     Text text_overlay_;
+    Text toolbar_text_icon_;
+    Text status_tool_label_;
+    Text status_size_label_;
+    Text status_row1_label_;
+    Text status_row2_label_;
+    Text tooltip_label_;
     bool typing_text_ = false;
     std::string typed_text_;
     Point2i text_origin_;
@@ -795,8 +861,34 @@ bool App::on_init()
 
   if( this->has_font() ) {
     this->text_overlay_.set_font(this->font_);
-    this->text_overlay_.set_text_size(20);
+    this->text_overlay_.set_interpret_escapes(true);
+    this->text_overlay_.set_text_size(static_cast<nom::uint>(text_size_for_tool(this->tool_size_)));
     this->text_overlay_.set_color(Color4i::Black);
+
+    this->toolbar_text_icon_.set_font(this->font_);
+    this->toolbar_text_icon_.set_text_size(22);
+    this->toolbar_text_icon_.set_text("A");
+
+    this->status_tool_label_.set_font(this->font_);
+    this->status_tool_label_.set_text_size(15);
+    this->status_tool_label_.set_color(Color4i::White);
+
+    this->status_size_label_.set_font(this->font_);
+    this->status_size_label_.set_text_size(15);
+    this->status_size_label_.set_color(Color4i(255, 255, 160, 255));
+
+    this->status_row1_label_.set_font(this->font_);
+    this->status_row1_label_.set_text_size(13);
+    this->status_row1_label_.set_color(Color4i(200, 200, 200, 255));
+    this->status_row1_label_.set_text("1-8: Tools   [-]/[=]: Size   LMB/RMB: Primary/Secondary Color");
+
+    this->status_row2_label_.set_font(this->font_);
+    this->status_row2_label_.set_text_size(13);
+    this->status_row2_label_.set_color(Color4i(200, 200, 200, 255));
+
+    this->tooltip_label_.set_font(this->font_);
+    this->tooltip_label_.set_text_size(14);
+    this->tooltip_label_.set_color(Color4i::White);
   }
 
   this->take_snapshot();
@@ -845,18 +937,28 @@ void App::on_draw(RenderWindow& target)
       const float ry = static_cast<float>(std::abs(this->drag_end_.y - this->drag_start_.y)) / 2.0f;
       const nom::int32 r = static_cast<nom::int32>(std::max(rx, ry));
 
-      draw_circle_icon(target,
-                       static_cast<nom::int32>(cx),
-                       static_cast<nom::int32>(cy),
-                       r,
-                       active_color,
-                       this->active_tool_ == Tool::FilledCircle);
+      if( this->active_tool_ == Tool::FilledCircle ) {
+        draw_circle_icon(target,
+                         static_cast<nom::int32>(cx),
+                         static_cast<nom::int32>(cy),
+                         r,
+                         active_color,
+                         true);
+      } else {
+        draw_circle_outline_preview(target,
+                                    static_cast<nom::int32>(cx),
+                                    static_cast<nom::int32>(cy),
+                                    r,
+                                    this->tool_size_,
+                                    active_color);
+      }
     }
   }
 
   // Live text preview anchored at text_origin_ (the exact commit position).
   if( this->typing_text_ && this->has_font() ) {
-    const nom::uint text_size = static_cast<nom::uint>(std::max(8, std::min(40, this->tool_size_ * 2)));
+    const nom::uint text_size =
+      static_cast<nom::uint>(text_size_for_tool(this->tool_size_));
     if( this->text_overlay_.text_size() != text_size ) {
       this->text_overlay_.set_text_size(text_size);
     }
@@ -963,17 +1065,28 @@ void App::handle_key_event(const Event& ev)
   // Handle text-entry keys FIRST so typing letters never triggers global
   // single-key shortcuts (s, l, c, g, z, y, 1-8, etc.).
   if( this->typing_text_ ) {
+    const bool shift = (mod & KMOD_SHIFT) != 0;
     if( key == SDLK_RETURN || key == SDLK_KP_ENTER ) {
-      if( !this->typed_text_.empty() ) {
-        const nom::int32 text_size = std::max(8, std::min(40, this->tool_size_ * 2));
-        this->stamp_text_to_canvas(this->typed_text_,
-                                   this->text_origin_,
-                                   this->active_color(),
-                                   text_size);
+      if( shift ) {
+        this->typed_text_.push_back('\n');
+      } else {
+        if( !this->typed_text_.empty() ) {
+          const nom::int32 text_size = text_size_for_tool(this->tool_size_);
+          this->stamp_text_to_canvas(this->typed_text_,
+                                     this->text_origin_,
+                                     this->active_color(),
+                                     text_size);
+        }
+        this->typing_text_ = false;
+        this->typed_text_.clear();
+        SDL_StopTextInput();
       }
-      this->typing_text_ = false;
-      this->typed_text_.clear();
-      SDL_StopTextInput();
+    }
+    else if( ctrl && (key == SDLK_MINUS || key == SDLK_KP_MINUS) ) {
+      this->tool_size_ = std::max(MIN_TOOL_SIZE, this->tool_size_ - 1);
+    }
+    else if( ctrl && (key == SDLK_EQUALS || key == SDLK_PLUS || key == SDLK_KP_PLUS) ) {
+      this->tool_size_ = std::min(MAX_TOOL_SIZE, this->tool_size_ + 1);
     }
     else if( key == SDLK_BACKSPACE && !this->typed_text_.empty() ) {
       this->typed_text_.pop_back();
@@ -996,11 +1109,11 @@ void App::handle_key_event(const Event& ev)
   else if( key == SDLK_7 ) this->active_tool_ = Tool::FillBucket;
   else if( key == SDLK_8 ) this->active_tool_ = Tool::Text;
 
-  // Tool size (1..40)
-  else if( key == SDLK_LEFTBRACKET || key == SDLK_MINUS ) {
+  // Tool size (1..96)
+  else if( key == SDLK_LEFTBRACKET || key == SDLK_MINUS || key == SDLK_KP_MINUS ) {
     this->tool_size_ = std::max(MIN_TOOL_SIZE, this->tool_size_ - 1);
   }
-  else if( key == SDLK_RIGHTBRACKET || key == SDLK_EQUALS ) {
+  else if( key == SDLK_RIGHTBRACKET || key == SDLK_EQUALS || key == SDLK_PLUS || key == SDLK_KP_PLUS ) {
     this->tool_size_ = std::min(MAX_TOOL_SIZE, this->tool_size_ + 1);
   }
 
@@ -1427,9 +1540,9 @@ void App::draw_toolbar(RenderWindow& target)
       case Tool::Text:
       {
         if( this->has_font() ) {
-          Text label("A", this->font_, 22, icon_color);
-          label.set_position(Point2i(cx - 7, cy - 13));
-          label.draw(target);
+          this->toolbar_text_icon_.set_color(icon_color);
+          this->toolbar_text_icon_.set_position(Point2i(cx - 7, cy - 13));
+          this->toolbar_text_icon_.draw(target);
         }
         break;
       }
@@ -1502,27 +1615,32 @@ void App::draw_status_panel(RenderWindow& target)
     return;
   }
 
-  Text tool_label(std::string("Tool: ") + tool_name(this->active_tool_) +
-                    "   Color: " + this->palette_entries_[this->active_color_index_].first,
-                  this->font_, 15, Color4i::White);
-  tool_label.set_position(Point2i(panel_x + 116, panel_y + 14));
-  tool_label.draw(target);
+  this->status_tool_label_.set_text(
+    std::string("Tool: ") + tool_name(this->active_tool_) +
+    "   Color: " + this->palette_entries_[this->active_color_index_].first);
+  this->status_tool_label_.set_position(Point2i(panel_x + 116, panel_y + 14));
+  this->status_tool_label_.draw(target);
 
-  Text size_label("Size: " + std::to_string(this->tool_size_) +
-                    "    Gradient Fill: " + (this->use_gradient_fill_ ? "ON" : "OFF"),
-                  this->font_, 15, Color4i(255, 255, 160, 255));
-  size_label.set_position(Point2i(panel_x + 116, panel_y + 38));
-  size_label.draw(target);
+  std::string size_str = "Size: " + std::to_string(this->tool_size_);
+  if( this->active_tool_ == Tool::Text ) {
+    size_str += " (" + std::to_string(text_size_for_tool(this->tool_size_)) + "pt)";
+  }
+  size_str += "    Gradient Fill: ";
+  size_str += (this->use_gradient_fill_ ? "ON" : "OFF");
 
-  Text row1("1-8: Tools   [-]/[=]: Size   LMB/RMB: Primary/Secondary Color",
-            this->font_, 13, Color4i(200, 200, 200, 255));
-  row1.set_position(Point2i(panel_x + 16, panel_y + 72));
-  row1.draw(target);
+  this->status_size_label_.set_text(size_str);
+  this->status_size_label_.set_position(Point2i(panel_x + 116, panel_y + 38));
+  this->status_size_label_.draw(target);
 
-  Text row2("S/L: Save/Load   E: Export JSON   C: Clear   G: Gradient   Z/Y: Undo/Redo",
-            this->font_, 13, Color4i(200, 200, 200, 255));
-  row2.set_position(Point2i(panel_x + 16, panel_y + 96));
-  row2.draw(target);
+  this->status_row1_label_.set_position(Point2i(panel_x + 16, panel_y + 72));
+  this->status_row1_label_.draw(target);
+
+  const std::string row2_text = this->typing_text_
+    ? "Enter: Commit   Shift+Enter: Newline   Ctrl+-/=: Size   Esc: Cancel"
+    : "S/L: Save/Load   E: Export JSON   C: Clear   G: Gradient   Z/Y: Undo/Redo";
+  this->status_row2_label_.set_text(row2_text);
+  this->status_row2_label_.set_position(Point2i(panel_x + 16, panel_y + 96));
+  this->status_row2_label_.draw(target);
 }
 
 void App::draw_tooltip(RenderWindow& target)
@@ -1555,9 +1673,9 @@ void App::draw_tooltip(RenderWindow& target)
   bg.draw(target);
   draw_rect_frame(target, IntRect(tx, ty, tip_w, tip_h), Color4i(120, 120, 120, 255), 1);
 
-  Text hint(text, this->font_, 14, Color4i::White);
-  hint.set_position(Point2i(tx + 6, ty + 3));
-  hint.draw(target);
+  this->tooltip_label_.set_text(text);
+  this->tooltip_label_.set_position(Point2i(tx + 6, ty + 3));
+  this->tooltip_label_.draw(target);
 }
 
 // ---------------------------------------------------------------------------

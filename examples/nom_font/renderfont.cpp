@@ -80,6 +80,9 @@ struct AppFlags
   /// --hinting
   bool use_hinting = false;
 
+  /// --shell-quote (%q)
+  bool shell_quote = false;
+
   /// last argument 1/2; required
   std::string filename;
 
@@ -304,7 +307,16 @@ class FontRenderingApp: public nom::SDLApp
 
       this->rendered_text.set_font(this->font);
       this->rendered_text.set_position( nom::Point2i(0,0) );
-      this->rendered_text.set_text(this->opts.text);
+      if( this->opts.shell_quote ) {
+        const std::string quoted =
+          nom::Text::shell_quote(nom::Text::unescape(this->opts.text));
+        std::cout << quoted << '\n';
+        this->rendered_text.set_interpret_escapes(false);
+        this->rendered_text.set_text(quoted);
+      } else {
+        this->rendered_text.set_interpret_escapes(true);
+        this->rendered_text.set_text(this->opts.text);
+      }
       this->rendered_text.set_text_size(this->opts.pt_size);
       this->rendered_text.set_style(this->opts.style);
       this->rendered_text.set_text_kerning(this->opts.use_kerning);
@@ -419,11 +431,21 @@ nom::int32 main ( nom::int32 argc, char* argv[] )
     '\0',
     "text",
     "TEXT",
-    "Text string to render.",
+    "Text string to render (supports printf(1) escapes: \\n, \\r\\n, \\t, \\v, \\NNN, \\xHH, \\uHHHH, \\UHHHHHHHH, \\\\).",
     [&opts]( const char* value, std::ostream& ) {
       if( value != nullptr && *value != '\0' ) {
         opts.text = value;
       }
+      return true;
+    }
+  } );
+  options.push_back( CommandLineOption{
+    'q',
+    "shell-quote",
+    "",
+    "Format the text with printf(1) %q shell-reusable quoting and print it.",
+    [&opts]( const char*, std::ostream& ) {
+      opts.shell_quote = true;
       return true;
     }
   } );

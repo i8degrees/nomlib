@@ -205,6 +205,15 @@ Event create_user_event(int32 code, void* data1, void* data2, uint32 window_id);
 
 NOM_EXPORT Event create_quit_event(void* data1, void* data2);
 
+/// \brief Begin accepting Unicode text input events (nom::Event::TEXT_INPUT).
+NOM_EXPORT void start_text_input();
+
+/// \brief Stop receiving Unicode text input events.
+NOM_EXPORT void stop_text_input();
+
+/// \brief Query whether Unicode text input event delivery is currently active.
+NOM_EXPORT bool is_text_input_active();
+
 } // namespace nom
 
 #endif // include guard defined

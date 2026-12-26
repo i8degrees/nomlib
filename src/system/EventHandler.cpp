@@ -1269,4 +1269,40 @@ Event create_quit_event(void* data1, void* data2)
   return result;
 }
 
+void start_text_input()
+{
+  SDL_StartTextInput();
+}
+
+void stop_text_input()
+{
+  SDL_StopTextInput();
+}
+
+bool is_text_input_active()
+{
+  return SDL_IsTextInputActive() == SDL_TRUE;
+}
+
+// Compile-time verification that nom::Key and nom::KeyMod stay aligned with SDL2.
+static_assert(nom::Key::RETURN == SDLK_RETURN, "Key::RETURN mismatch");
+static_assert(nom::Key::ESCAPE == SDLK_ESCAPE, "Key::ESCAPE mismatch");
+static_assert(nom::Key::BACKSPACE == SDLK_BACKSPACE, "Key::BACKSPACE mismatch");
+static_assert(nom::Key::DELETE_KEY == SDLK_DELETE, "Key::DELETE_KEY mismatch");
+static_assert(nom::Key::KP_ENTER == SDLK_KP_ENTER, "Key::KP_ENTER mismatch");
+static_assert(nom::Key::KP_MINUS == SDLK_KP_MINUS, "Key::KP_MINUS mismatch");
+static_assert(nom::Key::KP_PLUS == SDLK_KP_PLUS, "Key::KP_PLUS mismatch");
+static_assert(nom::Key::LEFT_BRACKET == SDLK_LEFTBRACKET, "Key::LEFT_BRACKET mismatch");
+static_assert(nom::Key::RIGHT_BRACKET == SDLK_RIGHTBRACKET, "Key::RIGHT_BRACKET mismatch");
+static_assert(nom::Key::F1 == SDLK_F1 && nom::Key::F12 == SDLK_F12, "Key::F1..F12 mismatch");
+static_assert(nom::Key::UP == SDLK_UP && nom::Key::DOWN == SDLK_DOWN &&
+              nom::Key::LEFT == SDLK_LEFT && nom::Key::RIGHT == SDLK_RIGHT,
+              "Key arrow mismatch");
+static_assert(nom::KeyMod::NONE == KMOD_NONE &&
+              nom::KeyMod::CTRL == KMOD_CTRL &&
+              nom::KeyMod::SHIFT == KMOD_SHIFT &&
+              nom::KeyMod::ALT == KMOD_ALT &&
+              nom::KeyMod::GUI == KMOD_GUI,
+              "KeyMod mask mismatch");
+
 } // namespace nom

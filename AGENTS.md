@@ -259,8 +259,44 @@ cmake --build build/release-dynamic --target all -j$(nproc)
 remaining unit and visual tests in `build/debug/opt`:
 
 ```shell
-(cd build/debug/opt && ./VersionInfoTest && ./ColorDatabaseTest && ./ConsoleLoggerTest && ./ConsoleOutputTest && ./FileInterfaceTest && ./NewConsoleOutputTest && ./StateMachineTest && ./ptree)
-(cd build/debug/opt && ./BMFontTest --no-html && ./BitmapFontTest --no-html && ./GradientTest --no-html && ./SpriteTest --no-html && ./TrueTypeFontTest --no-html && ./VisualUnitTestFrameworkTest -r --no-html && ./VisualUnitTestFrameworkTest --no-html)
+(cd build/<preset>/opt &&
+./ActionTimingCurvesTest
+&& ./Audio2Test
+&& ./BitmapFontTest
+&& ./BMFontTest
+&& ./ColorDatabaseTest
+&& ./ConsoleLoggerTest
+&& ./ConsoleOutputTest
+&& ./FileInterfaceTest
+&& ./FontCacheTest
+&& ./GradientTest
+&& ./ImageDiffTest
+&& ./ImageTestSetTest
+&& ./InitTest
+&& ./JsonConfigFileTest
+&& ./JsonCppDeserializerTest
+&& ./JsonCppSerializerTest
+&& ./libRocketDataGridTest
+&& ./libRocketTest
+&& ./MathTest
+&& ./MiniHTMLTest
+&& ./NewConsoleOutputTest
+&& ./PlatformsTest
+&& ./ptree
+&& ./RapidXmlDeserializerTest
+&& ./RapidXmlSerializerTest
+&& ./RenderWindowTest
+&& ./SDL2LoggerTest
+&& ./SpriteTest
+&& ./StateMachineTest
+&& ./StringTest
+&& ./TextTest
+&& ./TimerTest
+&& ./TrueTypeFontTest
+&& ./UnitTestFrameworkTest
+&& ./VersionInfoTest
+&& ./VisualUnitTestFrameworkNonDefaultCtorTest
+&& ./VisualUnitTestFrameworkTest
 ```
 
 2. **Example Smoke Checks**: Verify `nom_jsonpp` across `build/release-dynamic/bin/*.json` (running `auctions.json` as a background task and verifying real time is ~10 s or less).

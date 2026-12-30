@@ -1,5 +1,28 @@
 # Change Log #
 
+## v0.15.3 (2026-12-30) ##
+
+### Fixed
+* Upstreamed `001_vcpkg_fixes.patch` from `i8degrees/vcpkg-ports`:
+  - Enabled `C` alongside `CXX` in `CMakeLists.txt` (`LANGUAGES CXX C`).
+  - Derived `JSONCPP_SOURCE_DIR`, `JSONCPP_INCLUDE_DIR`, and
+    `RAPIDXML_INCLUDE_DIR` in `vendor/CMakeLists.txt` from FetchContent's
+    `${jsoncpp_SOURCE_DIR}` and `${rapidxml_SOURCE_DIR}` so
+    `FETCHCONTENT_SOURCE_DIR_*` overrides work in hermetic builds.
+* Applied `002_fix_headers.patch` on `master` to remove leftover `v0.14.0`
+  merge residue in `include/nomlib/core/err.hpp`,
+  `include/nomlib/core/unique_ptr.hpp`, and `include/nomlib/math/Point2.hpp`.
+* Fixed Doxygen missing `README.md` as the main page in
+  `cmake/templates/Doxyfile.in`, corrected `@PROJECT_VERSION_PATCH@`
+  substitution and `PROJECT_LOGO` path, and expanded `FILE_PATTERNS` to
+  include `*.c`, `*.cpp`, `*.md`, `*.markdown`, and `*.txt`.
+
+### Changed
+* Added `github-markdown-css` stylesheets and `highlight.js` assets under
+  `Resources/doxygen/` and updated `Resources/doxygen/header.html` and
+  `Resources/doxygen/footer.html`.
+* Updated `AGENTS.md` with the full list of unit and visual test executables.
+
 ## v0.15.2 (2026-12-26) ##
 
 ### Fixed

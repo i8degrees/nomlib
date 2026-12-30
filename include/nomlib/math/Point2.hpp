@@ -404,34 +404,6 @@ inline Point2<T> operator /(const Point2<T>& lhs, int rhs)
   return Point2<T>(lhs.x / rhs, lhs.y / rhs);
 }
 
-/// \brief Method overload of binary operator / (Division)
-///
-/// \param rhs Left operand.
-/// \param rhs Right operand.
-///
-/// \remarks Division of both objects; result is assigned to the left operand.
-///
-/// \returns Reference to the left operand.
-template <typename T>
-inline Point2<T> operator /(int lhs, const Point2<T>& rhs)
-{
-  return Point2<T>(lhs / rhs.x, lhs / rhs.y);
-}
-
-/// \brief Method overload of binary operator / (Division)
-///
-/// \param rhs Left operand.
-/// \param rhs Right operand.
-///
-/// \remarks Division of both objects; result is assigned to the left operand.
-///
-/// \returns Reference to the left operand.
-template <typename T>
-inline Point2<T> operator /(const Point2<T>& lhs, int rhs)
-{
-  return Point2<T>(lhs.x / rhs, lhs.y / rhs);
-}
-
 /// \brief Method overload of binary operator += (Addition)
 ///
 /// \param lhs Left operand.

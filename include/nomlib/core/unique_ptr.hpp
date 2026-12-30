@@ -59,13 +59,6 @@ NOM_EXPORT inline std::string make_str(const T& str)
   return result;
 }
 
-template<typename T>
-inline std::string make_str(const T& str)
-{
-  std::string result = std::to_string(str);
-  return result;
-}
-
 } // namespace nom
 
 #endif // include guard defined

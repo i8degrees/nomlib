@@ -102,30 +102,3 @@ const err NULL_ARGUMENT_ERR =
 /// nom::set_error(error);
 /// NOM_LOG_ERR( NOM_LOG_CATEGORY_APPLICATION, nom::error() );
 ///
-/// \brief Get the sampling rate of audio playback.
-///
-/// \see http://www.opensource.apple.com/source/OpenAL/OpenAL-54/Source/OpenAL/READ_ME
-NOM_EXPORT real64 osx_sample_rate();
-
-/// \brief Set the sampling rate of audio playback.
-///
-/// \remarks This allows us to optimize the audio mixing performance based on
-/// the sampling rate of its audio assets.
-///
-/// \see http://www.opensource.apple.com/source/OpenAL/OpenAL-54/Source/OpenAL/READ_ME
-NOM_EXPORT void osx_set_sample_rate(real64 sample_rate);
-
-/// \brief Get the maximum number of simultaneous playing audio buffers.
-///
-/// \see http://www.opensource.apple.com/source/OpenAL/OpenAL-54/Source/OpenAL/READ_ME
-NOM_EXPORT int osx_max_sources();
-
-/// \brief Set the maximum number of simultaneous playing audio buffers.
-///
-/// \see http://www.opensource.apple.com/source/OpenAL/OpenAL-54/Source/OpenAL/READ_ME
-NOM_EXPORT void osx_set_max_sources(int num_sources);
-
-} // namespace audio
-} // namespace nom
-
-#endif // include guard defined

@@ -109,7 +109,7 @@ project(nomlib
   DESCRIPTION "C++11 2D game framework using SDL2"
   HOMEPAGE_URL "https://github.com/i8degrees/nomlib"
   #SPDX_LICENSE "BSD-2-Clause-FreeBSD"
-  LANGUAGES CXX
+  LANGUAGES CXX C
 )
 
 

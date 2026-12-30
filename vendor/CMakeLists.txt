@@ -103,9 +103,9 @@ FetchContent_MakeAvailable(jsoncpp rapidxml)
 #
 # These filesystem paths are resulting from the configuration executed above
 
-set(JSONCPP_SOURCE_DIR "${CMAKE_BINARY_DIR}/_deps/jsoncpp-src/dist" CACHE PATH "jsoncpp source tree")
-set(JSONCPP_INCLUDE_DIR "${CMAKE_BINARY_DIR}/_deps/jsoncpp-src/dist" CACHE PATH "jsoncpp headers tree")
-set(RAPIDXML_INCLUDE_DIR "${CMAKE_BINARY_DIR}/_deps/rapidxml-src" CACHE PATH "rapidxml headers tree")
+set(JSONCPP_SOURCE_DIR "${jsoncpp_SOURCE_DIR}/dist" CACHE PATH "jsoncpp source tree")
+set(JSONCPP_INCLUDE_DIR "${jsoncpp_SOURCE_DIR}/dist" CACHE PATH "jsoncpp headers tree")
+set(RAPIDXML_INCLUDE_DIR "${rapidxml_SOURCE_DIR}" CACHE PATH "rapidxml headers tree")
 set(gcdb_SOURCE_DIR "${CMAKE_BINARY_DIR}/_deps/gamecontroller_db-src" CACHE PATH "SDL_gamecontrollerDB source tree")
 
 if(BUILD_TESTS)

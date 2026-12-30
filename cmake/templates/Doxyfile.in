@@ -29,13 +29,12 @@ DOXYFILE_ENCODING      = UTF-8
 # to put quotes around the project name if it contains spaces.
 
 PROJECT_NAME           = @PROJECT_NAME@
-#PROJECT_NAME           = "nomlib"
 
 # The PROJECT_NUMBER tag can be used to enter a project or revision number.
 # This could be handy for archiving the generated documentation or
 # if some version control system is used.
 
-PROJECT_NUMBER         = @PROJECT_VERSION_MAJOR@.@PROJECT_VERSION_MINOR@.@PROJECT_VERSION_PATCH
+PROJECT_NUMBER         = @PROJECT_VERSION_MAJOR@.@PROJECT_VERSION_MINOR@.@PROJECT_VERSION_PATCH@
 
 # Using the PROJECT_BRIEF tag one can provide an optional one line description
 # for a project that appears at the top of each page and should give viewer
@@ -48,7 +47,7 @@ PROJECT_BRIEF          = C++14 video game engine for Triple Triad remake
 # exceed 55 pixels and the maximum width should not exceed 200 pixels.
 # Doxygen will copy the logo to the output directory.
 
-PROJECT_LOGO           = @PROJECT_SOURCE_DIR@/Resources/icon.png
+PROJECT_LOGO           = @PROJECT_SOURCE_DIR@/Resources/nomlib.png
 
 # The OUTPUT_DIRECTORY tag is used to specify the (relative or absolute)
 # base path where the generated documentation will be put.
@@ -674,7 +673,7 @@ INPUT_ENCODING         = UTF-8
 # *.hxx *.hpp *.h++ *.idl *.odl *.cs *.php *.php3 *.inc *.m *.mm *.dox *.py
 # *.f90 *.f *.for *.vhd *.vhdl
 
-FILE_PATTERNS          =  *.hpp *.h
+FILE_PATTERNS          =  *.hpp *.h *.c *.cpp *.md *.markdown *.txt
 
 # The RECURSIVE tag can be used to turn specify whether or not subdirectories
 # should be searched for input files as well. Possible values are YES and NO.
@@ -781,7 +780,7 @@ FILTER_SOURCE_PATTERNS =
 # (index.html). This can be useful if you have a project on for instance GitHub
 # and want reuse the introduction page also for the doxygen output.
 
-USE_MDFILE_AS_MAINPAGE = README.md
+USE_MDFILE_AS_MAINPAGE = @PROJECT_SOURCE_DIR@/README.md
 
 #---------------------------------------------------------------------------
 # configuration options related to source browsing
@@ -895,12 +894,14 @@ HTML_FILE_EXTENSION    = .html
 # changing the value of configuration settings such as GENERATE_TREEVIEW!
 
 # HTML_HEADER            = @PROJECT_DOXYGEN_DIR@/header.html
+#HTML_HEADER            = @PROJECT_SOURCE_DIR@/Resources/doxygen/header.html
 
 # The HTML_FOOTER tag can be used to specify a personal HTML footer for
 # each generated HTML page. If it is left blank doxygen will generate a
 # standard footer.
 
-# HTML_FOOTER            = @PROJECT_DOXYGEN_DIR@/footer.html
+#HTML_FOOTER            = @PROJECT_DOXYGEN_DIR@/footer.html
+HTML_FOOTER            = @PROJECT_SOURCE_DIR@/Resources/doxygen/footer.html
 
 # The HTML_STYLESHEET tag can be used to specify a user-defined cascading
 # style sheet that is used by each HTML page. It can be used to
@@ -919,7 +920,7 @@ HTML_FILE_EXTENSION    = .html
 # robust against future updates. Doxygen will copy the style sheet file to
 # the output directory.
 
-HTML_EXTRA_STYLESHEET  =
+HTML_EXTRA_STYLESHEET  = @PROJECT_SOURCE_DIR@/Resources/doxygen/css/github-markdown.min.css
 
 # The HTML_EXTRA_FILES tag can be used to specify one or more extra images or
 # other source files which should be copied to the HTML output directory. Note
@@ -928,7 +929,7 @@ HTML_EXTRA_STYLESHEET  =
 # files. In the HTML_STYLESHEET file, use the file name only. Also note that
 # the files will be copied as-is; there are no commands or markers available.
 
-HTML_EXTRA_FILES       =
+HTML_EXTRA_FILES       = @PROJECT_SOURCE_DIR@/Resources/doxygen/js/highlight.min.js
 
 # The HTML_COLORSTYLE_HUE tag controls the color of the HTML output.
 # Doxygen will adjust the colors in the style sheet and background images
